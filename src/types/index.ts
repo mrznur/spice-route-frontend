@@ -25,8 +25,8 @@ export interface BranchRequest {
   name: string;
   address?: string;
   active?: boolean;
+  restaurantId?: string;
 }
-
 export interface ManagerBranchInfo {
   id: string;
   name: string;
@@ -82,6 +82,8 @@ export interface PublicTableInfo {
   restaurantName: string;
   branchName: string;
   tableLabel: string;
+  logoUrl: string | null;
+  primaryColor: string | null;
 }
 
 export interface ApiError {

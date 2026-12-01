@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import '@fontsource-variable/noto-sans-bengali';
 import './globals.css';
 import { Providers } from './providers';
 

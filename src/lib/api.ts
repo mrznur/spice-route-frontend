@@ -1,6 +1,7 @@
 
 import axios, {
   AxiosError,
+  AxiosResponse,
   InternalAxiosRequestConfig,
 } from 'axios';
 
@@ -14,6 +15,21 @@ export const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// All parts of the frontend share one refresh request.
+let refreshPromise: Promise<AxiosResponse<unknown>> | null = null;
+
+export function refreshSession<T = unknown>(): Promise<AxiosResponse<T>> {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post<unknown>('/api/auth/refresh')
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise as Promise<AxiosResponse<T>>;
+}
 
 let isRefreshing = false;
 
@@ -71,7 +87,6 @@ async function ensureCsrfToken(): Promise<string> {
   return token;
 }
 
-// Attach CSRF token to requests that change server data.
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const method = (config.method || 'get').toLowerCase();
@@ -79,7 +94,6 @@ api.interceptors.request.use(
 
     if (requiresCsrf && typeof window !== 'undefined') {
       const csrfToken = await ensureCsrfToken();
-
       config.headers['X-XSRF-TOKEN'] = csrfToken;
     }
 
@@ -87,7 +101,6 @@ api.interceptors.request.use(
   }
 );
 
-// Handle expired access tokens by refreshing the HttpOnly cookie.
 api.interceptors.response.use(
   (response) => response,
 
@@ -101,8 +114,6 @@ api.interceptors.response.use(
     }
 
     const requestUrl = originalRequest.url || '';
-
-    // Do not attempt another refresh for authentication endpoints.
     const isAuthRequest = /\/api\/auth\//.test(requestUrl);
 
     if (
@@ -125,8 +136,7 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      // The browser sends the HttpOnly refresh cookie automatically.
-      await api.post('/api/auth/refresh');
+      await refreshSession();
 
       processQueue();
 

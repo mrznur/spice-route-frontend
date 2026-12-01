@@ -1,3 +1,4 @@
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 
@@ -7,10 +8,14 @@ export interface RestaurantResponse {
   slug: string;
   status: string;
   createdAt: string;
+  logoUrl: string | null;
+  primaryColor: string | null;
 }
 
 export interface UpdateRestaurantRequest {
   name: string;
+  logoUrl: string | null;
+  primaryColor: string | null;
 }
 
 export const RESTAURANT_KEY = ['restaurant-me'];
@@ -27,6 +32,7 @@ export function useMyRestaurant() {
 
 export function useUpdateMyRestaurant() {
   const qc = useQueryClient();
+
   return useMutation<RestaurantResponse, Error, UpdateRestaurantRequest>({
     mutationFn: async (body) => {
       const { data } = await api.put('/api/restaurants/me', body);
