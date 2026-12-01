@@ -8,7 +8,7 @@ import React, {
   useState,
   useCallback,
 } from 'react';
-import api from '@/lib/api';
+import api, { refreshSession } from '@/lib/api';
 import type { User, AuthResponse } from '@/types';
 
 interface AuthContextValue {
@@ -27,13 +27,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Restore the session using the HttpOnly refresh cookie.
   useEffect(() => {
     let cancelled = false;
 
     async function restoreSession() {
       try {
-        const { data } = await api.post<User>('/api/auth/refresh');
+        const { data } = await refreshSession<User>();
 
         if (!cancelled) {
           setUser(data);
