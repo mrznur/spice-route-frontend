@@ -1,4 +1,3 @@
-
 import Image from 'next/image';
 import { MapPin, Table2 } from 'lucide-react';
 
@@ -36,9 +35,7 @@ export default function FeedbackHeader({
         border: '1px solid #1C1210',
       }}
     >
-      <div
-        className="relative inline-flex items-center justify-center w-14 h-14 rounded-lg mb-3 overflow-hidden"
-      >
+      <div className="relative inline-flex items-center justify-center w-14 h-14 rounded-lg mb-3 overflow-hidden">
         <Image
           src={logoSrc}
           alt={`${restaurantName} logo`}
@@ -52,7 +49,7 @@ export default function FeedbackHeader({
 
       <h1
         className="text-lg font-semibold"
-        style={{ color: '#F5EDE8' }}
+        style={{ color: brandColor || '#F5EDE8' }}
       >
         {restaurantName}
       </h1>
