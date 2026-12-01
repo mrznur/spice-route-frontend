@@ -101,17 +101,21 @@ export interface MeResponse {
 
 // ── Feedback ────────────────────────────────────────────────────
 
+
 export interface FeedbackResponse {
   id: string;
   branchId: string;
   tableId: string;
+  tableLabel: string | null;
   rating: number;
   comment: string | null;
   customerName: string | null;
+  customerPhone: string | null;
   anonymous: boolean;
   language: string;
   createdAt: string;
 }
+
 
 export interface FeedbackPageResponse {
   content: FeedbackResponse[];
