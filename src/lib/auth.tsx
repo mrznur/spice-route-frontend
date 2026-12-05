@@ -9,6 +9,7 @@ import React, {
   useCallback,
 } from 'react';
 import api, { refreshSession } from '@/lib/api';
+import { queryClient } from '@/lib/queryClient';
 import type { User, AuthResponse } from '@/types';
 
 interface AuthContextValue {
@@ -68,6 +69,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback((data: AuthResponse) => {
+    // Prevent data from a previous user remaining in the cache.
+    queryClient.clear();
+
     setUser(data);
 
     try {
@@ -83,6 +87,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Clear local state even if the logout request fails.
     } finally {
+      // Remove all cached queries and mutations on logout.
+      queryClient.clear();
+
       setUser(null);
 
       try {
