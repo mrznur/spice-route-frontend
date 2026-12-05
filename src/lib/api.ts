@@ -5,8 +5,12 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 
+// Production uses the same-origin Vercel proxy.
+// Local development continues calling the local backend.
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+  process.env.NODE_ENV === 'production'
+    ? ''
+    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -71,17 +75,14 @@ async function ensureCsrfToken(): Promise<string> {
     return token;
   }
 
-  const response = await axios.get<{ token: string }>(
-    `${BASE_URL}/api/auth/csrf`,
-    {
-      withCredentials: true,
-    }
-  );
+  await api.get('/api/auth/csrf');
 
-  token = getCookie('XSRF-TOKEN') || response.data.token;
+  token = getCookie('XSRF-TOKEN');
 
   if (!token) {
-    throw new Error('Unable to obtain CSRF token.');
+    throw new Error(
+      'Unable to read the CSRF cookie. Check the cookie and proxy configuration.'
+    );
   }
 
   return token;
