@@ -19,14 +19,37 @@ export default function BranchesPage() {
   const deleteMutation = useDeleteBranch();
   const [deleting, setDeleting] = useState<string | null>(null);
 
+
   async function handleDelete(id: string, name: string) {
-    if (!confirm(`Deactivate branch "${name}"?\n\nThe branch and all its tables will be marked inactive. All feedback history is preserved. You can reactivate it later by editing the branch.`)) return;
+    if (
+      !confirm(
+        `Deactivate branch "${name}"?\n\nAll tables must be deactivated individually first. If active tables remain, the branch cannot be deactivated. Feedback history will be preserved. You can reactivate the branch later by editing it.`
+      )
+    ) {
+      return;
+    }
+
     setDeleting(id);
+
     try {
       await deleteMutation.mutateAsync(id);
       toast.success(`Branch "${name}" deactivated`);
-    } catch {
-      toast.error('Failed to deactivate branch');
+    } catch (error: unknown) {
+      const backendMessage =
+        typeof error === 'object' &&
+        error !== null &&
+        'response' in error &&
+        typeof error.response === 'object' &&
+        error.response !== null &&
+        'data' in error.response &&
+        typeof error.response.data === 'object' &&
+        error.response.data !== null &&
+        'error' in error.response.data &&
+        typeof error.response.data.error === 'string'
+          ? error.response.data.error
+          : null;
+
+      toast.error(backendMessage || 'Failed to deactivate branch');
     } finally {
       setDeleting(null);
     }

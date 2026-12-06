@@ -1,3 +1,4 @@
+
 import { cn } from '@/lib/utils';
 
 export function DsTable({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -75,14 +76,17 @@ export function DsTd({
   className,
   right,
   muted,
+  colSpan,
 }: {
   children?: React.ReactNode;
   className?: string;
   right?: boolean;
   muted?: boolean;
+  colSpan?: number;
 }) {
   return (
     <td
+      colSpan={colSpan}
       className={cn('px-4 py-3', right && 'text-right', className)}
       style={{ color: muted ? 'var(--ds-text-2)' : 'var(--ds-text)' }}
     >

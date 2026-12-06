@@ -1,705 +1,274 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import axios, { AxiosError } from 'axios';
+import { useEffect, useState } from 'react';
+import { useBranches } from '@/hooks/useBranches';
 import {
-  Star,
-  CheckCircle2,
-  AlertTriangle,
-  MapPin,
-  Table2,
-} from 'lucide-react';
-import { PublicTableInfo } from '@/types';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { api } from '@/lib/api';
-import { cn } from '@/lib/utils';
+  useTables,
+  downloadQrPng,
+  downloadBranchQrPdf,
+  fetchQrBlobUrl,
+} from '@/hooks/useTables';
+import { toast } from 'sonner';
+import { Download, FileDown, QrCode, ChevronDown, X } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { DsTable, DsThead, DsTh, DsTbody, DsTr, DsTd } from '@/components/ui/ds-table';
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+export default function QrPage() {
+  const { data: branches, isLoading: branchesLoading } = useBranches();
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('');
+  const { data: tables, isLoading: tablesLoading } = useTables(selectedBranchId);
+  const selectedBranch = branches?.find((b) => b.id === selectedBranchId);
 
-const DEFAULT_BRAND_COLOR = '#7A0E22';
+  const [previewTableId, setPreviewTableId] = useState<string | null>(null);
+  const [qrImageUrl, setQrImageUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
-const schema = z.object({
-  rating: z.number().min(1).max(5),
-  comment: z.string().optional(),
-  customerName: z.string().optional(),
-  phone: z.string().optional(),
-  language: z.enum(['en', 'bn', 'banglish']),
-  anonymous: z.boolean(),
-});
+  useEffect(() => {
+    return () => {
+      if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
+    };
+  }, [qrImageUrl]);
 
-type FormData = z.infer<typeof schema>;
-
-const translations = {
-  en: {
-    loading: 'Loading...',
-    qrNotFound: 'QR Code Not Found',
-    invalidQr: 'This QR code is invalid or no longer active.',
-    thankYou: 'Thank you!',
-    feedbackReceived: 'Your feedback for',
-    receivedEnd: 'has been received.',
-    poweredBy: 'Powered by Spice Route',
-    experience: 'How was your experience?',
-    rating: 'Your rating',
-    poor: 'Poor',
-    fair: 'Fair',
-    good: 'Good',
-    veryGood: 'Very Good',
-    excellent: 'Excellent',
-    selectRating: 'Please select a rating',
-    comments: 'Comments',
-    commentPlaceholder:
-      'Tell us what you loved or how we can improve...',
-    anonymous: 'Submit anonymously',
-    anonymousDescription:
-      'Do not include my name or phone number with this feedback.',
-    name: 'Name',
-    namePlaceholder: 'Your name',
-    phone: 'Phone',
-    language: 'Language',
-    english: 'English',
-    bengali: 'বাংলা (Bengali)',
-    banglish: 'Banglish',
-    submit: 'Submit Feedback',
-    submitting: 'Submitting…',
-    feedbackNotice:
-      'Your feedback may be shared with restaurant staff to improve service.',
-    submitError: 'Something went wrong. Please try again.',
-    rateStars: 'Rate',
-  },
-  bn: {
-    loading: 'লোড হচ্ছে...',
-    qrNotFound: 'কিউআর কোড পাওয়া যায়নি',
-    invalidQr: 'এই কিউআর কোডটি সঠিক নয় অথবা আর সক্রিয় নেই।',
-    thankYou: 'ধন্যবাদ!',
-    feedbackReceived: 'আপনার',
-    receivedEnd: 'টেবিলের জন্য দেওয়া মতামতটি গ্রহণ করা হয়েছে।',
-    poweredBy: 'স্পাইস রুট দ্বারা পরিচালিত',
-    experience: 'আপনার অভিজ্ঞতা কেমন ছিল?',
-    rating: 'আপনার মূল্যায়ন',
-    poor: 'খারাপ',
-    fair: 'মোটামুটি',
-    good: 'ভালো',
-    veryGood: 'খুব ভালো',
-    excellent: 'চমৎকার',
-    selectRating: 'অনুগ্রহ করে একটি রেটিং দিন',
-    comments: 'আপনার মতামত',
-    commentPlaceholder:
-      'আপনার ভালো লাগার বিষয়গুলো বা আমাদের উন্নতির পরামর্শ লিখুন...',
-    anonymous: 'নাম প্রকাশ না করে মতামত দিন',
-    anonymousDescription:
-      'এই মতামতের সঙ্গে আমার নাম বা ফোন নম্বর যুক্ত করবেন না।',
-    name: 'নাম',
-    namePlaceholder: 'আপনার নাম',
-    phone: 'ফোন নম্বর',
-    language: 'ভাষা',
-    english: 'English',
-    bengali: 'বাংলা',
-    banglish: 'Banglish',
-    submit: 'মতামত জমা দিন',
-    submitting: 'জমা হচ্ছে…',
-    feedbackNotice:
-      'সেবার মান উন্নত করতে আপনার মতামত রেস্টুরেন্টের কর্মীদের সঙ্গে শেয়ার করা হতে পারে।',
-    submitError: 'সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
-    rateStars: 'স্টার রেটিং',
-  },
-};
-
-const ratingColors = [
-  '',
-  '#EF4444',
-  '#F97316',
-  '#EAB308',
-  '#22C55E',
-  '#16A34A',
-];
-
-function BrandMark({
-  logoUrl,
-  primaryColor,
-  sizeClass,
-  textClass,
-}: {
-  logoUrl: string | null;
-  primaryColor: string;
-  sizeClass: string;
-  textClass: string;
-}) {
-  const [imageFailed, setImageFailed] = useState(false);
-
-  if (logoUrl && !imageFailed) {
-    return (
-      <img
-        src={logoUrl}
-        alt="Restaurant logo"
-        className={`${sizeClass} rounded-lg object-contain`}
-        onError={() => setImageFailed(true)}
-      />
-    );
-  }
-
-  return (
-    <div
-      className={`${sizeClass} rounded-lg flex items-center justify-center font-bold ${textClass}`}
-      style={{ background: primaryColor, color: '#FFF7E6' }}
-    >
-      SR
-    </div>
-  );
-}
-
-function StarRating({
-  value,
-  onChange,
-  error,
-  labels,
-  selectRatingText,
-  rateStarsText,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  error?: boolean;
-  labels: string[];
-  selectRatingText: string;
-  rateStarsText: string;
-}) {
-  const [hovered, setHovered] = useState(0);
-  const display = hovered || value;
-
-  return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <button
-            key={star}
-            type="button"
-            onMouseEnter={() => setHovered(star)}
-            onMouseLeave={() => setHovered(0)}
-            onClick={() => onChange(star)}
-            aria-label={`${rateStarsText} ${star}`}
-            className="transition-transform active:scale-95 focus:outline-none"
-          >
-            <Star
-              className={cn(
-                'w-10 h-10 sm:w-12 sm:h-12 transition-colors',
-                star <= display ? 'fill-current' : ''
-              )}
-              style={{
-                color:
-                  star <= display
-                    ? ratingColors[display] || DEFAULT_BRAND_COLOR
-                    : '#333',
-              }}
-            />
-          </button>
-        ))}
-      </div>
-
-      <div className="h-5">
-        {display > 0 && (
-          <span
-            className="text-sm font-semibold"
-            style={{ color: ratingColors[display] }}
-          >
-            {labels[display]}
-          </span>
-        )}
-
-        {error && display === 0 && (
-          <span className="text-sm" style={{ color: '#EF4444' }}>
-            {selectRatingText}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export default function FeedbackPage() {
-  const { qrToken } = useParams<{ qrToken: string }>();
-
-  const [submitted, setSubmitted] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const {
-    data: tableInfo,
-    isLoading,
-    isError,
-  } = useQuery<PublicTableInfo>({
-    queryKey: ['public-table', qrToken],
-    queryFn: async () => {
-      const { data } = await axios.get(
-        BASE_URL + '/api/public/tables/' + qrToken
-      );
-      return data;
-    },
-    retry: false,
-  });
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<FormData>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      rating: 0,
-      language: 'en',
-      anonymous: false,
-    },
-  });
-
-  const rating = watch('rating');
-  const anonymous = watch('anonymous');
-  const language = watch('language');
-
-  const isBengali = language === 'bn';
-  const t = isBengali ? translations.bn : translations.en;
-
-  const ratingLabels = [
-    '',
-    t.poor,
-    t.fair,
-    t.good,
-    t.veryGood,
-    t.excellent,
-  ];
-
-  const bengaliFont = isBengali
-    ? {
-        fontFamily:
-          "'Noto Sans Bengali Variable', 'Inter', sans-serif",
-      }
-    : undefined;
-
-  const brandColor =
-    tableInfo?.primaryColor &&
-    /^#[0-9a-fA-F]{6}$/.test(tableInfo.primaryColor)
-      ? tableInfo.primaryColor
-      : DEFAULT_BRAND_COLOR;
-
-  async function onSubmit(values: FormData) {
-    setSubmitError(null);
-
+  async function handleDownloadPdf() {
+    if (!selectedBranchId || !selectedBranch) return;
     try {
-      await api.post('/api/public/feedback', {
-        qrToken,
-        rating: values.rating,
-        comment: values.comment || undefined,
-        customerName: values.anonymous
-          ? undefined
-          : values.customerName || undefined,
-        customerPhone: values.anonymous
-          ? undefined
-          : values.phone || undefined,
-        language: values.language,
-        anonymous: values.anonymous,
-      });
-
-      setSubmitted(true);
-    } catch (err) {
-      const e = err as AxiosError<{ error?: string }>;
-
-      setSubmitError(
-        e.response?.data?.error ?? t.submitError
-      );
+      await downloadBranchQrPdf(selectedBranchId, selectedBranch.name);
+      toast.success(`Downloaded QR PDF for ${selectedBranch.name}`);
+    } catch {
+      toast.error('Failed to download PDF');
     }
   }
 
-  if (isLoading) {
-    return (
-      <div
-        lang={isBengali ? 'bn' : 'en'}
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: '#000', ...bengaliFont }}
-      >
-        <div className="flex flex-col items-center gap-3">
-          <div
-            className="w-10 h-10 rounded-full border-2 animate-spin"
-            style={{
-              borderColor: DEFAULT_BRAND_COLOR,
-              borderTopColor: 'transparent',
-            }}
-          />
-          <p className="text-sm" style={{ color: '#888' }}>
-            {t.loading}
-          </p>
-        </div>
-      </div>
-    );
+  async function handleDownloadPng(tableId: string, label: string) {
+    try {
+      await downloadQrPng(tableId, label);
+      toast.success(`Downloaded QR for ${label}`);
+    } catch {
+      toast.error('Failed to download QR code');
+    }
   }
 
-  if (isError || !tableInfo) {
-    return (
-      <div
-        lang={isBengali ? 'bn' : 'en'}
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#000', ...bengaliFont }}
-      >
-        <div
-          className="w-full max-w-sm rounded-xl p-8 text-center"
-          style={{
-            background: '#0A0A0A',
-            border: '1px solid #1C1210',
-          }}
-        >
-          <div
-            className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-4"
-            style={{ background: 'rgba(239,68,68,0.10)' }}
-          >
-            <AlertTriangle
-              className="h-7 w-7"
-              style={{ color: '#FCA5A5' }}
-            />
-          </div>
+  async function handlePreview(tableId: string) {
+    if (previewTableId === tableId) {
+      setPreviewTableId(null);
+      setQrImageUrl(null);
+      return;
+    }
 
-          <h1
-            className="text-lg font-semibold mb-2"
-            style={{ color: '#F5EDE8' }}
-          >
-            {t.qrNotFound}
-          </h1>
+    setPreviewTableId(tableId);
+    setQrImageUrl(null);
+    setPreviewLoading(true);
 
-          <p className="text-sm" style={{ color: '#888' }}>
-            {t.invalidQr}
-          </p>
-        </div>
-      </div>
-    );
+    try {
+      const imageUrl = await fetchQrBlobUrl(tableId);
+
+      // Ignore a response if the user selected a different table meanwhile.
+      setQrImageUrl(imageUrl);
+    } catch {
+      toast.error('Failed to load QR code');
+      setPreviewTableId(null);
+    } finally {
+      setPreviewLoading(false);
+    }
   }
 
-  if (submitted) {
-    return (
-      <div
-        lang={isBengali ? 'bn' : 'en'}
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#000', ...bengaliFont }}
-      >
-        <div
-          className="w-full max-w-sm rounded-xl p-8 text-center"
-          style={{
-            background: '#0A0A0A',
-            border: '1px solid #1C1210',
-          }}
-        >
-          <div
-            className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-5"
-            style={{ background: 'rgba(34,197,94,0.10)' }}
-          >
-            <CheckCircle2
-              className="h-8 w-8"
-              style={{ color: '#86EFAC' }}
-            />
-          </div>
-
-          <h1
-            className="text-xl font-semibold mb-2"
-            style={{ color: '#F5EDE8' }}
-          >
-            {t.thankYou}
-          </h1>
-
-          <p className="text-sm" style={{ color: '#888' }}>
-            {isBengali ? (
-              <>
-                {t.feedbackReceived}{' '}
-                <span
-                  className="font-medium"
-                  style={{ color: '#F5EDE8' }}
-                >
-                  {tableInfo.tableLabel}
-                </span>{' '}
-                {t.receivedEnd}
-              </>
-            ) : (
-              <>
-                {t.feedbackReceived}{' '}
-                <span
-                  className="font-medium"
-                  style={{ color: '#F5EDE8' }}
-                >
-                  {tableInfo.tableLabel}
-                </span>{' '}
-                {t.receivedEnd}
-              </>
-            )}
-          </p>
-
-          <div
-            className="mt-5 pt-5 flex items-center justify-center gap-2"
-            style={{ borderTop: '1px solid #1C1210' }}
-          >
-            <BrandMark
-              logoUrl={tableInfo.logoUrl}
-              primaryColor={brandColor}
-              sizeClass="w-5 h-5"
-              textClass="text-xs"
-            />
-            <span className="text-xs" style={{ color: '#555' }}>
-              {t.poweredBy}
-            </span>
-          </div>
-        </div>
-      </div>
-    );
+  function closePreview() {
+    setPreviewTableId(null);
+    setQrImageUrl(null);
   }
 
   return (
-    <div
-      lang={isBengali ? 'bn' : 'en'}
-      className="min-h-screen py-8 px-4"
-      style={{ background: '#000', ...bengaliFont }}
-    >
-      <div className="max-w-md mx-auto space-y-4">
-        <div
-          className="rounded-xl p-5 text-center"
-          style={{
-            background: '#0A0A0A',
-            border: '1px solid #1C1210',
-          }}
-        >
-          <div className="flex justify-center mb-3">
-            <BrandMark
-              logoUrl={tableInfo.logoUrl}
-              primaryColor={brandColor}
-              sizeClass="w-10 h-10"
-              textClass="text-sm"
-            />
-          </div>
+    <div className="max-w-4xl mx-auto space-y-5">
+      <PageHeader
+        title="Tables & QR Codes"
+        subtitle="Preview and download QR codes for individual tables or the full branch as a PDF."
+      />
 
-          <h1
-            className="text-lg font-semibold"
-            style={{ color: '#F5EDE8' }}
-          >
-            {tableInfo.restaurantName}
-          </h1>
-
-          <div
-            className="flex items-center justify-center gap-3 mt-1.5 text-sm"
-            style={{ color: '#888' }}
-          >
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5" />
-              {tableInfo.branchName}
-            </span>
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <Table2 className="h-3.5 w-3.5" />
-              {tableInfo.tableLabel}
-            </span>
-          </div>
+      {/* Branch selector */}
+      <div className="rounded-md p-4 space-y-3" style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)' }}>
+        <div>
+          <p className="text-sm font-medium mb-0.5" style={{ color: 'var(--ds-text)' }}>Select a branch</p>
+          <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
+            Select a table to preview its QR code, or download the branch PDF.
+          </p>
         </div>
-
-        <div
-          className="rounded-xl p-6"
-          style={{
-            background: '#0A0A0A',
-            border: '1px solid #1C1210',
-          }}
-        >
-          <h2
-            className="text-base font-semibold mb-5"
-            style={{ color: '#F5EDE8' }}
-          >
-            {t.experience}
-          </h2>
-
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="space-y-5"
-          >
-            <div className="space-y-1.5">
-              <Label style={{ color: '#9A8880' }}>
-                {t.rating}{' '}
-                <span style={{ color: '#FCA5A5' }}>*</span>
-              </Label>
-
-              <StarRating
-                value={rating}
-                onChange={(v) =>
-                  setValue('rating', v, {
-                    shouldValidate: true,
-                  })
-                }
-                error={!!errors.rating}
-                labels={ratingLabels}
-                selectRatingText={t.selectRating}
-                rateStarsText={t.rateStars}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="comment"
-                style={{ color: '#9A8880' }}
-              >
-                {t.comments}
-              </Label>
-
-              <Textarea
-                id="comment"
-                rows={3}
-                placeholder={t.commentPlaceholder}
-                {...register('comment')}
-                style={{ fontSize: '16px' }}
-              />
-            </div>
-
-            <div
-              className="flex items-start gap-3 rounded-lg p-3"
-              style={{
-                background: '#111111',
-                border: '1px solid #251916',
-              }}
-            >
-              <Checkbox
-                id="anonymous"
-                checked={anonymous}
-                onCheckedChange={(checked) =>
-                  setValue('anonymous', checked === true, {
-                    shouldDirty: true,
-                  })
-                }
-                className="mt-0.5"
-              />
-
-              <div className="space-y-1">
-                <Label
-                  htmlFor="anonymous"
-                  className="cursor-pointer"
-                  style={{ color: '#F5EDE8' }}
-                >
-                  {t.anonymous}
-                </Label>
-
-                <p className="text-xs" style={{ color: '#888' }}>
-                  {t.anonymousDescription}
-                </p>
-              </div>
-            </div>
-
-            {!anonymous && (
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="customerName"
-                    style={{ color: '#9A8880' }}
-                  >
-                    {t.name}
-                  </Label>
-
-                  <Input
-                    id="customerName"
-                    placeholder={t.namePlaceholder}
-                    {...register('customerName')}
-                    style={{ fontSize: '16px' }}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="phone"
-                    style={{ color: '#9A8880' }}
-                  >
-                    {t.phone}
-                  </Label>
-
-                  <Input
-                    id="phone"
-                    type="tel"
-                    placeholder="+880..."
-                    {...register('phone')}
-                    style={{ fontSize: '16px' }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="language"
-                style={{ color: '#9A8880' }}
-              >
-                {t.language}
-              </Label>
-
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          {branchesLoading ? (
+            <Skeleton className="h-9 flex-1" />
+          ) : (
+            <div className="relative flex-1">
               <select
-                id="language"
-                {...register('language')}
-                className="flex h-9 w-full rounded px-3 text-sm focus:outline-none"
+                className="flex h-9 w-full appearance-none rounded px-3 pr-8 text-sm focus:outline-none focus:border-[var(--ds-accent)] focus:ring-1 focus:ring-[#3b82f630]"
                 style={{
-                  border: '1px solid #251916',
-                  background: '#111111',
-                  color: '#F5EDE8',
-                  fontSize: '16px',
+                  border: '1px solid var(--ds-border-2)',
+                  background: 'var(--ds-elevated)',
+                  color: selectedBranchId ? 'var(--ds-text)' : 'var(--ds-text-3)',
+                }}
+                value={selectedBranchId}
+                onChange={(e) => {
+                  setSelectedBranchId(e.target.value);
+                  closePreview();
                 }}
               >
-                <option value="en">{t.english}</option>
-                <option value="bn">{t.bengali}</option>
-                <option value="banglish">{t.banglish}</option>
+                <option value="">Choose branch…</option>
+                {branches?.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
               </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: 'var(--ds-text-3)' }} />
             </div>
-
-            {submitError && (
-              <p
-                className="text-sm rounded px-3 py-2"
-                style={{
-                  background: 'rgba(239,68,68,0.10)',
-                  color: '#FCA5A5',
-                  border: '1px solid #ef444422',
-                }}
-              >
-                {submitError}
-              </p>
-            )}
-
-            <Button
-              type="submit"
-              className="w-full h-11 font-medium"
-              disabled={isSubmitting || rating === 0}
-              style={{
-                backgroundColor: brandColor,
-                borderColor: brandColor,
-                color: '#FFF7E6',
-              }}
-            >
-              {isSubmitting ? t.submitting : t.submit}
-            </Button>
-
-            <p
-              className="text-center text-xs"
-              style={{ color: '#555' }}
-            >
-              {t.feedbackNotice}
-            </p>
-          </form>
-        </div>
-
-        <div className="flex items-center justify-center gap-2">
-          <BrandMark
-            logoUrl={tableInfo.logoUrl}
-            primaryColor={brandColor}
-            sizeClass="w-5 h-5"
-            textClass="text-xs"
-          />
-
-          <span className="text-xs" style={{ color: '#555' }}>
-            {t.poweredBy}
-          </span>
+          )}
+          <button
+            onClick={handleDownloadPdf}
+            disabled={!selectedBranchId}
+            className="inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ background: 'var(--ds-accent)' }}
+          >
+            <FileDown className="h-4 w-4" /> Download PDF
+          </button>
         </div>
       </div>
+
+      {/* Table list */}
+      {selectedBranchId && (
+        <>
+          {tablesLoading && (
+            <DsTable>
+              <DsThead><tr><DsTh>Table</DsTh><DsTh className="hidden sm:table-cell">QR Token</DsTh><DsTh>Status</DsTh><DsTh right /></tr></DsThead>
+              <DsTbody>
+                {[1, 2, 3].map((i) => (
+                  <DsTr key={i}>
+                    <DsTd><Skeleton className="h-3.5 w-20" /></DsTd>
+                    <DsTd className="hidden sm:table-cell"><Skeleton className="h-3 w-28" /></DsTd>
+                    <DsTd><Skeleton className="h-5 w-14 rounded" /></DsTd>
+                    <DsTd right><Skeleton className="h-7 w-16 rounded ml-auto" /></DsTd>
+                  </DsTr>
+                ))}
+              </DsTbody>
+            </DsTable>
+          )}
+
+          {!tablesLoading && (!tables || tables.length === 0) && (
+            <EmptyState
+              icon={<QrCode className="h-5 w-5" />}
+              title="No tables in this branch"
+              description="Add tables to this branch first to generate QR codes."
+            />
+          )}
+
+          {!tablesLoading && tables && tables.length > 0 && (
+            <DsTable>
+              <DsThead>
+                <tr>
+                  <DsTh>Table</DsTh>
+                  <DsTh className="hidden sm:table-cell">QR Token</DsTh>
+                  <DsTh>Status</DsTh>
+                  <DsTh right>Download</DsTh>
+                </tr>
+              </DsThead>
+              <DsTbody>
+                {tables.map((table) => (
+                  <>
+                    <DsTr key={table.id}>
+                      <DsTd>
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-accent-text)' }}>
+                            <QrCode className="h-3.5 w-3.5" />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handlePreview(table.id)}
+                            className="font-medium text-sm hover:underline"
+                            style={{ color: 'var(--ds-text)' }}
+                          >
+                            {table.label}
+                          </button>
+                        </div>
+                      </DsTd>
+                      <DsTd muted className="hidden sm:table-cell font-mono text-xs">{table.qrToken.slice(0, 14)}…</DsTd>
+                      <DsTd>
+                        <StatusBadge variant={table.active ? 'active' : 'inactive'} label={table.active ? 'Active' : 'Inactive'} />
+                      </DsTd>
+                      <DsTd right>
+                        <button
+                          onClick={() => handleDownloadPng(table.id, table.label)}
+                          className="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-white/5"
+                          style={{ border: '1px solid var(--ds-border-2)', color: 'var(--ds-text-2)' }}
+                        >
+                          <Download className="h-3 w-3" /> PNG
+                        </button>
+                      </DsTd>
+                    </DsTr>
+
+                    {previewTableId === table.id && (
+                      <DsTr key={`${table.id}-preview`}>
+                        <DsTd colSpan={4}>
+                          <div className="flex flex-col sm:flex-row items-center gap-5 py-3">
+                            <div className="flex-1 w-full">
+                              <p className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
+                                QR Code — {table.label}
+                              </p>
+                              <p className="text-xs mt-1" style={{ color: 'var(--ds-text-3)' }}>
+                                Scan this code to open the table feedback page.
+                              </p>
+                            </div>
+
+                            <div className="relative flex items-center justify-center rounded-md bg-white p-3 w-48 h-48 shrink-0">
+                              {previewLoading ? (
+                                <span className="text-xs text-gray-500">Loading QR code…</span>
+                              ) : qrImageUrl ? (
+                                <img
+                                  src={qrImageUrl}
+                                  alt={`QR code for ${table.label}`}
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <span className="text-xs text-gray-500">QR code unavailable.</span>
+                              )}
+                            </div>
+
+                            <div className="flex sm:flex-col gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadPng(table.id, table.label)}
+                                disabled={previewLoading || !qrImageUrl}
+                                className="inline-flex items-center gap-2 rounded px-3 py-2 text-xs font-medium text-white disabled:opacity-40"
+                                style={{ background: 'var(--ds-accent)' }}
+                              >
+                                <Download className="h-3.5 w-3.5" /> Download PNG
+                              </button>
+                              <button
+                                type="button"
+                                onClick={closePreview}
+                                className="inline-flex items-center justify-center gap-2 rounded px-3 py-2 text-xs"
+                                style={{ border: '1px solid var(--ds-border-2)', color: 'var(--ds-text-2)' }}
+                              >
+                                <X className="h-3.5 w-3.5" /> Close
+                              </button>
+                            </div>
+                          </div>
+                        </DsTd>
+                      </DsTr>
+                    )}
+                  </>
+                ))}
+              </DsTbody>
+            </DsTable>
+          )}
+        </>
+      )}
+
+      {!selectedBranchId && !branchesLoading && (
+        <EmptyState
+          icon={<QrCode className="h-5 w-5" />}
+          title="Select a branch above"
+          description="Then preview or download individual QR codes, or download the full branch PDF."
+        />
+      )}
     </div>
   );
 }

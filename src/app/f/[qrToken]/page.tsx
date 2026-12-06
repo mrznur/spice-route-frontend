@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import axios, { AxiosError } from 'axios';
+import type { AxiosError } from 'axios';
 import { AlertTriangle } from 'lucide-react';
 
 import type { PublicTableInfo } from '@/types';
@@ -19,9 +19,6 @@ import FeedbackForm, {
 } from '@/components/public-feedback/FeedbackForm';
 import FeedbackSuccess from '@/components/public-feedback/FeedbackSuccess';
 import FeedbackFooter from '@/components/public-feedback/FeedbackFooter';
-
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 const DEFAULT_BRAND_COLOR = '#7A0E22';
 
@@ -123,12 +120,13 @@ export default function FeedbackPage() {
   } = useQuery<PublicTableInfo>({
     queryKey: ['public-table', qrToken],
     queryFn: async () => {
-      const { data } = await axios.get(
-        BASE_URL + '/api/public/tables/' + qrToken
+      const { data } = await api.get(
+        `/api/public/tables/${encodeURIComponent(qrToken)}`
       );
       return data;
     },
     retry: false,
+    enabled: Boolean(qrToken),
   });
 
   const {
@@ -194,7 +192,6 @@ export default function FeedbackPage() {
     }
   }
 
-  // Loading state
   if (isLoading) {
     return (
       <div
@@ -219,7 +216,6 @@ export default function FeedbackPage() {
     );
   }
 
-  // Invalid QR state
   if (isError || !tableInfo) {
     return (
       <div
@@ -259,7 +255,6 @@ export default function FeedbackPage() {
     );
   }
 
-  // Successful submission state
   if (submitted) {
     return (
       <div
@@ -279,7 +274,6 @@ export default function FeedbackPage() {
     );
   }
 
-  // Main feedback form
   return (
     <div
       lang={isBengali ? 'bn' : 'en'}
