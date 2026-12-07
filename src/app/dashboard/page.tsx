@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { useBranches } from '@/hooks/useBranches';
@@ -57,6 +58,17 @@ function StarRating({ rating }: { rating: number }) {
 // ── page ──────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const { user, isOwner } = useAuth();
+  const [paymentResult, setPaymentResult] = useState<
+    'success' | 'review' | 'pending' | null
+  >(null);
+
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get('payment');
+
+    if (result === 'success' || result === 'review' || result === 'pending') {
+      setPaymentResult(result);
+    }
+  }, []);
   const { data: branches, isLoading: branchesLoading } = useBranches();
   const { data: stats } = useFeedbackStats();
 
@@ -91,6 +103,65 @@ export default function DashboardPage() {
           Here&apos;s an overview of your restaurant network.
         </p>
       </div>
+
+      {paymentResult && (
+        <div
+          role="status"
+          className="rounded-md px-4 py-3 flex items-start justify-between gap-4"
+          style={{
+            background:
+              paymentResult === 'success'
+                ? 'var(--ds-green-muted)'
+                : paymentResult === 'review'
+                  ? 'var(--ds-amber-muted)'
+                  : 'var(--ds-hover)',
+            border: '1px solid var(--ds-border)',
+          }}
+        >
+          <div>
+            <p
+              className="text-sm font-semibold"
+              style={{
+                color:
+                  paymentResult === 'success'
+                    ? 'var(--ds-green-text)'
+                    : paymentResult === 'review'
+                      ? 'var(--ds-amber-text)'
+                      : 'var(--ds-text)',
+              }}
+            >
+              {paymentResult === 'success'
+                ? 'Growth subscription activated'
+                : paymentResult === 'review'
+                  ? 'Payment received — verification review required'
+                  : 'Payment verification is still pending'}
+            </p>
+            <p className="text-xs mt-1" style={{ color: 'var(--ds-text-2)' }}>
+              {paymentResult === 'success'
+                ? 'Your payment was verified successfully. Growth features are now available.'
+                : paymentResult === 'review'
+                  ? 'Your payment has been flagged for review. Growth access will remain unchanged until verification is completed.'
+                  : 'The payment gateway has not yet confirmed the transaction. Your subscription will update after server-side verification.'}
+            </p>
+            <Link
+              href="/dashboard/subscription"
+              className="inline-block text-xs mt-2 underline"
+              style={{ color: 'var(--ds-accent-text)' }}
+            >
+              View subscription
+            </Link>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPaymentResult(null)}
+            className="text-xs flex-shrink-0"
+            style={{ color: 'var(--ds-text-2)' }}
+            aria-label="Dismiss payment notification"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* F1.1 — metric cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

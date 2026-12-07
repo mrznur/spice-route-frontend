@@ -62,7 +62,19 @@ export default function LoginPage() {
       login(data);
       toast.success("Welcome back!");
 
-      router.push(data.role === "SUPER_ADMIN" ? "/admin" : "/dashboard");
+      if (data.role === "SUPER_ADMIN") {
+        router.push("/admin");
+      } else {
+        const params = new URLSearchParams(window.location.search);
+        const isGrowthPayment =
+          params.get("plan") === "GROWTH" && params.get("action") === "PAY";
+
+        router.push(
+          isGrowthPayment
+            ? "/dashboard/subscription?intent=GROWTH_PAY"
+            : "/dashboard",
+        );
+      }
     } catch (err) {
       const axiosErr = err as AxiosError<ApiError>;
       const status = axiosErr.response?.status;

@@ -1,9 +1,11 @@
+
 'use client';
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { useBranches, useDeleteBranch } from '@/hooks/useBranches';
 import { useAuth } from '@/lib/auth';
+import { useSubscription } from '@/features/billing/hooks/useSubscription';
 import { formatDate } from '@/lib/utils';
 import { Plus, GitBranch, Pencil, Table2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,28 +14,37 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DsTable, DsThead, DsTh, DsTbody, DsTr, DsTd } from '@/components/ui/ds-table';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export default function BranchesPage() {
   const { data: branches, isLoading } = useBranches();
   const { isOwner } = useAuth();
+  const { data: subscription } = useSubscription();
   const deleteMutation = useDeleteBranch();
+
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [branchToDeactivate, setBranchToDeactivate] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
+  const branchLimit = subscription?.plan.maxBranches ?? null;
+  const activeBranches = subscription?.usage.activeBranches ?? 0;
+  const branchLimitReached =
+    branchLimit !== null &&
+    subscription !== undefined &&
+    activeBranches >= branchLimit;
 
-  async function handleDelete(id: string, name: string) {
-    if (
-      !confirm(
-        `Deactivate branch "${name}"?\n\nAll tables must be deactivated individually first. If active tables remain, the branch cannot be deactivated. Feedback history will be preserved. You can reactivate the branch later by editing it.`
-      )
-    ) {
-      return;
-    }
+  async function handleDelete() {
+    if (!branchToDeactivate) return;
 
+    const { id, name } = branchToDeactivate;
     setDeleting(id);
 
     try {
       await deleteMutation.mutateAsync(id);
       toast.success(`Branch "${name}" deactivated`);
+      setBranchToDeactivate(null);
     } catch (error: unknown) {
       const backendMessage =
         typeof error === 'object' &&
@@ -55,17 +66,63 @@ export default function BranchesPage() {
     }
   }
 
+  const addBranchAction = isOwner ? (
+    branchLimitReached ? (
+      <button
+        type="button"
+        disabled
+        title="Your plan's branch limit has been reached"
+        className="inline-flex items-center gap-1.5 rounded px-3 py-2 text-sm font-medium opacity-50 cursor-not-allowed"
+        style={{ background: 'var(--ds-accent)', color: 'var(--ds-cream)' }}
+      >
+        <Plus className="h-3.5 w-3.5" /> Add Branch
+      </button>
+    ) : (
+      <Link
+        href="/dashboard/branches/new"
+        className="inline-flex items-center gap-1.5 rounded px-3 py-2 text-sm font-medium transition-colors"
+        style={{ background: 'var(--ds-accent)', color: 'var(--ds-cream)' }}
+      >
+        <Plus className="h-3.5 w-3.5" /> Add Branch
+      </Link>
+    )
+  ) : undefined;
+
   return (
     <div className="max-w-5xl mx-auto space-y-5">
       <PageHeader
         title="Branches"
         subtitle={branches ? `${branches.length} location${branches.length !== 1 ? 's' : ''} in your network` : undefined}
-        actions={isOwner ? (
-          <Link href="/dashboard/branches/new" className="inline-flex items-center gap-1.5 rounded px-3 py-2 text-sm font-medium transition-colors" style={{ background: 'var(--ds-accent)', color: 'var(--ds-cream)' }}>
-            <Plus className="h-3.5 w-3.5" /> Add Branch
-          </Link>
-        ) : undefined}
+        actions={addBranchAction}
       />
+
+      {branchLimitReached && (
+        <div
+          role="alert"
+          className="rounded-lg border p-4 space-y-2"
+          style={{
+            borderColor: 'var(--ds-red-text)',
+            background: 'var(--ds-red-muted)',
+          }}
+        >
+          <p className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
+            Branch limit reached
+          </p>
+          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>
+            Your {subscription?.plan.name} plan allows {branchLimit} active branches.
+            You currently have {activeBranches}. Upgrade your plan to add another branch.
+          </p>
+          {isOwner && (
+            <Link
+              href="/dashboard/subscription"
+              className="inline-flex items-center text-sm font-medium underline"
+              style={{ color: 'var(--ds-text)' }}
+            >
+              Manage plan
+            </Link>
+          )}
+        </div>
+      )}
 
       {isLoading && (
         <DsTable>
@@ -75,8 +132,17 @@ export default function BranchesPage() {
       )}
 
       {!isLoading && branches?.length === 0 && (
-        <EmptyState icon={<GitBranch className="h-5 w-5" />} title="No branches yet" description="Add your first branch to start managing tables and collecting feedback."
-          action={isOwner ? (<Link href="/dashboard/branches/new" className="inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium" style={{ background: 'var(--ds-accent)', color: 'var(--ds-cream)' }}><Plus className="h-3 w-3" /> Add Branch</Link>) : undefined}
+        <EmptyState
+          icon={<GitBranch className="h-5 w-5" />}
+          title="No branches yet"
+          description="Add your first branch to start managing tables and collecting feedback."
+          action={
+            isOwner && !branchLimitReached ? (
+              <Link href="/dashboard/branches/new" className="inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium" style={{ background: 'var(--ds-accent)', color: 'var(--ds-cream)' }}>
+                <Plus className="h-3 w-3" /> Add Branch
+              </Link>
+            ) : undefined
+          }
         />
       )}
 
@@ -116,7 +182,7 @@ export default function BranchesPage() {
                           <Pencil className="h-3.5 w-3.5" />
                         </Link>
                         <button
-                          onClick={() => handleDelete(branch.id, branch.name)}
+                          onClick={() => setBranchToDeactivate({ id: branch.id, name: branch.name })}
                           disabled={deleting === branch.id}
                           className="inline-flex items-center justify-center w-7 h-7 rounded transition-colors hover:bg-[var(--ds-red-muted)] disabled:opacity-40"
                           style={{ color: 'var(--ds-red-text)' }}
@@ -133,6 +199,22 @@ export default function BranchesPage() {
           </DsTbody>
         </DsTable>
       )}
+
+      <ConfirmDialog
+        open={branchToDeactivate !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setBranchToDeactivate(null);
+        }}
+        title="Deactivate branch?"
+        description={
+          branchToDeactivate
+            ? `Are you sure you want to deactivate "${branchToDeactivate.name}"? All tables must be deactivated individually first. If active tables remain, the branch cannot be deactivated. Feedback history will be preserved. You can reactivate the branch later by editing it.`
+            : ''
+        }
+        confirmLabel="Deactivate branch"
+        loading={deleting !== null}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

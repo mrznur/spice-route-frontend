@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useBranches } from '@/hooks/useBranches';
 import { useAiSummary } from '@/hooks/useAiSummary';
+import { useAiUsage } from '@/hooks/useAiUsage';
 import { PageHeader } from '@/components/ui/page-header';
 import { AiFinding, ApiError } from '@/types';
 import {
@@ -73,6 +74,7 @@ function FindingCard({ finding, type }: { finding: AiFinding; type: 'praise' | '
 // ── page ──────────────────────────────────────────────────────────────────
 export default function AiInsightsPage() {
   const { data: branches } = useBranches();
+  const { data: usage, isLoading: usageLoading } = useAiUsage();
   const [branchId, setBranchId] = useState('');
   const [dateFrom, setDateFrom] = useState(thirtyDaysAgo);
   const [dateTo,   setDateTo]   = useState(today);
@@ -102,6 +104,56 @@ export default function AiInsightsPage() {
         title="AI Insights"
         subtitle="Select a branch and date range to generate an AI-powered feedback analysis."
       />
+
+      {/* Daily AI usage */}
+      <div
+        className="rounded-md p-4 space-y-3"
+        style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)' }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium" style={{ color: 'var(--ds-text)' }}>
+              Daily AI usage
+            </p>
+            <p className="text-xs mt-1" style={{ color: 'var(--ds-text-3)' }}>
+              Usage resets at midnight ({usage?.timezone ?? 'Asia/Dhaka'})
+            </p>
+          </div>
+          {usageLoading ? (
+            <span className="text-sm" style={{ color: 'var(--ds-text-3)' }}>Loading</span>
+          ) : usage ? (
+            <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--ds-text)' }}>
+              {usage.usedToday} / {usage.dailyLimit}
+            </span>
+          ) : null}
+        </div>
+
+        {usage && (
+          <>
+            <div className="h-2 overflow-hidden rounded-full" style={{ background: 'var(--ds-elevated)' }}>
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, (usage.usedToday / Math.max(1, usage.dailyLimit)) * 100)}%`,
+                  background: usage.remaining === 0 ? 'var(--ds-red-text)' : 'var(--ds-accent)',
+                }}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span style={{ color: 'var(--ds-text-2)' }}>
+                {usage.remaining} generation{usage.remaining === 1 ? '' : 's'} remaining today
+              </span>
+              <span style={{ color: 'var(--ds-text-3)' }}>
+                Resets {new Intl.DateTimeFormat('en-BD', {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  timeZone: usage.timezone,
+                }).format(new Date(usage.resetsAt))}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
 
       {/* F4.1 — Request form */}
       <div

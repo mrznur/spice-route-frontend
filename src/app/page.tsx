@@ -1,3 +1,4 @@
+import { PublicOnlyRoute } from '@/components/auth/PublicOnlyRoute';
 import { ScrollRoute } from '@/components/landing/LandingMotion';
 import Splash from '@/components/landing/Splash';
 import { SiteHeader } from '@/components/landing/sections/SiteHeader';
@@ -9,17 +10,19 @@ import { SiteFooter } from '@/components/landing/sections/SiteFooter';
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen" style={{ background: 'var(--ds-bg)' }}>
-      <Splash />
-      <ScrollRoute />
-      <SiteHeader />
-      <main>
-        <Hero />
-        <FeaturesSection />
-        <PricingSection />
-        <CtaSection />
-      </main>
-      <SiteFooter />
-    </div>
+    <PublicOnlyRoute>
+      <div className="min-h-screen" style={{ background: 'var(--ds-bg)' }}>
+        <Splash />
+        <ScrollRoute />
+        <SiteHeader />
+        <main>
+          <Hero />
+          <FeaturesSection />
+          <PricingSection />
+          <CtaSection />
+        </main>
+        <SiteFooter />
+      </div>
+    </PublicOnlyRoute>
   );
 }
