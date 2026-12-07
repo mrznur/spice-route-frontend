@@ -146,6 +146,15 @@ export interface SubmitFeedbackRequest {
 
 // ── AI Summary ──────────────────────────────────────────────────
 
+export interface AiUsageResponse {
+  date: string;
+  usedToday: number;
+  dailyLimit: number;
+  remaining: number;
+  resetsAt: string;
+  timezone: string;
+}
+
 export interface AiSummaryRequest {
   branchId: string;
   dateFrom: string; // yyyy-MM-dd
