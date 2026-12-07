@@ -8,9 +8,11 @@ import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
   Shield, Building2, Users, MessageSquare, TrendingUp,
-  LogOut, ChevronDown, CheckCircle, XCircle, Loader2,
+  LogOut, ChevronDown, CheckCircle, XCircle, Loader2, CreditCard,
+  Menu, X, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AdminPaymentReviews } from '@/components/admin/AdminPaymentReviews';
 
 // ── helpers ───────────────────────────────────────────────────────────────
 function StatCard({ label, value, icon, loading }: { label: string; value: number | string; icon: React.ReactNode; loading?: boolean }) {
@@ -31,13 +33,15 @@ function StatCard({ label, value, icon, loading }: { label: string; value: numbe
   );
 }
 
-type Tab = 'restaurants' | 'users';
+type Tab = 'restaurants' | 'users' | 'payments';
 
 // ── page ──────────────────────────────────────────────────────────────────
 export default function AdminPage() {
   const { user, isSuperAdmin, isLoading: authLoading, logout } = useAuth();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('restaurants');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED'>('ALL');
 
   useEffect(() => {
@@ -76,41 +80,182 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen flex" style={{ background: 'var(--ds-bg)' }}>
-      {/* Sidebar */}
-      <aside className="hidden lg:flex flex-col w-56 flex-shrink-0"
-        style={{ background: 'var(--ds-sidebar)', borderRight: '1px solid var(--ds-border)' }}>
-        <div className="flex items-center gap-2.5 h-14 px-4" style={{ borderBottom: '1px solid var(--ds-border)' }}>
-          <div className="flex items-center justify-center w-6 h-6 rounded text-white text-xs font-bold" style={{ background: 'var(--ds-accent)' }}>SR</div>
-          <span className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Spice Route</span>
+      {/* Mobile navigation drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside
+            className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col shadow-2xl"
+            style={{ background: 'var(--ds-sidebar)', borderRight: '1px solid var(--ds-border)' }}
+          >
+            <div className="flex h-14 items-center justify-between px-4"
+              style={{ borderBottom: '1px solid var(--ds-border)' }}>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold text-white"
+                  style={{ background: 'var(--ds-accent)' }}>SR</div>
+                <span className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Spice Route</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded p-2"
+                style={{ color: 'var(--ds-text-2)' }}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 space-y-1 p-3">
+              <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-widest"
+                style={{ color: 'var(--ds-text-3)' }}>Platform</p>
+              {(['restaurants', 'users', 'payments'] as Tab[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setTab(t);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-3 rounded px-3 py-3 text-left text-sm font-medium transition-colors"
+                  style={tab === t
+                    ? { background: 'var(--ds-accent)', color: '#fff' }
+                    : { color: 'var(--ds-text-2)' }}
+                >
+                  {t === 'restaurants'
+                    ? <Building2 className="h-4 w-4 flex-shrink-0" />
+                    : t === 'users'
+                    ? <Users className="h-4 w-4 flex-shrink-0" />
+                    : <CreditCard className="h-4 w-4 flex-shrink-0" />}
+                  {t === 'restaurants' ? 'Restaurants' : t === 'users' ? 'Users' : 'Payment Reviews'}
+                </button>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-3 p-4"
+              style={{ borderTop: '1px solid var(--ds-border)' }}>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white"
+                style={{ background: 'var(--ds-accent)' }}>{initials}</div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium" style={{ color: 'var(--ds-text)' }}>{user.name}</p>
+                <p className="text-[10px]" style={{ color: 'var(--ds-text-3)' }}>Super Admin</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { logout(); router.push('/login'); }}
+                aria-label="Sign out"
+                className="rounded p-2"
+                style={{ color: 'var(--ds-text-2)' }}
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </aside>
         </div>
-        <nav className="flex-1 p-3 space-y-0.5">
-          <p className="px-2 text-[10px] font-semibold uppercase tracking-widest mb-2" style={{ color: 'var(--ds-text-3)' }}>Platform</p>
-          {(['restaurants', 'users'] as Tab[]).map((t) => (
-            <button key={t} onClick={() => setTab(t)}
-              className="w-full flex items-center gap-2.5 rounded px-2.5 py-2 text-sm font-medium text-left transition-colors"
+      )}
+
+      {/* Desktop collapsible sidebar */}
+      <aside
+        className={`hidden lg:flex flex-shrink-0 flex-col transition-[width] duration-200 ${
+          sidebarCollapsed ? 'w-16' : 'w-56'
+        }`}
+        style={{ background: 'var(--ds-sidebar)', borderRight: '1px solid var(--ds-border)' }}
+      >
+        <div className={`flex h-14 items-center ${sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}
+          style={{ borderBottom: '1px solid var(--ds-border)' }}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded text-xs font-bold text-white"
+              style={{ background: 'var(--ds-accent)' }}>SR</div>
+            {!sidebarCollapsed && (
+              <span className="truncate text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Spice Route</span>
+            )}
+          </div>
+          {!sidebarCollapsed && (
+            <button
+              type="button"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+              onClick={() => setSidebarCollapsed(true)}
+              className="rounded p-1.5"
+              style={{ color: 'var(--ds-text-3)' }}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {sidebarCollapsed && (
+          <button
+            type="button"
+            title="Expand sidebar"
+            aria-label="Expand sidebar"
+            onClick={() => setSidebarCollapsed(false)}
+            className="mx-auto mt-3 rounded p-2"
+            style={{ color: 'var(--ds-text-2)' }}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        )}
+
+        <nav className="flex-1 space-y-1 p-3">
+          {!sidebarCollapsed && (
+            <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-widest"
+              style={{ color: 'var(--ds-text-3)' }}>Platform</p>
+          )}
+          {(['restaurants', 'users', 'payments'] as Tab[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              title={sidebarCollapsed
+                ? (t === 'restaurants' ? 'Restaurants' : t === 'users' ? 'Users' : 'Payment Reviews')
+                : undefined}
+              onClick={() => setTab(t)}
+              className={`flex w-full items-center rounded py-2.5 text-sm font-medium transition-colors ${
+                sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+              }`}
               style={tab === t
                 ? { background: 'var(--ds-accent)', color: '#fff' }
-                : { color: 'var(--ds-text-2)' }
-              }
+                : { color: 'var(--ds-text-2)' }}
             >
-              {t === 'restaurants' ? <Building2 className="h-4 w-4 flex-shrink-0" /> : <Users className="h-4 w-4 flex-shrink-0" />}
-              {t === 'restaurants' ? 'Restaurants' : 'Users'}
+              {t === 'restaurants'
+                ? <Building2 className="h-4 w-4 flex-shrink-0" />
+                : t === 'users'
+                ? <Users className="h-4 w-4 flex-shrink-0" />
+                : <CreditCard className="h-4 w-4 flex-shrink-0" />}
+              {!sidebarCollapsed && (
+                <span>{t === 'restaurants' ? 'Restaurants' : t === 'users' ? 'Users' : 'Payment Reviews'}</span>
+              )}
             </button>
           ))}
         </nav>
-        <div className="p-3 group" style={{ borderTop: '1px solid var(--ds-border)' }}>
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold text-white flex-shrink-0" style={{ background: 'var(--ds-accent)' }}>{initials}</div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium truncate" style={{ color: 'var(--ds-text)' }}>{user.name}</p>
-              <p className="text-[10px] truncate" style={{ color: 'var(--ds-text-3)' }}>Super Admin</p>
-            </div>
-            <button onClick={() => { logout(); router.push('/login'); }} title="Sign out"
-              className="flex items-center justify-center w-6 h-6 rounded opacity-0 group-hover:opacity-100 transition-all"
-              style={{ color: 'var(--ds-text-3)' }}>
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </div>
+
+        <div className={`group flex items-center ${sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'} p-3`}
+          style={{ borderTop: '1px solid var(--ds-border)' }}>
+          <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+            style={{ background: 'var(--ds-accent)' }}>{initials}</div>
+          {!sidebarCollapsed && (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium" style={{ color: 'var(--ds-text)' }}>{user.name}</p>
+                <p className="truncate text-[10px]" style={{ color: 'var(--ds-text-3)' }}>Super Admin</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { logout(); router.push('/login'); }}
+                title="Sign out"
+                aria-label="Sign out"
+                className="flex h-6 w-6 items-center justify-center rounded opacity-0 transition-all group-hover:opacity-100"
+                style={{ color: 'var(--ds-text-3)' }}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
         </div>
       </aside>
 
@@ -119,9 +264,19 @@ export default function AdminPage() {
         {/* Header */}
         <header className="flex items-center justify-between h-14 px-6 flex-shrink-0"
           style={{ borderBottom: '1px solid var(--ds-border)', background: 'var(--ds-bg)' }}>
-          <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4" style={{ color: 'var(--ds-accent-text)' }} />
-            <span className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Admin Console</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen(true)}
+              className="rounded p-2 lg:hidden"
+              style={{ color: 'var(--ds-text-2)', border: '1px solid var(--ds-border)' }}
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <Shield className="h-4 w-4 flex-shrink-0" style={{ color: 'var(--ds-accent-text)' }} />
+            <span className="truncate text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Admin Console</span>
           </div>
           <button onClick={() => { logout(); router.push('/login'); }}
             className="flex items-center gap-2 text-xs rounded px-3 py-1.5 transition-colors"
@@ -130,7 +285,7 @@ export default function AdminPage() {
           </button>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           {/* F5.4 — Platform stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <StatCard label="Restaurants" value={stats?.restaurantCount ?? '—'} icon={<Building2 className="h-3.5 w-3.5" />} loading={statsLoading} />
@@ -323,6 +478,9 @@ export default function AdminPage() {
               )}
             </div>
           )}
+
+          {/* Payment Reviews tab */}
+          {tab === 'payments' && <AdminPaymentReviews />}
         </main>
       </div>
     </div>
