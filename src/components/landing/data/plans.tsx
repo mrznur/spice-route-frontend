@@ -1,3 +1,4 @@
+
 import type { ReactNode } from 'react';
 import { Building2, QrCode, Zap } from 'lucide-react';
 
@@ -8,6 +9,8 @@ export interface Plan {
   tagline: string;
   cta: string;
   href: string;
+  secondaryCta?: string;
+  secondaryHref?: string;
   featured?: boolean;
   icon: ReactNode;
   iconColor: string;
@@ -19,18 +22,18 @@ export interface Plan {
 export const PLANS: Plan[] = [
   {
     name: 'Starter',
-    price: '$0',
-    priceSuffix: '/mo',
+    price: '৳0',
+    priceSuffix: '/forever',
     tagline: 'For a single restaurant. No credit card required.',
     cta: 'Start for free',
-    href: '/register',
+    href: '/register?plan=STARTER',
     icon: <QrCode className="h-4 w-4" />,
     iconColor: 'var(--ds-green-text)',
     barColor: 'var(--ds-green)',
     featuresLabel: 'Includes',
     features: [
       '1 branch',
-      'Up to 20 tables',
+      'Up to 10 tables',
       'A unique QR code for every table',
       'Basic rating analytics',
       'Email support',
@@ -38,20 +41,22 @@ export const PLANS: Plan[] = [
   },
   {
     name: 'Growth',
-    price: '$29',
-    priceSuffix: '/mo',
-    tagline: 'For expanding restaurant groups',
-    cta: 'Start free trial',
-    href: '/register',
+    price: '৳999',
+    priceSuffix: '/month',
+    tagline: 'For expanding restaurant groups. Includes a 14-day free trial.',
+    cta: 'Start 14-day free trial',
+    href: '/register?plan=GROWTH&action=TRIAL',
+    secondaryCta: 'Pay Now',
+    secondaryHref: '/register?plan=GROWTH&action=PAY',
     featured: true,
     icon: <Zap className="h-4 w-4" />,
     iconColor: 'var(--ds-accent-text)',
     barColor: 'var(--ds-accent)',
     featuresLabel: 'Includes',
     features: [
-      '5 branches',
+      'Up to 5 branches',
       'Unlimited tables',
-      'Full analytics & trends',
+      'Full analytics and trends',
       'Manager accounts',
       'AI summaries',
       'PDF exports',
@@ -60,8 +65,9 @@ export const PLANS: Plan[] = [
   },
   {
     name: 'Enterprise',
-    price: 'Custom',
-    tagline: 'For large chains and franchises. Priced to fit your setup.',
+    price: 'From ৳2,999',
+    priceSuffix: '/month',
+    tagline: 'For large chains and franchises. Custom arrangements available.',
     cta: 'Contact sales',
     href: '/login',
     icon: <Building2 className="h-4 w-4" />,

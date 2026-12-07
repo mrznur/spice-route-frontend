@@ -77,16 +77,26 @@ export function PricingCard({ plan }: { plan: Plan }) {
           {plan.tagline}
         </p>
 
-        <Link
-          href={plan.href}
-          className={
-            featured
-              ? "lp-btn-primary block text-center rounded-lg px-4 py-2.5 text-sm font-medium mb-6"
-              : "lp-btn-outline block text-center rounded-lg px-4 py-2.5 text-sm font-medium mb-6"
-          }
-        >
-          {plan.cta}
-        </Link>
+        <div className="space-y-2 mb-6">
+          <Link
+            href={plan.href}
+            className={
+              featured
+                ? "lp-btn-primary block text-center rounded-lg px-4 py-2.5 text-sm font-medium"
+                : "lp-btn-outline block text-center rounded-lg px-4 py-2.5 text-sm font-medium"
+            }
+          >
+            {plan.cta}
+          </Link>
+          {plan.secondaryCta && plan.secondaryHref && (
+            <Link
+              href={plan.secondaryHref}
+              className="lp-btn-outline block text-center rounded-lg px-4 py-2.5 text-sm font-medium"
+            >
+              {plan.secondaryCta}
+            </Link>
+          )}
+        </div>
 
         <div
           className="pt-5 mt-auto"

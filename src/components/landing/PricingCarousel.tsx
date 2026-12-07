@@ -180,17 +180,28 @@ function CarouselCard({
         </p>
         <p className="text-xs mb-5" style={{ color: 'var(--ds-text-3)' }}>{plan.tagline}</p>
 
-        <Link
-          href={plan.href}
-          className={
-            featured
-              ? 'lp-btn-primary block text-center rounded px-4 py-2 text-sm font-medium mb-5'
-              : 'lp-btn-outline block text-center rounded px-4 py-2 text-sm font-medium mb-5'
-          }
-          onClick={(e) => e.stopPropagation()}
-        >
-          {plan.cta}
-        </Link>
+        <div className="space-y-2 mb-5">
+          <Link
+            href={plan.href}
+            className={
+              featured
+                ? 'lp-btn-primary block text-center rounded px-4 py-2 text-sm font-medium'
+                : 'lp-btn-outline block text-center rounded px-4 py-2 text-sm font-medium'
+            }
+            onClick={(e) => e.stopPropagation()}
+          >
+            {plan.cta}
+          </Link>
+          {plan.secondaryCta && plan.secondaryHref && (
+            <Link
+              href={plan.secondaryHref}
+              className="lp-btn-outline block text-center rounded px-4 py-2 text-sm font-medium"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {plan.secondaryCta}
+            </Link>
+          )}
+        </div>
 
         <div className="pt-4 mt-auto" style={{ borderTop: '1px solid var(--ds-border)' }}>
           <p className="text-xs font-semibold mb-3" style={{ color: 'var(--ds-text-2)' }}>
