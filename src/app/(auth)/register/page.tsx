@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Suspense, useState, type ReactNode } from 'react';
@@ -19,6 +18,7 @@ import {
   GitBranch,
   Star,
 } from 'lucide-react';
+
 import api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { AuthResponse, ApiError } from '@/types';
@@ -31,10 +31,25 @@ const schema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Enter a valid email'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
+
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  postalCode: z.string().optional(),
+  country: z.string().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
 type SelectedPlan = 'STARTER' | 'GROWTH';
+
+interface CheckoutResponse {
+  paymentId: string;
+  transactionId: string;
+  amountBdt: number;
+  currency: string;
+  status: string;
+  gatewayPageUrl: string;
+}
 
 const textFields = [
   {
@@ -55,6 +70,37 @@ const textFields = [
     placeholder: 'you@restaurant.com',
     autoComplete: 'email',
     type: 'email',
+  },
+] as const;
+
+const billingFields = [
+  {
+    name: 'phone',
+    label: 'Phone number',
+    placeholder: '+880 1XXXXXXXXX',
+    autoComplete: 'tel',
+    maxLength: 30,
+  },
+  {
+    name: 'address',
+    label: 'Billing address',
+    placeholder: 'Street address',
+    autoComplete: 'street-address',
+    maxLength: 255,
+  },
+  {
+    name: 'city',
+    label: 'City',
+    placeholder: 'Your city',
+    autoComplete: 'address-level2',
+    maxLength: 100,
+  },
+  {
+    name: 'postalCode',
+    label: 'Postal code',
+    placeholder: 'Postal code',
+    autoComplete: 'postal-code',
+    maxLength: 20,
   },
 ] as const;
 
@@ -116,6 +162,8 @@ function RegisterPageContent() {
   const selectedPlan: SelectedPlan =
     requestedPlan === 'GROWTH' ? 'GROWTH' : 'STARTER';
   const checkoutAction = searchParams.get('action') === 'PAY' ? 'PAY' : 'TRIAL';
+  const requiresPayment = selectedPlan === 'GROWTH' && checkoutAction === 'PAY';
+
   const loginHref =
     selectedPlan === 'GROWTH'
       ? `/login?plan=GROWTH&action=${checkoutAction}`
@@ -123,6 +171,7 @@ function RegisterPageContent() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
+  const [startingCheckout, setStartingCheckout] = useState(false);
 
   const {
     register,
@@ -131,16 +180,66 @@ function RegisterPageContent() {
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
+    defaultValues: {
+      country: 'Bangladesh',
+    },
   });
 
   async function onSubmit(values: FormData) {
+    if (requiresPayment) {
+      const requiredBillingFields = [
+        ['phone', values.phone, 'Phone number is required'],
+        ['address', values.address, 'Billing address is required'],
+        ['city', values.city, 'City is required'],
+        ['postalCode', values.postalCode, 'Postal code is required'],
+        ['country', values.country, 'Country is required'],
+      ] as const;
+
+      let hasBillingErrors = false;
+
+      for (const [field, value, message] of requiredBillingFields) {
+        if (!value?.trim()) {
+          setError(field, { type: 'manual', message });
+          hasBillingErrors = true;
+        }
+      }
+
+      if (
+        values.phone &&
+        values.phone.length > 30 ||
+        values.address &&
+        values.address.length > 255 ||
+        values.city &&
+        values.city.length > 100 ||
+        values.postalCode &&
+        values.postalCode.length > 20 ||
+        values.country &&
+        values.country.length > 100
+      ) {
+        toast.error('One or more billing fields exceed the allowed length.');
+        return;
+      }
+
+      if (hasBillingErrors) {
+        return;
+      }
+    }
+
     try {
+      // Do not send billing information to the registration endpoint.
+      const registrationPayload = {
+        restaurantName: values.restaurantName,
+        name: values.name,
+        email: values.email,
+        password: values.password,
+      };
+
       const { data } = await api.post<AuthResponse>(
         '/api/auth/register-owner',
-        values,
+        registrationPayload,
       );
 
-      // Registration creates the default Starter subscription.
+      // The backend has already set the HttpOnly authentication cookies.
       login(data);
 
       if (selectedPlan === 'GROWTH' && checkoutAction === 'TRIAL') {
@@ -166,10 +265,55 @@ function RegisterPageContent() {
         return;
       }
 
-      if (selectedPlan === 'GROWTH' && checkoutAction === 'PAY') {
-        toast.success('Account created. Complete your Growth payment to activate the plan.');
-        router.push('/dashboard/subscription?intent=GROWTH_PAY');
-        return;
+      if (requiresPayment) {
+        setStartingCheckout(true);
+
+        try {
+          const response = await api.post<CheckoutResponse>(
+            '/api/payments/checkout/growth',
+            {
+              phone: values.phone?.trim(),
+              address: values.address?.trim(),
+              city: values.city?.trim(),
+              postalCode: values.postalCode?.trim(),
+              country: values.country?.trim(),
+            },
+            {
+              headers: {
+                'Idempotency-Key': crypto.randomUUID(),
+              },
+            },
+          );
+
+          const checkoutUrl = response.data.gatewayPageUrl;
+
+          if (!checkoutUrl) {
+            throw new Error(
+              'The payment gateway did not return a checkout URL.',
+            );
+          }
+
+          toast.success('Account created. Redirecting to secure payment…');
+          window.location.assign(checkoutUrl);
+          return;
+        } catch (checkoutError) {
+          const apiError = (
+            checkoutError as AxiosError<ApiError>
+          ).response?.data;
+
+          toast.error(
+            apiError?.error ||
+              (checkoutError instanceof Error
+                ? checkoutError.message
+                : 'Your account was created, but payment could not be started. Please retry from Billing & Plan.'),
+          );
+
+          // The account already exists. Never send the user through registration again.
+          router.push('/dashboard/subscription?intent=GROWTH_PAY');
+          return;
+        } finally {
+          setStartingCheckout(false);
+        }
       }
 
       toast.success('Account created! Welcome to Spice Route.');
@@ -187,7 +331,7 @@ function RegisterPageContent() {
     }
   }
 
-  const submitting = isSubmitting || startingTrial;
+  const submitting = isSubmitting || startingTrial || startingCheckout;
 
   return (
     <main className="min-h-screen flex" style={{ background: 'var(--ds-bg)' }}>
@@ -343,7 +487,7 @@ function RegisterPageContent() {
           }}
         />
 
-        <div className="relative z-10 w-full max-w-[420px]">
+        <div className="relative z-10 w-full max-w-[460px]">
           <Link href="/" className="lg:hidden flex justify-center mb-10">
             <Image
               src="/spice-route-logo.webp"
@@ -376,11 +520,11 @@ function RegisterPageContent() {
             </h2>
 
             <p className="text-sm mt-2" style={{ color: 'var(--ds-text-2)' }}>
-              {selectedPlan === 'GROWTH'
-                ? checkoutAction === 'PAY'
-                  ? 'Create your account, then enter your billing details and complete payment securely through SSLCommerz.'
-                  : 'Create your account to activate your 14-day Growth trial. No payment is taken now.'
-                : 'Set up your restaurant and start listening to your guests.'}
+              {requiresPayment
+                ? 'Create your account and provide your billing details. You will be redirected directly to SSLCommerz to complete your Growth subscription payment.'
+                : selectedPlan === 'GROWTH'
+                  ? 'Create your account to activate your 14-day Growth trial. No payment is taken now.'
+                  : 'Set up your restaurant and start listening to your guests.'}
             </p>
           </div>
 
@@ -445,6 +589,77 @@ function RegisterPageContent() {
               </div>
             </FormField>
 
+            {requiresPayment && (
+              <section
+                className="space-y-4 pt-5 mt-5"
+                style={{ borderTop: '1px solid var(--ds-border)' }}
+              >
+                <div>
+                  <h3
+                    className="text-sm font-semibold"
+                    style={{ color: 'var(--ds-text)' }}
+                  >
+                    Billing details
+                  </h3>
+                  <p
+                    className="text-xs mt-1"
+                    style={{ color: 'var(--ds-text-3)' }}
+                  >
+                    Required to create your secure SSLCommerz checkout.
+                  </p>
+                </div>
+
+                {billingFields.map((field) => (
+                  <FormField
+                    key={field.name}
+                    id={field.name}
+                    label={field.label}
+                    error={errors[field.name]?.message}
+                  >
+                    <Input
+                      id={field.name}
+                      type="text"
+                      placeholder={field.placeholder}
+                      autoComplete={field.autoComplete}
+                      maxLength={field.maxLength}
+                      {...register(field.name)}
+                      aria-invalid={!!errors[field.name]}
+                      className={`h-11 ${
+                        errors[field.name] ? 'border-[var(--ds-red)]' : ''
+                      }`}
+                    />
+                  </FormField>
+                ))}
+
+                <FormField
+                  id="country"
+                  label="Country"
+                  error={errors.country?.message}
+                >
+                  <Input
+                    id="country"
+                    type="text"
+                    placeholder="Country"
+                    autoComplete="country-name"
+                    maxLength={100}
+                    {...register('country')}
+                    aria-invalid={!!errors.country}
+                    className={`h-11 ${
+                      errors.country ? 'border-[var(--ds-red)]' : ''
+                    }`}
+                  />
+                </FormField>
+
+                <p
+                  className="text-xs"
+                  style={{ color: 'var(--ds-text-3)' }}
+                >
+                  Growth subscription: ৳999/month. Your plan activates after
+                  successful payment verification.
+                </p>
+              </section>
+            )}
+
             <Button
               type="submit"
               disabled={submitting}
@@ -454,13 +669,17 @@ function RegisterPageContent() {
               {submitting ? (
                 <>
                   <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                  {startingTrial ? 'Starting your trial…' : 'Creating account…'}
+                  {startingTrial
+                    ? 'Starting your trial…'
+                    : startingCheckout
+                      ? 'Preparing secure payment…'
+                      : 'Creating account…'}
                 </>
               ) : (
                 <>
                   {selectedPlan === 'GROWTH'
                     ? checkoutAction === 'PAY'
-                      ? 'Create account & continue to payment'
+                      ? 'Create account & pay ৳999'
                       : 'Create account & start trial'
                     : 'Create your account'}
                   <ArrowRight className="h-4 w-4" />
