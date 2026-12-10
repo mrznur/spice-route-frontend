@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { BranchResponse, BranchRequest } from '@/types';
@@ -6,13 +5,14 @@ import { subscriptionQueryKey } from '@/features/billing/hooks/useSubscription';
 
 export const BRANCHES_KEY = ['branches'];
 
-export function useBranches() {
+export function useBranches(enabled = true) {
   return useQuery<BranchResponse[]>({
     queryKey: BRANCHES_KEY,
     queryFn: async () => {
       const { data } = await api.get('/api/branches');
       return data;
     },
+    enabled,
   });
 }
 

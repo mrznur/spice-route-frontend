@@ -84,6 +84,7 @@ export interface PublicTableInfo {
   tableLabel: string;
   logoUrl: string | null;
   primaryColor: string | null;
+  slug: string | null;
 }
 
 export interface ApiError {

@@ -1,8 +1,11 @@
 'use client';
+
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useManagers, useUpdateManager } from '@/hooks/useManagers';
 import { useBranches } from '@/hooks/useBranches';
+import { useAuth } from '@/lib/auth';
 import { ManagerForm, UpdateManagerFormData } from '@/components/forms/ManagerForm';
 import { FormShell } from '@/components/ui/form-shell';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,10 +15,19 @@ import { ApiError } from '@/types';
 export default function EditManagerPage({ params }: { params: { id: string } }) {
   const { id } = params;
   const router = useRouter();
-  const { data: managers, isLoading: managersLoading } = useManagers();
-  const { data: branches = [], isLoading: branchesLoading } = useBranches();
+  const { isOwner, isLoading: authLoading } = useAuth();
+
+  const { data: managers, isLoading: managersLoading } = useManagers(isOwner);
+  const { data: branches = [], isLoading: branchesLoading } = useBranches(isOwner);
+
   const manager = managers?.find((m) => m.id === id);
   const updateManager = useUpdateManager(id);
+
+  useEffect(() => {
+    if (!authLoading && !isOwner) {
+      router.replace('/dashboard');
+    }
+  }, [authLoading, isOwner, router]);
 
   async function handleSubmit(data: UpdateManagerFormData) {
     try {
@@ -28,11 +40,36 @@ export default function EditManagerPage({ params }: { params: { id: string } }) 
     }
   }
 
+  if (authLoading || !isOwner) {
+    return null;
+  }
+
   return (
-    <FormShell backHref="/dashboard/managers" backLabel="Team" title="Edit Manager" subtitle="Update account details and branch assignments.">
-      {managersLoading && <div className="space-y-4"><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /><Skeleton className="h-6 w-24" /></div>}
-      {!managersLoading && !manager && <p className="text-sm text-red-500">Manager not found.</p>}
-      {!managersLoading && manager && <ManagerForm mode="update" defaultValues={manager} branches={branches} branchesLoading={branchesLoading} onSubmit={handleSubmit} />}
+    <FormShell
+      backHref="/dashboard/managers"
+      backLabel="Team"
+      title="Edit Manager"
+      subtitle="Update account details and branch assignments."
+    >
+      {managersLoading && (
+        <div className="space-y-4">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-6 w-24" />
+        </div>
+      )}
+      {!managersLoading && !manager && (
+        <p className="text-sm text-red-500">Manager not found.</p>
+      )}
+      {!managersLoading && manager && (
+        <ManagerForm
+          mode="update"
+          defaultValues={manager}
+          branches={branches}
+          branchesLoading={branchesLoading}
+          onSubmit={handleSubmit}
+        />
+      )}
     </FormShell>
   );
 }

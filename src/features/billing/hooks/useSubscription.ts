@@ -1,4 +1,3 @@
-
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type {
@@ -8,7 +7,7 @@ import type {
 
 export const subscriptionQueryKey = ['subscription', 'me'] as const;
 
-export function useSubscription() {
+export function useSubscription(enabled = true) {
   return useQuery<SubscriptionResponse>({
     queryKey: subscriptionQueryKey,
     queryFn: async () => {
@@ -18,6 +17,7 @@ export function useSubscription() {
 
       return data;
     },
+    enabled,
     staleTime: 60_000,
   });
 }

@@ -12,6 +12,7 @@ import { AlertTriangle } from 'lucide-react';
 
 import type { PublicTableInfo } from '@/types';
 import { api } from '@/lib/api';
+import { getLogoUrl } from '@/hooks/useRestaurant';
 
 import FeedbackHeader from '@/components/public-feedback/FeedbackHeader';
 import FeedbackForm, {
@@ -123,6 +124,10 @@ export default function FeedbackPage() {
       const { data } = await api.get(
         `/api/public/tables/${encodeURIComponent(qrToken)}`
       );
+      // Use database-backed logo endpoint if slug is available
+      if (data.slug && !data.logoUrl) {
+        data.logoUrl = getLogoUrl(data.slug);
+      }
       return data;
     },
     retry: false,

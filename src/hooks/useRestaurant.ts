@@ -10,6 +10,7 @@ export interface RestaurantResponse {
   createdAt: string;
   logoUrl: string | null;
   primaryColor: string | null;
+  hasLogo: boolean;
 }
 
 export interface UpdateRestaurantRequest {
@@ -40,4 +41,36 @@ export function useUpdateMyRestaurant() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: RESTAURANT_KEY }),
   });
+}
+
+export function useUploadLogo() {
+  const qc = useQueryClient();
+
+  return useMutation<RestaurantResponse, Error, File>({
+    mutationFn: async (file) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const { data } = await api.post('/api/restaurants/me/logo', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: RESTAURANT_KEY }),
+  });
+}
+
+export function useRemoveLogo() {
+  const qc = useQueryClient();
+
+  return useMutation<RestaurantResponse, Error, void>({
+    mutationFn: async () => {
+      const { data } = await api.delete('/api/restaurants/me/logo');
+      return data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: RESTAURANT_KEY }),
+  });
+}
+
+export function getLogoUrl(slug: string): string {
+  return `/api/restaurants/${slug}/logo`;
 }

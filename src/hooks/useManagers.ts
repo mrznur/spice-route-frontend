@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import {
@@ -10,13 +9,14 @@ import { subscriptionQueryKey } from '@/features/billing/hooks/useSubscription';
 
 export const MANAGERS_KEY = ['managers'];
 
-export function useManagers() {
+export function useManagers(enabled = true) {
   return useQuery<ManagerResponse[]>({
     queryKey: MANAGERS_KEY,
     queryFn: async () => {
       const { data } = await api.get('/api/managers');
       return data;
     },
+    enabled,
   });
 }
 

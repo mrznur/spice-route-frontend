@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useManagers, useDeleteManager } from '@/hooks/useManagers';
 import { useAuth } from '@/lib/auth';
 import { useSubscription } from '@/features/billing/hooks/useSubscription';
@@ -16,13 +17,17 @@ import { DsTable, DsThead, DsTh, DsTbody, DsTr, DsTd } from '@/components/ui/ds-
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export default function ManagersPage() {
-  const { data: managers, isLoading } = useManagers();
-  const { isOwner } = useAuth();
+  const router = useRouter();
+  const { user, isLoading: authLoading, isOwner } = useAuth();
+  const canManageTeam = isOwner;
+
+  const { data: managers, isLoading } = useManagers(canManageTeam);
   const {
     data: subscription,
     isLoading: subscriptionLoading,
     isError: subscriptionError,
-  } = useSubscription();
+  } = useSubscription(canManageTeam);
+
   const deleteMutation = useDeleteManager();
 
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -30,6 +35,12 @@ export default function ManagersPage() {
     id: string;
     name: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && user && !canManageTeam) {
+      router.replace('/dashboard');
+    }
+  }, [authLoading, user, canManageTeam, router]);
 
   const activeCount = managers?.filter((m) => m.active).length ?? 0;
   const managerLimit = subscription?.plan.maxManagers ?? null;
@@ -40,7 +51,11 @@ export default function ManagersPage() {
     managerLimit !== null &&
     activeManagers >= managerLimit;
 
-  const addManagerAction = isOwner ? (
+  if (authLoading || !user || !canManageTeam) {
+    return null;
+  }
+
+  const addManagerAction = (
     !subscriptionReady || managerLimitReached ? (
       <button
         type="button"
@@ -64,7 +79,7 @@ export default function ManagersPage() {
         <Plus className="h-3.5 w-3.5" /> Add Manager
       </Link>
     )
-  ) : undefined;
+  );
 
   async function handleDelete() {
     if (!managerToDeactivate) return;
@@ -91,7 +106,7 @@ export default function ManagersPage() {
         actions={addManagerAction}
       />
 
-      {subscriptionError && isOwner && (
+      {subscriptionError && (
         <div
           role="alert"
           className="rounded-lg border p-4 text-sm"
@@ -148,7 +163,7 @@ export default function ManagersPage() {
         </div>
       )}
 
-      {!subscriptionLoading && !subscription && !subscriptionError && isOwner && (
+      {!subscriptionLoading && !subscription && !subscriptionError && (
         <div
           role="alert"
           className="rounded-lg border p-4 text-sm"
@@ -216,7 +231,7 @@ export default function ManagersPage() {
           title="No managers yet"
           description="Add managers to give them branch-level access to feedback and tables."
           action={
-            isOwner && subscriptionReady && !managerLimitReached ? (
+            subscriptionReady && !managerLimitReached ? (
               <Link
                 href="/dashboard/managers/new"
                 className="inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium"
