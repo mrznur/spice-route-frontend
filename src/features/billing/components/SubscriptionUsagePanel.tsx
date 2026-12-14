@@ -1,7 +1,7 @@
-
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { AlertTriangle, TrendingUp, ArrowRight } from 'lucide-react';
 import { useSubscription } from '@/features/billing/hooks/useSubscription';
 import { UsageMetric } from './UsageMetric';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -34,6 +34,29 @@ export function SubscriptionUsagePanel({
   }
 
   const { plan, usage } = subscription;
+
+  const resources = [
+    { used: usage.activeBranches, limit: plan.maxBranches },
+    { used: usage.activeTables, limit: plan.maxTables },
+    { used: usage.activeManagers, limit: plan.maxManagers },
+  ];
+
+  const finitePercentages = resources
+    .filter((resource) => resource.limit !== null)
+    .map(({ used, limit }) =>
+      limit! > 0
+        ? Math.min((used / limit!) * 100, 100)
+        : used > 0
+          ? 100
+          : 0
+    );
+
+  const highestUsage = finitePercentages.length
+    ? Math.max(...finitePercentages)
+    : 0;
+
+  const showUsageNotice = highestUsage >= 50;
+  const showUpgradePrompt = highestUsage >= 80 && canManagePlan;
 
   return (
     <section
@@ -69,6 +92,60 @@ export function SubscriptionUsagePanel({
           </Button>
         )}
       </div>
+
+      {showUsageNotice && (
+        <div
+          className="flex flex-wrap items-start gap-2.5 rounded-md px-3 py-2.5"
+          style={{
+            background: showUpgradePrompt
+              ? 'var(--ds-accent-muted)'
+              : 'var(--ds-surface)',
+            border: '1px solid var(--ds-border)',
+          }}
+        >
+          {showUpgradePrompt ? (
+            <AlertTriangle
+              className="h-4 w-4 mt-0.5 flex-shrink-0"
+              style={{ color: 'var(--ds-amber)' }}
+            />
+          ) : (
+            <TrendingUp
+              className="h-4 w-4 mt-0.5 flex-shrink-0"
+              style={{ color: 'var(--ds-accent-bright)' }}
+            />
+          )}
+
+          <div className="min-w-0 flex-1">
+            <p
+              className="text-xs font-semibold"
+              style={{ color: 'var(--ds-text)' }}
+            >
+              {showUpgradePrompt
+                ? 'You are approaching a plan limit'
+                : 'Resource usage is growing'}
+            </p>
+            <p
+              className="text-[11px] mt-0.5"
+              style={{ color: 'var(--ds-text-2)' }}
+            >
+              {showUpgradePrompt
+                ? `At least one resource has reached ${Math.round(highestUsage)}% of its available limit. Consider upgrading to avoid interruptions.`
+                : `At least one resource has reached ${Math.round(highestUsage)}% of its available limit.`}
+            </p>
+          </div>
+
+          {showUpgradePrompt && (
+            <button
+              type="button"
+              onClick={() => router.push('/dashboard/subscription')}
+              className="flex w-fit flex-shrink-0 items-center gap-1 text-[11px] font-semibold transition-opacity hover:opacity-80 sm:self-center"
+              style={{ color: 'var(--ds-accent-text)' }}
+            >
+              Upgrade <ArrowRight className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <UsageMetric

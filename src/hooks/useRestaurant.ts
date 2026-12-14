@@ -21,9 +21,10 @@ export interface UpdateRestaurantRequest {
 
 export const RESTAURANT_KEY = ['restaurant-me'];
 
-export function useMyRestaurant() {
+export function useMyRestaurant(enabled = true) {
   return useQuery<RestaurantResponse>({
     queryKey: RESTAURANT_KEY,
+    enabled,
     queryFn: async () => {
       const { data } = await api.get('/api/restaurants/me');
       return data;

@@ -160,6 +160,7 @@ export interface AiSummaryRequest {
   branchId: string;
   dateFrom: string; // yyyy-MM-dd
   dateTo: string;   // yyyy-MM-dd
+  forceRegenerate?: boolean;
 }
 
 export interface AiFinding {
