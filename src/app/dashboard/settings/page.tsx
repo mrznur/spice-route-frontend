@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -218,10 +219,11 @@ export default function SettingsPage() {
                       {hasLogo ? (
                         // Preview existing logo
                         <div className="relative aspect-square max-w-xs mx-auto">
-                          <img
+                          <Image
                             src={logoPreview}
                             alt="Current logo preview"
-                            className="w-full h-full object-contain rounded"
+                            fill
+                            className="object-contain rounded"
                           />
                           <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                             <Button

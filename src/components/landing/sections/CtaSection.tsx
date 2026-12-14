@@ -15,7 +15,7 @@ export function CtaSection() {
           Join restaurant chains already using Spice Route to close the feedback loop.
         </p>
         <Link
-          href="/register"
+          href="/register?plan=STARTER"
           className="lp-btn-primary inline-flex items-center gap-2 rounded px-6 py-2.5 text-sm font-semibold"
         >
           Create free account <ArrowRight className="h-4 w-4" aria-hidden="true" />

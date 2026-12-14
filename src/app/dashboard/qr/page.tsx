@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useBranches } from '@/hooks/useBranches';
 import {
   useTables,
@@ -221,10 +222,11 @@ export default function QrPage() {
                               {previewLoading ? (
                                 <span className="text-xs text-gray-500">Loading QR code…</span>
                               ) : qrImageUrl ? (
-                                <img
+                                <Image
                                   src={qrImageUrl}
                                   alt={`QR code for ${table.label}`}
-                                  className="w-full h-full object-contain"
+                                  fill
+                                  className="object-contain"
                                 />
                               ) : (
                                 <span className="text-xs text-gray-500">QR code unavailable.</span>
