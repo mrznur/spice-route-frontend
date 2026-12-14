@@ -28,7 +28,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const menuRef = useRef<HTMLDivElement>(null);
 
   // F7.1 — today's feedback count (only for owner/manager, not super admin)
-  const { data: stats } = useFeedbackStats();
+  const { data: stats, isLoading: isFeedbackStatsLoading } = useFeedbackStats();
   const showFeedbackBadge = !isSuperAdmin && stats?.totalFeedback != null && stats.totalFeedback > 0;
 
   useEffect(() => {
@@ -52,10 +52,16 @@ export function Header({ onMenuClick }: HeaderProps) {
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-14 flex-shrink-0 items-center gap-4 px-5"
+      className="sticky top-0 z-30 flex h-16 flex-shrink-0 items-center gap-4 px-5 lg:px-6"
       style={{ background: 'var(--ds-bg)', borderBottom: '1px solid var(--ds-border)' }}
     >
-      <button className="lg:hidden flex items-center justify-center w-8 h-8 rounded transition-colors hover:bg-white/5" style={{ color: 'var(--ds-text-2)' }} onClick={onMenuClick}>
+      <button
+        type="button"
+        aria-label="Open navigation menu"
+        className="lg:hidden flex items-center justify-center w-8 h-8 rounded transition-colors hover:bg-white/5"
+        style={{ color: 'var(--ds-text-2)' }}
+        onClick={onMenuClick}
+      >
         <Menu className="h-4 w-4" />
       </button>
 
@@ -67,7 +73,13 @@ export function Header({ onMenuClick }: HeaderProps) {
           )}
         </div>
         {/* F7.1 — total feedback pill */}
-        {showFeedbackBadge && (
+        {!isSuperAdmin && isFeedbackStatsLoading ? (
+          <span
+            aria-label="Loading feedback count"
+            className="hidden md:block h-6 w-28 rounded animate-pulse"
+            style={{ background: 'var(--ds-elevated)' }}
+          />
+        ) : showFeedbackBadge ? (
           <span
             className="hidden md:inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium"
             style={{ background: 'var(--ds-accent-muted)', color: 'var(--ds-accent-text)' }}
@@ -75,13 +87,17 @@ export function Header({ onMenuClick }: HeaderProps) {
             <MessageSquare className="h-3 w-3" />
             {stats!.totalFeedback.toLocaleString()} total feedback
           </span>
-        )}
+        ) : null}
       </div>
 
       <div className="flex items-center gap-3" ref={menuRef}>
         <div className="relative">
           <button
             onClick={() => setMenuOpen((v) => !v)}
+            type="button"
+            aria-label="User account menu"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
             className={cn('flex items-center gap-2 rounded px-2 py-1.5 transition-colors', menuOpen ? 'bg-white/5' : 'hover:bg-white/5')}
           >
             <div className="flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-semibold flex-shrink-0" style={{ background: 'var(--ds-accent)', color: 'var(--ds-cream)' }}>
@@ -100,7 +116,15 @@ export function Header({ onMenuClick }: HeaderProps) {
                 <p className="text-xs font-medium truncate" style={{ color: 'var(--ds-text)' }}>{user?.name}</p>
                 <p className="text-[11px] truncate mt-0.5" style={{ color: 'var(--ds-text-3)' }}>{user?.email}</p>
               </div>
-              <button className="flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-white/5" style={{ color: 'var(--ds-text-2)' }} onClick={() => setMenuOpen(false)}>
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-white/5"
+                style={{ color: 'var(--ds-text-2)' }}
+                onClick={() => {
+                  setMenuOpen(false);
+                  router.push('/dashboard/profile');
+                }}
+              >
                 <User className="h-3.5 w-3.5" /> Profile
               </button>
               <button className="flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-white/5" style={{ color: 'var(--ds-red-text)' }} onClick={handleLogout}>
