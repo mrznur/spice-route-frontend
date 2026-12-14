@@ -81,7 +81,7 @@ export default function DashboardLayout({
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
-        <main className="flex-1 overflow-y-auto p-5 lg:p-7">
+        <main className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-5 lg:p-7">
           {showUsagePanel && (
             <SubscriptionUsagePanel canManagePlan={canManagePlan} />
           )}
