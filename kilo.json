@@ -1,0 +1,14 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "figma": {
+      "type": "remote",
+      "url": "https://mcp.figma.com/mcp",
+      "oauth": {
+        "clientId": "YOUR_FIGMA_CLIENT_ID",
+        "scope": "file:read"
+      },
+      "enabled": true
+    }
+  }
+}

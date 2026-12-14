@@ -4,6 +4,19 @@
 
 @layer base {
   :root {
+    --font-sans: var(--font-inter), system-ui, sans-serif;
+    --font-bengali: var(--font-noto), var(--font-sans);
+  }
+
+  * {
+    font-family: var(--font-sans);
+  }
+
+  .font-bengali {
+    font-family: var(--font-bengali);
+  }
+
+  :root {
     /* shadcn CSS variable tokens */
     --background: 0 0% 0%;
     --foreground: 0 0% 93%;
@@ -299,5 +312,285 @@ a.bg-\[var\(--ds-orange\)\]:active {
   }
   .lp-pricing-card {
     transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Auth page input hover & focus styles                                */
+/* ------------------------------------------------------------------ */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="tel"],
+input[type="url"] {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+input[type="text"]:hover,
+input[type="email"]:hover,
+input[type="password"]:hover,
+input[type="tel"]:hover,
+input[type="url"]:hover {
+  border-color: var(--ds-border-2);
+  background-color: var(--ds-surface);
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="tel"]:focus,
+input[type="url"]:focus {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 3px rgba(122, 14, 34, 0.1);
+  outline: none;
+  background-color: var(--ds-elevated);
+}
+
+/* ------------------------------------------------------------------ */
+/* Auth page button hover styles                                       */
+/* ------------------------------------------------------------------ */
+button[type="submit"],
+button.primary-btn,
+a.primary-btn,
+button[class*="bg-[var(--ds-accent)]"] {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+button[type="submit"]:hover:not(:disabled),
+button.primary-btn:hover:not(:disabled),
+a.primary-btn:hover:not(:disabled),
+button[class*="bg-[var(--ds-accent)]"]:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 4px rgba(122, 14, 34, 0.3);
+}
+
+/* ------------------------------------------------------------------ */
+/* Logo link hover effects                                            */
+/* ------------------------------------------------------------------ */
+.logo-link {
+  transition: transform 0.2s ease;
+}
+
+.logo-link:hover {
+  transform: scale(1.05);
+}
+
+.logo-link img {
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.logo-link:hover img {
+  filter: brightness(0) invert(1) contrast(1.2);
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Link hover styles                                                  */
+/* ------------------------------------------------------------------ */
+a {
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+/* ------------------------------------------------------------------ */
+/* Form field label hover styles                                      */
+/* ------------------------------------------------------------------ */
+label {
+  transition: color 0.2s ease;
+}
+
+/* ------------------------------------------------------------------ */
+/* Password visibility toggle button hover styles                     */
+/* ------------------------------------------------------------------ */
+button[aria-label*="password" i]:not(:disabled) {
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+button[aria-label*="password" i]:hover:not(:disabled) {
+  color: var(--ds-accent-text);
+  background-color: var(--ds-accent-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared Card Design Tokens (Landing Page)                           */
+/* ------------------------------------------------------------------ */
+:root {
+  /* Card base */
+  --card-radius: 16px;
+  --card-radius-sm: 12px;
+  --card-padding: 1.5rem;
+  --card-padding-lg: 2rem;
+  --card-gap: 1rem;
+
+  /* Card backgrounds */
+  --card-bg: var(--ds-surface);
+  --card-bg-hover: var(--ds-elevated);
+  --card-bg-active: var(--ds-hover);
+
+  /* Card borders */
+  --card-border: var(--ds-border);
+  --card-border-hover: var(--ds-border-2);
+  --card-border-focus: var(--ds-accent);
+
+  /* Card shadows */
+  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+  --card-shadow-hover: 0 8px 40px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(122, 14, 34, 0.15);
+  --card-shadow-active: 0 12px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(122, 14, 34, 0.2);
+
+  /* Card transitions */
+  --card-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --card-transition-fast: all 0.2s ease;
+
+  /* Icon container */
+  --icon-size: 44px;
+  --icon-size-sm: 40px;
+  --icon-radius: 12px;
+  --icon-bg: color-mix(in srgb, var(--ds-accent) 12%, transparent);
+  --icon-border: color-mix(in srgb, var(--ds-accent) 30%, transparent);
+  --icon-color: var(--ds-accent-text);
+
+  /* Typography */
+  --card-title-size: 1.125rem;
+  --card-title-weight: 600;
+  --card-title-color: var(--ds-text);
+  --card-desc-size: 0.9375rem;
+  --card-desc-line-height: 1.6;
+  --card-desc-color: var(--ds-text-2);
+  --card-category-size: 0.75rem;
+  --card-category-weight: 600;
+  --card-category-color: var(--ds-accent-text);
+  --card-category-bg: var(--ds-accent-muted);
+  --card-category-border: color-mix(in srgb, var(--ds-accent) 20%, transparent);
+
+  /* Accent colors for cards (used sparingly) */
+  --card-accent-primary: var(--ds-accent);
+  --card-accent-orange: var(--ds-orange);
+  --card-accent-green: var(--ds-green);
+  --card-accent-violet: var(--ds-violet);
+  --card-accent-amber: var(--ds-amber);
+
+  /* Card accent backgrounds (subtle) */
+  --card-accent-bg-primary: color-mix(in srgb, var(--ds-accent) 8%, transparent);
+  --card-accent-bg-orange: color-mix(in srgb, var(--ds-orange) 8%, transparent);
+  --card-accent-bg-green: color-mix(in srgb, var(--ds-green) 8%, transparent);
+  --card-accent-bg-violet: color-mix(in srgb, var(--ds-violet) 8%, transparent);
+  --card-accent-bg-amber: color-mix(in srgb, var(--ds-amber) 8%, transparent);
+
+  /* Card accent borders (subtle) */
+  --card-accent-border-primary: color-mix(in srgb, var(--ds-accent) 20%, transparent);
+  --card-accent-border-orange: color-mix(in srgb, var(--ds-orange) 20%, transparent);
+  --card-accent-border-green: color-mix(in srgb, var(--ds-green) 20%, transparent);
+  --card-accent-border-violet: color-mix(in srgb, var(--ds-violet) 20%, transparent);
+  --card-accent-border-amber: color-mix(in srgb, var(--ds-amber) 20%, transparent);
+}
+
+/* Base card class - use this as the foundation for all landing page cards */
+.lp-card {
+  position: relative;
+  border-radius: var(--card-radius);
+  padding: var(--card-padding);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  transition: var(--card-transition);
+  isolation: isolate;
+}
+
+.lp-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--card-accent, var(--ds-accent)) 10%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.lp-card:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--card-border-hover);
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-4px);
+}
+
+.lp-card:hover::before {
+  opacity: 1;
+}
+
+.lp-card:focus-within {
+  border-color: var(--card-border-focus);
+  box-shadow: 0 0 0 3px rgba(122, 14, 34, 0.2);
+}
+
+/* Card icon container */
+.lp-card-icon {
+  display: grid;
+  place-items: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: var(--icon-radius);
+  color: var(--icon-color);
+  background: var(--icon-bg);
+  box-shadow: inset 0 0 0 1px var(--icon-border);
+  transition: var(--card-transition-fast);
+}
+
+.lp-card:hover .lp-card-icon {
+  background: color-mix(in srgb, var(--card-accent, var(--ds-accent)) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 40%, transparent);
+  transform: scale(1.05);
+}
+
+/* Card category badge */
+.lp-card-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: var(--card-category-size);
+  font-weight: var(--card-category-weight);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--card-category-color);
+  background: var(--card-category-bg);
+  border: 1px solid var(--card-category-border);
+  margin-bottom: var(--card-gap);
+  transition: var(--card-transition-fast);
+}
+
+/* Card title */
+.lp-card-title {
+  margin: 0 0 0.5rem;
+  font-size: var(--card-title-size);
+  font-weight: var(--card-title-weight);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--card-title-color);
+}
+
+/* Card description */
+.lp-card-desc {
+  margin: 0;
+  font-size: var(--card-desc-size);
+  line-height: var(--card-desc-line-height);
+  color: var(--card-desc-color);
+}
+
+/* Reduced motion & touch devices */
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .lp-card,
+  .lp-card .lp-card-icon {
+    transition: none !important;
+  }
+  .lp-card::before {
+    display: none;
+  }
+  .lp-card:hover {
+    transform: none;
   }
 }
