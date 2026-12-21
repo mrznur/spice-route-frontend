@@ -24,49 +24,36 @@ export default function FeedbackSuccess({
   poweredByText,
 }: FeedbackSuccessProps) {
   return (
-    <div
+    <section
       lang={isBengali ? 'bn' : 'en'}
-      className="w-full max-w-sm rounded-xl p-8 text-center"
-      style={{
-        background: '#0A0A0A',
-        border: '1px solid #1C1210',
-        ...(isBengali ? bengaliFont : {}),
-      }}
+      className="w-full max-w-md rounded-2xl border border-[var(--ds-border)] bg-white px-6 py-9 text-center shadow-sm sm:px-8"
+      style={isBengali ? bengaliFont : undefined}
+      role="status"
+      aria-live="polite"
     >
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-5"
-        style={{ background: 'rgba(34,197,94,0.10)' }}
-      >
+      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--ds-green-muted)]">
         <CheckCircle2
-          className="h-8 w-8"
-          style={{ color: '#86EFAC' }}
+          className="h-10 w-10 text-[var(--ds-green-text)]"
+          strokeWidth={1.8}
+          aria-hidden="true"
         />
       </div>
 
-      <h1
-        className="text-xl font-semibold mb-2"
-        style={{ color: '#F5EDE8' }}
-      >
+      <h1 className="mb-3 text-2xl font-bold tracking-tight text-[var(--ds-text)]">
         {thankYouText}
       </h1>
 
-      <p className="text-sm" style={{ color: '#888' }}>
+      <p className="text-sm leading-7 text-[var(--ds-text-2)]">
         {feedbackReceivedText}{' '}
-        <span
-          className="font-medium"
-          style={{ color: '#F5EDE8' }}
-        >
+        <span className="font-semibold text-[var(--ds-text)]">
           {tableLabel}
         </span>{' '}
         {receivedEndText}
       </p>
 
-      <div
-        className="mt-5 pt-5"
-        style={{ borderTop: '1px solid #1C1210' }}
-      >
+      <div className="mt-8 border-t border-[var(--ds-border)] pt-6">
         <FeedbackFooter poweredByText={poweredByText} />
       </div>
-    </div>
+    </section>
   );
 }

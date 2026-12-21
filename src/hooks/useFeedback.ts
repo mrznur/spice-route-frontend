@@ -9,6 +9,7 @@ interface FeedbackFilters {
   minRating?: number;
   maxRating?: number;
   language?: string;
+  search?: string;
   from?: string;
   to?: string;
   page?: number;
@@ -23,6 +24,7 @@ export function useFeedback(filters: FeedbackFilters = {}) {
   if (filters.minRating != null) params.set('minRating', String(filters.minRating));
   if (filters.maxRating != null) params.set('maxRating', String(filters.maxRating));
   if (filters.language) params.set('language', filters.language);
+  if (filters.search?.trim()) params.set('search', filters.search.trim());
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
   if (filters.page != null) params.set('page', String(filters.page));

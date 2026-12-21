@@ -175,6 +175,8 @@ export interface AiSummaryResponse {
   dateFrom: string;
   dateTo: string;
   commentCount: number;
+  analysedCommentCount: number;
+  excludedCommentCount: number;
   cached: boolean;
   generatedAt: string;
   overallSentiment: 'positive' | 'mixed' | 'negative';
