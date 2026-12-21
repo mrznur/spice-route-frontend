@@ -1,35 +1,31 @@
 
 import {
-  QrCode,
+  GitBranch,
   Languages,
   LayoutDashboard,
-  GitBranch,
-} from 'lucide-react';
+  QrCode,
+} from "lucide-react";
 
 const capabilities = [
   {
     icon: QrCode,
-    title: 'QR-based feedback',
-    description:
-      'Guests can open the feedback form directly from a table QR code.',
+    title: "QR-based feedback",
+    description: "Guests can share feedback directly from their table.",
   },
   {
     icon: Languages,
-    title: 'English and Bengali',
-    description:
-      'Let guests share their experience in the language they prefer.',
+    title: "English and Bengali",
+    description: "Make it easier for guests to share their experience.",
   },
   {
     icon: LayoutDashboard,
-    title: 'One central dashboard',
-    description:
-      'Review restaurant feedback and ratings from one organized workspace.',
+    title: "One central dashboard",
+    description: "Keep ratings and comments organized in one workspace.",
   },
   {
     icon: GitBranch,
-    title: 'Multi-branch management',
-    description:
-      'Manage multiple restaurant branches with role-based access.',
+    title: "Multi-branch management",
+    description: "Manage restaurant branches with role-based access.",
   },
 ];
 
@@ -37,73 +33,47 @@ export function TrustBar() {
   return (
     <section
       aria-label="SpiceRoute platform capabilities"
-      className="relative border-y py-12 sm:py-16"
-      style={{
-        background: 'var(--ds-surface)',
-        borderColor: 'var(--ds-border)',
-      }}
+      className="relative overflow-hidden bg-[#F1F1F1]"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-9 text-center">
-          <p
-            className="text-xs font-semibold uppercase tracking-[0.2em]"
-            style={{ color: 'var(--ds-accent-text)' }}
-          >
-            Designed for restaurant operations
-          </p>
 
-          <h2
-            className="mt-3 text-xl font-bold sm:text-2xl"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            Everything starts with listening to your guests.
-          </h2>
+      {/* Feature grid: now spans the complete section height */}
+      <div className="relative z-10 mx-auto max-w-[1360px] px-8 sm:px-12">
+        <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
 
-          <p
-            className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed"
-            style={{ color: 'var(--ds-text-2)' }}
+          {/* Full-height vertical dividers */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 hidden sm:block"
           >
-            A practical feedback workflow that connects guest experiences
-            with the people managing your restaurant.
-          </p>
-        </div>
+            {/* Tablet: one divider between two columns */}
+            <div className="absolute inset-y-0 left-1/2 border-l border-[#AFAFAF] lg:hidden" />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Desktop: three dividers between four columns */}
+            <div className="absolute inset-y-0 left-1/4 hidden border-l border-[#AFAFAF] lg:block" />
+            <div className="absolute inset-y-0 left-1/2 hidden border-l border-[#AFAFAF] lg:block" />
+            <div className="absolute inset-y-0 left-3/4 hidden border-l border-[#AFAFAF] lg:block" />
+          </div>
+
           {capabilities.map((item) => {
             const Icon = item.icon;
 
             return (
               <article
                 key={item.title}
-                className="rounded-xl p-5 transition-colors duration-200 hover:bg-white/[0.03]"
-                style={{
-                  background: 'var(--ds-bg)',
-                  border: '1px solid var(--ds-border)',
-                }}
+                className="relative z-10 flex items-start gap-3.5 px-5 py-10 sm:px-6 sm:py-12"
               >
-                <div
-                  className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg"
-                  style={{
-                    background: 'var(--ds-accent-muted)',
-                    color: 'var(--ds-accent-text)',
-                  }}
-                >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center text-[#333333]">
+                  <Icon size={19} strokeWidth={1.5} aria-hidden="true" />
                 </div>
 
-                <h3
-                  className="text-sm font-semibold"
-                  style={{ color: 'var(--ds-text)' }}
-                >
-                  {item.title}
-                </h3>
-
-                <p
-                  className="mt-2 text-xs leading-relaxed"
-                  style={{ color: 'var(--ds-text-2)' }}
-                >
-                  {item.description}
-                </p>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    {item.title}
+                  </h2>
+                  <p className="mt-1.5 max-w-[240px] text-xs leading-5 text-[#333333]">
+                    {item.description}
+                  </p>
+                </div>
               </article>
             );
           })}

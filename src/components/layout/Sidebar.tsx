@@ -203,7 +203,7 @@ export function Sidebar({
     <aside
       className={cn(
         'flex h-full flex-col select-none transition-all duration-200 flex-shrink-0',
-        collapsed ? 'w-14' : 'w-56',
+        collapsed ? 'w-14' : 'w-[260px]',
       )}
       style={{
         background: 'var(--ds-sidebar)',

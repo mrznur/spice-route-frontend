@@ -11,8 +11,8 @@ export default function FeedbackFooter({
   poweredByText,
 }: FeedbackFooterProps) {
   return (
-    <div className="flex items-center justify-center gap-2">
-      <div className="relative w-5 h-5 overflow-hidden rounded">
+    <footer className="flex items-center justify-center gap-2">
+      <div className="relative h-5 w-5 overflow-hidden rounded">
         <Image
           src={DEFAULT_LOGO}
           alt="Spice Route"
@@ -23,9 +23,9 @@ export default function FeedbackFooter({
         />
       </div>
 
-      <span className="text-xs" style={{ color: '#555' }}>
+      <span className="text-xs font-medium text-[var(--ds-text-3)]">
         {poweredByText}
       </span>
-    </div>
+    </footer>
   );
 }

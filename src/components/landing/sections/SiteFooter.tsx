@@ -1,85 +1,67 @@
-
-import Image from 'next/image';
-import Link from 'next/link';
+import Image from "next/image";
+import Link from "next/link";
 
 const footerLinks = {
   product: [
-    { label: 'Features', href: '#features' },
-    { label: 'Pricing', href: '#pricing' },
+    { label: "Product tour", href: "#features" },
+    { label: "How it works", href: "#feedback-flow" },
+    { label: "Features", href: "#features" },
   ],
   account: [
-    { label: 'Log in', href: '/login' },
-    { label: 'Start free trial', href: '/register?plan=GROWTH&action=TRIAL' },
+    { label: "Pricing", href: "#pricing" },
+    { label: "Log in", href: "/login" },
+    {
+      label: "Start free trial",
+      href: "/register?plan=GROWTH&action=TRIAL",
+    },
+  ],
+  help: [
+    { label: "FAQ", href: "#faq" },
+    { label: "Help center", href: "#faq" },
   ],
 };
+
+const linkClass =
+  "text-xs text-[#686779] transition-colors hover:text-[#29273A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#29273A]";
 
 export function SiteFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer
-      className="relative"
-      style={{
-        background: 'var(--ds-bg)',
-        borderTop: '1px solid var(--ds-border)',
-      }}
-    >
-      {/* Decorative top border */}
-      <div
-        className="h-1 w-full"
-        style={{
-          background:
-            'linear-gradient(90deg, transparent, var(--ds-accent), transparent)',
-        }}
-      />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-16">
-
+    <footer className="border-t border-[#D2D0D8] bg-[#F1F1F1]">
+      <div className="mx-auto max-w-[1360px] px-5 py-9 sm:px-8 sm:py-10">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4 lg:grid-cols-5 lg:gap-10">
           {/* Brand */}
-          <div className="lg:col-span-2">
+          <div className="col-span-2">
             <Link
               href="/"
-              className="inline-block mb-5"
               aria-label="SpiceRoute home"
+              className="inline-flex rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#29273A]"
             >
               <Image
                 src="/spice-route-logo.webp"
                 alt="SpiceRoute"
                 width={160}
                 height={82}
-                className="w-36 h-auto object-contain"
-                style={{ opacity: 0.95 }}
+                className="h-auto w-36 object-contain object-left"
               />
             </Link>
 
-            <p
-              className="text-sm sm:text-base leading-relaxed max-w-sm"
-              style={{ color: 'var(--ds-text-2)' }}
-            >
-              A restaurant feedback platform helping restaurants listen to
-              guests, understand customer experiences, improve service, and
-              make better business decisions.
+            <p className="mt-2 max-w-sm text-xs leading-5 text-[#686779]">
+              Guest feedback and branch management for restaurants.
             </p>
           </div>
 
-          {/* Product navigation */}
+          {/* Product */}
           <nav aria-label="Product navigation">
-            <h4
-              className="font-semibold mb-5"
-              style={{ color: 'var(--ds-text)' }}
-            >
+            <h4 className="mb-3 text-xs font-semibold text-[#29273A]">
               Product
             </h4>
 
-            <ul className="space-y-4">
+            <ul className="space-y-2.5">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm transition-colors hover:text-[var(--ds-accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ds-accent)]"
-                    style={{ color: 'var(--ds-text-2)' }}
-                  >
+                  <Link href={link.href} className={linkClass}>
                     {link.label}
                   </Link>
                 </li>
@@ -87,23 +69,31 @@ export function SiteFooter() {
             </ul>
           </nav>
 
-          {/* Account navigation */}
+          {/* Account */}
           <nav aria-label="Account navigation">
-            <h4
-              className="font-semibold mb-5"
-              style={{ color: 'var(--ds-text)' }}
-            >
+            <h4 className="mb-3 text-xs font-semibold text-[#29273A]">
               Account
             </h4>
 
-            <ul className="space-y-4">
+            <ul className="space-y-2.5">
               {footerLinks.account.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm transition-colors hover:text-[var(--ds-accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ds-accent)]"
-                    style={{ color: 'var(--ds-text-2)' }}
-                  >
+                  <Link href={link.href} className={linkClass}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Help */}
+          <nav aria-label="Help navigation">
+            <h4 className="mb-3 text-xs font-semibold text-[#29273A]">Help</h4>
+
+            <ul className="space-y-2.5">
+              {footerLinks.help.map((link) => (
+                <li key={link.label}>
+                  <Link href={link.href} className={linkClass}>
                     {link.label}
                   </Link>
                 </li>
@@ -112,35 +102,22 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        {/* Bottom section */}
-        <div
-          className="mt-12 pt-7 flex flex-col sm:flex-row items-center justify-between gap-4"
-          style={{ borderTop: '1px solid var(--ds-border)' }}
-        >
-          <div className="text-center sm:text-left">
-            <p
-              className="font-medium text-sm"
-              style={{ color: 'var(--ds-text)' }}
-            >
-              SpiceRoute
+        {/* Copyright */}
+        {/* Full-width copyright divider */}
+        <div className="relative mt-8 pt-5">
+          {/* Full viewport horizontal line */}
+          <div className="pointer-events-none absolute left-1/2 top-0 w-screen -translate-x-1/2 border-t border-[#AFAFAF]" />
+
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] text-[#777587]">
+              © {currentYear} SpiceRoute
             </p>
 
-            <p
-              className="text-xs mt-1"
-              style={{ color: 'var(--ds-text-3)' }}
-            >
-              © {currentYear} SpiceRoute. All rights reserved.
+            <p className="text-[11px] text-[#777587]">
+              Built for better restaurant experiences.
             </p>
           </div>
-
-          <Link
-            href="/"
-            aria-label="Back to SpiceRoute home"
-            className="text-xs transition-colors hover:text-[var(--ds-accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ds-accent)]"
-            style={{ color: 'var(--ds-text-3)' }}
-          >
-            Built for better restaurant experiences.
-          </Link>
         </div>
       </div>
     </footer>
