@@ -21,11 +21,17 @@ import FeedbackForm, {
 import FeedbackSuccess from '@/components/public-feedback/FeedbackSuccess';
 import FeedbackFooter from '@/components/public-feedback/FeedbackFooter';
 
-const DEFAULT_BRAND_COLOR = '#7A0E22';
+const DEFAULT_BRAND_COLOR = '#53A548';
 
 const schema = z.object({
   rating: z.number().min(1).max(5),
   comment: z.string().optional(),
+  foodRating: z.number().min(1).max(5).optional(),
+  foodComment: z.string().optional(),
+  serviceRating: z.number().min(1).max(5).optional(),
+  serviceComment: z.string().optional(),
+  ambienceRating: z.number().min(1).max(5).optional(),
+  ambienceComment: z.string().optional(),
   customerName: z.string().optional(),
   phone: z.string().optional(),
   language: z.enum(['en', 'bn', 'banglish']),
@@ -50,6 +56,9 @@ const translations = {
     excellent: 'Excellent',
     selectRating: 'Please select a rating',
     comments: 'Comments',
+    food: 'Food',
+    service: 'Service',
+    ambience: 'Ambience',
     commentPlaceholder:
       'Tell us what you loved or how we can improve...',
     anonymous: 'Submit anonymously',
@@ -86,6 +95,9 @@ const translations = {
     excellent: 'চমৎকার',
     selectRating: 'অনুগ্রহ করে একটি রেটিং দিন',
     comments: 'আপনার মতামত',
+    food: 'খাবার',
+    service: 'সেবা',
+    ambience: 'পরিবেশ',
     commentPlaceholder:
       'আপনার ভালো লাগার বিষয়গুলো বা আমাদের উন্নতির পরামর্শ লিখুন...',
     anonymous: 'নাম প্রকাশ না করে মতামত দিন',
@@ -124,10 +136,11 @@ export default function FeedbackPage() {
       const { data } = await api.get(
         `/api/public/tables/${encodeURIComponent(qrToken)}`
       );
-      // Use database-backed logo endpoint if slug is available
+
       if (data.slug && !data.logoUrl) {
         data.logoUrl = getLogoUrl(data.slug);
       }
+
       return data;
     },
     retry: false,
@@ -144,12 +157,18 @@ export default function FeedbackPage() {
     resolver: zodResolver(schema),
     defaultValues: {
       rating: 0,
+      foodRating: undefined,
+      serviceRating: undefined,
+      ambienceRating: undefined,
       language: 'en',
       anonymous: false,
     },
   });
 
   const rating = watch('rating');
+  const foodRating = watch('foodRating') ?? 0;
+  const serviceRating = watch('serviceRating') ?? 0;
+  const ambienceRating = watch('ambienceRating') ?? 0;
   const anonymous = watch('anonymous');
   const language = watch('language');
 
@@ -177,6 +196,12 @@ export default function FeedbackPage() {
         qrToken,
         rating: values.rating,
         comment: values.comment || undefined,
+        foodRating: values.foodRating || undefined,
+        foodComment: values.foodComment?.trim() || undefined,
+        serviceRating: values.serviceRating || undefined,
+        serviceComment: values.serviceComment?.trim() || undefined,
+        ambienceRating: values.ambienceRating || undefined,
+        ambienceComment: values.ambienceComment?.trim() || undefined,
         customerName: values.anonymous
           ? undefined
           : values.customerName || undefined,
@@ -197,75 +222,68 @@ export default function FeedbackPage() {
     }
   }
 
+  // Loading state
   if (isLoading) {
     return (
-      <div
+      <main
         lang={isBengali ? 'bn' : 'en'}
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: '#000', ...bengaliFont }}
+        className="flex min-h-screen items-center justify-center bg-[var(--ds-bg)] px-4"
+        style={bengaliFont}
       >
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--ds-border)] bg-white px-10 py-9 shadow-sm">
           <div
-            className="w-10 h-10 rounded-full border-2 animate-spin"
+            className="h-10 w-10 animate-spin rounded-full border-[3px] border-t-transparent"
             style={{
               borderColor: brandColor,
               borderTopColor: 'transparent',
             }}
+            role="status"
+            aria-label={t.loading}
           />
 
-          <p className="text-sm" style={{ color: '#888' }}>
+          <p className="text-sm font-medium text-[var(--ds-text-2)]">
             {t.loading}
           </p>
         </div>
-      </div>
+      </main>
     );
   }
 
+  // Invalid QR state
   if (isError || !tableInfo) {
     return (
-      <div
+      <main
         lang={isBengali ? 'bn' : 'en'}
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#000', ...bengaliFont }}
+        className="flex min-h-screen items-center justify-center bg-[var(--ds-bg)] px-4 py-8"
+        style={bengaliFont}
       >
-        <div
-          className="w-full max-w-sm rounded-xl p-8 text-center"
-          style={{
-            background: '#0A0A0A',
-            border: '1px solid #1C1210',
-          }}
-        >
-          <div
-            className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-4"
-            style={{ background: 'rgba(239,68,68,0.10)' }}
-          >
+        <section className="w-full max-w-sm rounded-2xl border border-[var(--ds-border)] bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--ds-red-muted)]">
             <AlertTriangle
-              className="h-7 w-7"
-              style={{ color: '#FCA5A5' }}
+              className="h-8 w-8 text-[var(--ds-red-text)]"
+              aria-hidden="true"
             />
           </div>
 
-          <h1
-            className="text-lg font-semibold mb-2"
-            style={{ color: '#F5EDE8' }}
-          >
+          <h1 className="mb-2 text-xl font-semibold text-[var(--ds-text)]">
             {t.qrNotFound}
           </h1>
 
-          <p className="text-sm" style={{ color: '#888' }}>
+          <p className="text-sm leading-6 text-[var(--ds-text-2)]">
             {t.invalidQr}
           </p>
-        </div>
-      </div>
+        </section>
+      </main>
     );
   }
 
+  // Feedback submission success
   if (submitted) {
     return (
-      <div
+      <main
         lang={isBengali ? 'bn' : 'en'}
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#000', ...bengaliFont }}
+        className="flex min-h-screen items-center justify-center bg-[var(--ds-bg)] px-4 py-8"
+        style={bengaliFont}
       >
         <FeedbackSuccess
           tableLabel={tableInfo.tableLabel}
@@ -275,17 +293,18 @@ export default function FeedbackPage() {
           receivedEndText={t.receivedEnd}
           poweredByText={t.poweredBy}
         />
-      </div>
+      </main>
     );
   }
 
+  // Main feedback page
   return (
-    <div
+    <main
       lang={isBengali ? 'bn' : 'en'}
-      className="min-h-screen py-8 px-4"
-      style={{ background: '#000', ...bengaliFont }}
+      className="min-h-screen bg-[var(--ds-bg)] px-4 py-8"
+      style={bengaliFont}
     >
-      <div className="max-w-md mx-auto space-y-4">
+      <div className="mx-auto w-full max-w-md space-y-5">
         <FeedbackHeader
           restaurantName={tableInfo.restaurantName}
           branchName={tableInfo.branchName}
@@ -302,6 +321,9 @@ export default function FeedbackPage() {
           errors={errors}
           handleFormSubmit={handleSubmit(onSubmit)}
           rating={rating}
+          foodRating={foodRating}
+          serviceRating={serviceRating}
+          ambienceRating={ambienceRating}
           anonymous={anonymous}
           isSubmitting={isSubmitting}
           submitError={submitError}
@@ -311,6 +333,6 @@ export default function FeedbackPage() {
 
         <FeedbackFooter poweredByText={t.poweredBy} />
       </div>
-    </div>
+    </main>
   );
 }

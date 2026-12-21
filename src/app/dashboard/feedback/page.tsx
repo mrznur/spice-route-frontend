@@ -1,47 +1,35 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  MessageSquare,
+  RefreshCw,
+  Star
+} from 'lucide-react';
+
 import { useBranches } from '@/hooks/useBranches';
 import { useTables } from '@/hooks/useTables';
-import { useFeedback } from '@/hooks/useFeedback';
-import { formatDate } from '@/lib/utils';
-import {
-  MessageSquare, Star, ChevronDown,
-  ChevronLeft, ChevronRight, User, UserX, Phone, Table2,
-} from 'lucide-react';
+import { useFeedback, useFeedbackStats } from '@/hooks/useFeedback';
+import api from '@/lib/api';
+import { toast } from 'sonner';
+import { FeedbackPageResponse, FeedbackResponse } from '@/types';
+
 import { PageHeader } from '@/components/ui/page-header';
-import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/ui/empty-state';
-
-const ratingColor = (r: number) =>
-  r >= 4 ? 'var(--ds-green-text)' : r === 3 ? 'var(--ds-amber-text)' : 'var(--ds-red-text)';
-
-const ratingBg = (r: number) =>
-  r >= 4 ? 'var(--ds-green-muted)' : r === 3 ? 'var(--ds-amber-muted)' : 'var(--ds-red-muted)';
-
-const LANG_LABEL: Record<string, string> = {
-  en: 'EN',
-  bn: 'বাংলা',
-  banglish: 'Banglish',
-};
-
-function StarRow({ rating }: { rating: number }) {
-  return (
-    <div className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map((s) => (
-        <Star
-          key={s}
-          className="h-3 w-3"
-          style={{
-            color: s <= rating ? ratingColor(rating) : 'var(--ds-text-disabled)',
-            fill: s <= rating ? ratingColor(rating) : 'transparent',
-          }}
-        />
-      ))}
-    </div>
-  );
-}
+import { RatingDistribution, StatCard } from './components/FeedbackStats';
+import { FeedbackFilters } from './components/FeedbackFilters';
+import { FeedbackTable } from './components/FeedbackTable';
+import {
+  FeedbackEmptyState,
+  FeedbackErrorState,
+  FeedbackLoadingState,
+} from './components/FeedbackStates';
+import {
+  FeedbackDetailDialog,
+} from './components/FeedbackDetailsDialog';
 
 export default function FeedbackPage() {
   const { data: branches } = useBranches();
@@ -51,38 +39,311 @@ export default function FeedbackPage() {
   const [minRating, setMinRating] = useState('');
   const [maxRating, setMaxRating] = useState('');
   const [language, setLanguage] = useState('');
+  const [search, setSearch] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(0);
+  const [selectedFeedback, setSelectedFeedback] =
+    useState<FeedbackResponse | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const { data: tables } = useTables(branchId);
+  const { data: tables, isLoading: tablesLoading } = useTables(branchId);
 
-  const branchNameById = Object.fromEntries(
-    (branches ?? []).map((b) => [b.id, b.name])
+  const branchNameById = useMemo(
+    () => Object.fromEntries((branches ?? []).map((branch) => [branch.id, branch.name])),
+    [branches],
   );
 
-  const { data, isLoading } = useFeedback({
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    isError: statsError,
+    refetch: refetchStats,
+  } = useFeedbackStats(branchId || undefined);
+
+  const minMaxInvalid =
+    minRating !== '' &&
+    maxRating !== '' &&
+    Number(minRating) > Number(maxRating);
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useFeedback({
     branchId: branchId || undefined,
     tableId: tableId || undefined,
-    minRating: minRating ? Number(minRating) : undefined,
-    maxRating: maxRating ? Number(maxRating) : undefined,
+    minRating:
+      !minMaxInvalid && minRating ? Number(minRating) : undefined,
+    maxRating:
+      !minMaxInvalid && maxRating ? Number(maxRating) : undefined,
     language: language || undefined,
+    search: search.trim() || undefined,
     from: from || undefined,
     to: to || undefined,
     page,
     size: 20,
   });
 
-  const selectCls = 'flex h-9 appearance-none rounded px-3 pr-8 text-sm focus:outline-none';
-  const selectStyle = {
-    border: '1px solid var(--ds-border-2)',
-    background: 'var(--ds-elevated)',
-    color: 'var(--ds-text)',
-  };
-
-  const hasFilters = !!(
-    branchId || tableId || minRating || maxRating || language || from || to
+  const hasFilters = Boolean(
+    branchId || tableId || minRating || maxRating || language || search.trim() || from || to,
   );
+
+  const exportExcel = async () => {
+    if (minMaxInvalid || isExporting) return;
+
+    setIsExporting(true);
+
+    try {
+      const params = new URLSearchParams();
+
+      if (branchId) params.set('branchId', branchId);
+      if (tableId) params.set('tableId', tableId);
+      if (minRating) params.set('minRating', minRating);
+      if (maxRating) params.set('maxRating', maxRating);
+      if (language) params.set('language', language);
+      if (search.trim()) params.set('search', search.trim());
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
+
+      params.set('page', '0');
+      params.set('size', '100');
+
+      const firstResponse = await api.get<FeedbackPageResponse>(
+        `/api/feedback?${params.toString()}`
+      );
+
+      const allFeedback = [...firstResponse.data.content];
+
+      for (
+        let currentPage = 1;
+        currentPage < firstResponse.data.totalPages;
+        currentPage += 1
+      ) {
+        params.set('page', String(currentPage));
+
+        const response = await api.get<FeedbackPageResponse>(
+          `/api/feedback?${params.toString()}`
+        );
+
+        allFeedback.push(...response.data.content);
+      }
+
+      if (allFeedback.length === 0) {
+        toast.info('There is no feedback matching the selected filters.');
+        return;
+      }
+
+      const ExcelJS = await import('exceljs');
+      const workbook = new ExcelJS.Workbook();
+
+      workbook.creator = 'SpiceRoute';
+      workbook.subject = 'Restaurant customer feedback';
+      workbook.title = 'SpiceRoute Feedback Report';
+      workbook.created = new Date();
+
+      const worksheet = workbook.addWorksheet('Feedback Data', {
+        views: [{ state: 'frozen', ySplit: 5 }],
+        properties: { defaultRowHeight: 22 },
+      });
+
+      const columns = [
+        { header: 'Date / Time', key: 'date', width: 23 },
+        { header: 'Rating', key: 'rating', width: 12 },
+        { header: 'Customer Name', key: 'customer', width: 24 },
+        { header: 'Customer Phone', key: 'phone', width: 19 },
+        { header: 'Customer Feedback', key: 'comment', width: 58 },
+        { header: 'Anonymous', key: 'anonymous', width: 14 },
+        { header: 'Language', key: 'language', width: 15 },
+        { header: 'Branch', key: 'branch', width: 24 },
+        { header: 'Table', key: 'table', width: 17 },
+      ];
+
+      worksheet.columns = columns;
+
+      // Report title and metadata.
+      worksheet.mergeCells('A1:I1');
+      const titleCell = worksheet.getCell('A1');
+      titleCell.value = 'SPICEROUTE | CUSTOMER FEEDBACK REPORT';
+      titleCell.font = {
+        name: 'Aptos Display',
+        size: 18,
+        bold: true,
+        color: { argb: 'FF367A65' },
+      };
+      titleCell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFEAF2EE' },
+      };
+      titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
+      worksheet.getRow(1).height = 38;
+
+      worksheet.mergeCells('A2:I2');
+      worksheet.getCell('A2').value =
+        `Generated: ${new Date().toLocaleString()}`;
+      worksheet.getCell('A2').font = {
+        name: 'Aptos',
+        size: 10,
+        italic: true,
+        color: { argb: 'FF696879' },
+      };
+
+      worksheet.mergeCells('A3:I3');
+      worksheet.getCell('A3').value =
+        `Total records: ${allFeedback.length} | Filters applied: ${
+          [
+            branchId && 'Branch',
+            tableId && 'Table',
+            minRating && 'Minimum rating',
+            maxRating && 'Maximum rating',
+            language && 'Language',
+            search.trim() && 'Search',
+            from && 'From date',
+            to && 'To date',
+          ].filter(Boolean).join(', ') || 'None'
+        }`;
+      worksheet.getCell('A3').font = {
+        name: 'Aptos',
+        size: 10,
+        color: { argb: 'FF414052' },
+      };
+
+      worksheet.getRow(4).height = 10;
+
+      // Header row.
+      const headerRow = worksheet.getRow(5);
+      headerRow.values = columns.map((column) => column.header);
+      headerRow.height = 30;
+      headerRow.eachCell((cell) => {
+        cell.font = {
+          name: 'Aptos',
+          size: 10,
+          bold: true,
+          color: { argb: 'FF367A65' },
+        };
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFEAF2EE' },
+        };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: 'center',
+          wrapText: true,
+        };
+        cell.border = {
+          bottom: { style: 'medium', color: { argb: 'FF367A65' } },
+        };
+      });
+
+      // Feedback records.
+      allFeedback.forEach((feedback, index) => {
+        const row = worksheet.addRow({
+          date: feedback.createdAt ? new Date(feedback.createdAt) : null,
+          rating: feedback.rating,
+          customer: feedback.anonymous
+            ? 'Anonymous'
+            : feedback.customerName || 'Customer',
+          phone: feedback.anonymous ? '' : feedback.customerPhone || '',
+          comment: feedback.comment || '',
+          anonymous: feedback.anonymous ? 'Yes' : 'No',
+          language: feedback.language || '',
+          branch: branchNameById[feedback.branchId] || feedback.branchId,
+          table: feedback.tableLabel || 'Unavailable',
+        });
+
+        row.height = 36;
+
+        row.eachCell((cell) => {
+          cell.font = { name: 'Aptos', size: 10, color: { argb: 'FF414052' } };
+          cell.alignment = {
+            vertical: 'middle',
+            wrapText: true,
+          };
+          cell.border = {
+            bottom: { style: 'hair', color: { argb: 'FFDEDEE3' } },
+          };
+
+          if (index % 2 === 1) {
+            cell.fill = {
+              type: 'pattern',
+              pattern: 'solid',
+              fgColor: { argb: 'FFF5F8F6' },
+            };
+          }
+        });
+
+        const dateCell = row.getCell(1);
+        dateCell.numFmt = 'dd mmm yyyy, hh:mm';
+        dateCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+        const ratingCell = row.getCell(2);
+        ratingCell.alignment = { vertical: 'middle', horizontal: 'center' };
+        ratingCell.font = { name: 'Aptos', size: 11, bold: true };
+
+        if (feedback.rating >= 4) {
+          ratingCell.font = {
+            name: 'Aptos',
+            size: 11,
+            bold: true,
+            color: { argb: 'FF367A65' },
+          };
+        } else if (feedback.rating <= 2) {
+          ratingCell.font = {
+            name: 'Aptos',
+            size: 11,
+            bold: true,
+            color: { argb: 'FFC65D5D' },
+          };
+        }
+
+        row.getCell(6).alignment = {
+          vertical: 'middle',
+          horizontal: 'center',
+        };
+      });
+
+      worksheet.autoFilter = {
+        from: 'A5',
+        to: `I${Math.max(5, worksheet.rowCount)}`,
+      };
+
+      worksheet.pageSetup = {
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        paperSize: 9,
+      };
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer as BlobPart], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const date = new Date().toISOString().slice(0, 10);
+
+      link.href = url;
+      link.download = `spiceroute-feedback-${date}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      toast.success(`Exported ${allFeedback.length} feedback record(s) to Excel.`);
+    } catch (exportError) {
+      console.error('Feedback Excel export failed:', exportError);
+      toast.error('Could not export feedback. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const clearFilters = () => {
     setBranchId('');
@@ -90,389 +351,277 @@ export default function FeedbackPage() {
     setMinRating('');
     setMaxRating('');
     setLanguage('');
+    setSearch('');
     setFrom('');
     setTo('');
     setPage(0);
   };
 
+  const changeBranch = (value: string) => {
+    setBranchId(value);
+    setTableId('');
+    setPage(0);
+  };
+
+  const updateFilter = (setter: (value: string) => void, value: string) => {
+    setter(value);
+    setPage(0);
+  };
+
+  const totalFeedback = stats?.totalFeedback ?? 0;
+  const averageRating =
+    stats?.averageRating != null ? stats.averageRating.toFixed(2) : '—';
+
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         title="Customer Feedback"
-        subtitle={
-          data
-            ? `${data.totalElements.toLocaleString()} submission${data.totalElements !== 1 ? 's' : ''}`
-            : 'Browse and filter customer submissions'
+        subtitle="Review customer experiences, ratings and feedback submissions."
+        actions={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void exportExcel()}
+              disabled={isExporting || isFetching || minMaxInvalid}
+              className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-xs font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+              style={{
+                border: '1px solid var(--ds-border-2)',
+                background: 'var(--ds-elevated)',
+                color: 'var(--ds-text-2)',
+              }}
+            >
+              <Download className="h-3.5 w-3.5" />
+              {isExporting ? 'Exporting...' : 'Export Excel'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void refetch();
+                void refetchStats();
+              }}
+              disabled={isFetching || statsLoading || isExporting}
+              className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-xs font-medium transition-opacity disabled:opacity-50"
+              style={{
+                border: '1px solid var(--ds-border-2)',
+                background: 'var(--ds-elevated)',
+                color: 'var(--ds-text-2)',
+              }}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${isFetching || statsLoading ? 'animate-spin' : ''}`}
+              />
+              Refresh
+            </button>
+          </div>
         }
       />
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2">
-        <div className="relative">
-          <select
-            className={selectCls}
-            style={selectStyle}
-            value={branchId}
-            onChange={(e) => {
-              setBranchId(e.target.value);
-              setTableId('');
-              setPage(0);
-            }}
-          >
-            <option value="">All branches</option>
-            {branches?.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5"
-            style={{ color: 'var(--ds-text-3)' }}
-          />
+      {/* Overview statistics */}
+      <section aria-label="Feedback overview" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
+              Feedback overview
+            </h2>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--ds-text-3)' }}>
+              {branchId
+                ? `Statistics for ${branchNameById[branchId] || 'selected branch'}`
+                : 'Statistics across all accessible branches'}
+            </p>
+          </div>
+          {branchId && (
+            <span
+              className="rounded px-2 py-1 text-[11px]"
+              style={{
+                background: 'var(--ds-accent-muted)',
+                color: 'var(--ds-accent-text)',
+              }}
+            >
+              Branch filtered
+            </span>
+          )}
         </div>
 
-        <div className="relative">
-          <select
-            className={selectCls}
+        {statsError ? (
+          <div
+            className="flex flex-col gap-3 rounded-lg p-4 sm:flex-row sm:items-center sm:justify-between"
             style={{
-              ...selectStyle,
-              width: '9rem',
-              opacity: branchId ? 1 : 0.5,
-            }}
-            value={tableId}
-            disabled={!branchId}
-            onChange={(e) => {
-              setTableId(e.target.value);
-              setPage(0);
+              background: 'var(--ds-surface)',
+              border: '1px solid var(--ds-border)',
             }}
           >
-            <option value="">All tables</option>
-            {tables?.map((table) => (
-              <option key={table.id} value={table.id}>
-                {table.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5"
-            style={{ color: 'var(--ds-text-3)' }}
-          />
-        </div>
-
-        <div className="relative">
-          <select
-            className={selectCls}
-            style={{ ...selectStyle, width: '9rem' }}
-            value={minRating}
-            onChange={(e) => {
-              setMinRating(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="">Min rating</option>
-            {[1, 2, 3, 4, 5].map((r) => (
-              <option key={r} value={r}>{'★'.repeat(r)} {r}+</option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5"
-            style={{ color: 'var(--ds-text-3)' }}
-          />
-        </div>
-
-        <div className="relative">
-          <select
-            className={selectCls}
-            style={{ ...selectStyle, width: '9rem' }}
-            value={maxRating}
-            onChange={(e) => {
-              setMaxRating(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="">Max rating</option>
-            {[1, 2, 3, 4, 5].map((r) => (
-              <option key={r} value={r}>{'★'.repeat(r)} {r}</option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5"
-            style={{ color: 'var(--ds-text-3)' }}
-          />
-        </div>
-
-        <div className="relative">
-          <select
-            className={selectCls}
-            style={{ ...selectStyle, width: '9rem' }}
-            value={language}
-            onChange={(e) => {
-              setLanguage(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="">All languages</option>
-            <option value="en">English</option>
-            <option value="bn">বাংলা</option>
-            <option value="banglish">Banglish</option>
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5"
-            style={{ color: 'var(--ds-text-3)' }}
-          />
-        </div>
-
-        <input
-          type="date"
-          value={from}
-          onChange={(e) => {
-            setFrom(e.target.value);
-            setPage(0);
-          }}
-          className="h-9 rounded px-3 text-sm focus:outline-none"
-          style={{
-            ...selectStyle,
-            color: from ? 'var(--ds-text)' : 'var(--ds-text-3)',
-            colorScheme: 'dark',
-          }}
-        />
-
-        <input
-          type="date"
-          value={to}
-          onChange={(e) => {
-            setTo(e.target.value);
-            setPage(0);
-          }}
-          className="h-9 rounded px-3 text-sm focus:outline-none"
-          style={{
-            ...selectStyle,
-            color: to ? 'var(--ds-text)' : 'var(--ds-text-3)',
-            colorScheme: 'dark',
-          }}
-        />
-
-        {hasFilters && (
-          <button
-            onClick={clearFilters}
-            className="h-9 px-3 text-xs rounded"
-            style={{
-              color: 'var(--ds-text-2)',
-              border: '1px solid var(--ds-border-2)',
-            }}
-          >
-            Clear
-          </button>
-        )}
-      </div>
-
-      {/* Loading */}
-      {isLoading && (
-        <div
-          className="rounded-md overflow-hidden"
-          style={{
-            border: '1px solid var(--ds-border)',
-            background: 'var(--ds-surface)',
-          }}
-        >
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div
-              key={i}
-              className="px-4 py-4 flex items-start gap-3"
-              style={{ borderBottom: '1px solid var(--ds-border)' }}
-            >
-              <Skeleton className="w-8 h-8 rounded flex-shrink-0" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-24" />
-                <Skeleton className="h-3 w-64" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Empty */}
-      {!isLoading && data?.content.length === 0 && (
-        <EmptyState
-          icon={<MessageSquare className="h-5 w-5" />}
-          title="No feedback yet"
-          description="No submissions match the selected filters."
-        />
-      )}
-
-      {/* Feedback list */}
-      {!isLoading && data && data.content.length > 0 && (
-        <div
-          className="rounded-md overflow-hidden"
-          style={{
-            border: '1px solid var(--ds-border)',
-            background: 'var(--ds-surface)',
-          }}
-        >
-          {data.content.map((fb, i) => (
-            <div
-              key={fb.id}
-              className="px-4 py-4 flex items-start gap-3"
-              style={{
-                borderLeft: fb.rating <= 2
-                  ? '3px solid var(--ds-red)'
-                  : '3px solid transparent',
-                borderBottom: i < data.content.length - 1
-                  ? '1px solid var(--ds-border)'
-                  : undefined,
-              }}
-            >
-              <div
-                className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center font-semibold text-sm"
-                style={{
-                  background: ratingBg(fb.rating),
-                  color: ratingColor(fb.rating),
-                }}
-              >
-                {fb.rating}
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <StarRow rating={fb.rating} />
-
-                  {fb.anonymous ? (
-                    <span
-                      className="inline-flex items-center gap-1 text-[11px] rounded px-1.5 py-0.5"
-                      style={{
-                        background: 'var(--ds-elevated)',
-                        color: 'var(--ds-text-3)',
-                      }}
-                    >
-                      <UserX className="h-2.5 w-2.5" /> Anonymous
-                    </span>
-                  ) : (
-                    <>
-                      {fb.customerName && (
-                        <span
-                          className="inline-flex items-center gap-1 text-[11px] rounded px-1.5 py-0.5"
-                          style={{
-                            background: 'var(--ds-elevated)',
-                            color: 'var(--ds-text-2)',
-                          }}
-                        >
-                          <User className="h-2.5 w-2.5" /> {fb.customerName}
-                        </span>
-                      )}
-
-                      {fb.customerPhone && (
-                        <span
-                          className="inline-flex items-center gap-1 text-[11px] rounded px-1.5 py-0.5"
-                          style={{
-                            background: 'var(--ds-elevated)',
-                            color: 'var(--ds-text-2)',
-                          }}
-                        >
-                          <Phone className="h-2.5 w-2.5" /> {fb.customerPhone}
-                        </span>
-                      )}
-                    </>
-                  )}
-
-                  {branchNameById[fb.branchId] && (
-                    <span
-                      className="text-[11px] rounded px-1.5 py-0.5"
-                      style={{
-                        background: 'var(--ds-accent-muted)',
-                        color: 'var(--ds-accent-text)',
-                      }}
-                    >
-                      {branchNameById[fb.branchId]}
-                    </span>
-                  )}
-
-                  {fb.tableLabel && (
-                    <span
-                      className="inline-flex items-center gap-1 text-[11px] rounded px-1.5 py-0.5"
-                      style={{
-                        background: 'var(--ds-elevated)',
-                        color: 'var(--ds-text-2)',
-                      }}
-                    >
-                      <Table2 className="h-2.5 w-2.5" /> {fb.tableLabel}
-                    </span>
-                  )}
-
-                  {LANG_LABEL[fb.language] && (
-                    <span
-                      className="text-[10px] rounded px-1.5 py-0.5"
-                      style={{
-                        background: 'var(--ds-elevated)',
-                        color: 'var(--ds-text-3)',
-                        fontFamily: 'monospace',
-                      }}
-                    >
-                      {LANG_LABEL[fb.language]}
-                    </span>
-                  )}
-
-                  <span className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                    {formatDate(fb.createdAt)}
-                  </span>
-                </div>
-
-                {fb.comment ? (
-                  <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>
-                    {fb.comment}
-                  </p>
-                ) : (
-                  <p className="text-xs italic" style={{ color: 'var(--ds-text-disabled)' }}>
-                    Rating only — no comment
-                  </p>
-                )}
-              </div>
-
-              <div className="flex-shrink-0 text-right">
-                <span
-                  className="text-sm font-semibold tabular-nums"
-                  style={{ color: ratingColor(fb.rating) }}
-                >
-                  {fb.rating}/5
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Pagination */}
-      {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
-            Page {data.page + 1} of {data.totalPages} ·{' '}
-            {data.totalElements.toLocaleString()} total
-          </p>
-
-          <div className="flex gap-2">
+            <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>
+              Feedback statistics could not be loaded.
+            </p>
             <button
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-              className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium disabled:opacity-40"
-              style={{
-                border: '1px solid var(--ds-border-2)',
-                color: 'var(--ds-text-2)',
-              }}
+              type="button"
+              onClick={() => void refetchStats()}
+              className="text-xs font-medium"
+              style={{ color: 'var(--ds-accent-text)' }}
             >
-              <ChevronLeft className="h-3.5 w-3.5" /> Previous
-            </button>
-
-            <button
-              onClick={() => setPage((p) => p + 1)}
-              disabled={page >= data.totalPages - 1}
-              className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium disabled:opacity-40"
-              style={{
-                border: '1px solid var(--ds-border-2)',
-                color: 'var(--ds-text-2)',
-              }}
-            >
-              Next <ChevronRight className="h-3.5 w-3.5" />
+              Try again
             </button>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <StatCard
+              label="Total feedback"
+              value={
+                statsLoading
+                  ? '—'
+                  : totalFeedback.toLocaleString()
+              }
+              description="Accessible customer submissions"
+              icon={<MessageSquare className="h-4 w-4" />}
+            />
+
+            <StatCard
+              label="Average rating"
+              value={statsLoading ? '—' : averageRating}
+              description="Average customer rating out of 5"
+              icon={<Star className="h-4 w-4" />}
+            />
+
+            {stats && !statsLoading && (
+              <div className="sm:col-span-2 lg:col-span-1">
+                <RatingDistribution stats={stats} />
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Feedback listing */}
+      <section className="space-y-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
+              All responses
+            </h2>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--ds-text-3)' }}>
+              Browse and filter individual customer submissions.
+            </p>
+          </div>
+
+          {data && (
+            <p className="text-xs tabular-nums" style={{ color: 'var(--ds-text-3)' }}>
+              {data.totalElements.toLocaleString()} result
+              {data.totalElements !== 1 ? 's' : ''}
+            </p>
+          )}
         </div>
+
+        <FeedbackFilters
+          branches={branches ?? []}
+          tables={tables ?? []}
+          tablesLoading={tablesLoading}
+          branchId={branchId}
+          tableId={tableId}
+          minRating={minRating}
+          maxRating={maxRating}
+          language={language}
+          search={search}
+          from={from}
+          to={to}
+          hasFilters={hasFilters}
+          minMaxInvalid={minMaxInvalid}
+          onBranchChange={changeBranch}
+          onTableChange={(value) => updateFilter(setTableId, value)}
+          onMinRatingChange={(value) => updateFilter(setMinRating, value)}
+          onMaxRatingChange={(value) => updateFilter(setMaxRating, value)}
+          onLanguageChange={(value) => updateFilter(setLanguage, value)}
+          onSearchChange={(value) => updateFilter(setSearch, value)}
+          onFromChange={(value) => updateFilter(setFrom, value)}
+          onToChange={(value) => updateFilter(setTo, value)}
+          onClear={clearFilters}
+        />
+
+        <FeedbackLoadingState isLoading={isLoading} />
+
+        {!isLoading && isError && (
+          <FeedbackErrorState
+            error={error}
+            onRetry={() => void refetch()}
+          />
+        )}
+
+        {!isLoading && !isError && data?.content.length === 0 && (
+          <FeedbackEmptyState
+            hasFilters={hasFilters}
+            onClear={clearFilters}
+          />
+        )}
+
+        {/* Responsive feedback table */}
+        {!isLoading && !isError && data && data.content.length > 0 && (
+          <div
+            className="overflow-hidden rounded-lg"
+            style={{
+              background: 'var(--ds-surface)',
+              border: '1px solid var(--ds-border)',
+            }}
+          >
+            <FeedbackTable
+              feedbacks={data.content}
+              branchNameById={branchNameById}
+              onSelect={setSelectedFeedback}
+            />
+
+            {/* Pagination */}
+            {data.totalPages > 1 && (
+              <div
+                className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                style={{ borderTop: '1px solid var(--ds-border)' }}
+              >
+                <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
+                  Page {data.page + 1} of {data.totalPages}
+                  {' · '}
+                  {data.totalElements.toLocaleString()} total submissions
+                </p>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPage((current) => Math.max(0, current - 1))}
+                    disabled={page === 0}
+                    className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40"
+                    style={{
+                      border: '1px solid var(--ds-border-2)',
+                      color: 'var(--ds-text-2)',
+                    }}
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Previous
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPage((current) => current + 1)}
+                    disabled={page >= data.totalPages - 1}
+                    className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40"
+                    style={{
+                      border: '1px solid var(--ds-border-2)',
+                      color: 'var(--ds-text-2)',
+                    }}
+                  >
+                    Next
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Feedback details */}
+      {selectedFeedback && (
+        <FeedbackDetailDialog
+          feedback={selectedFeedback}
+          branchName={branchNameById[selectedFeedback.branchId] || ''}
+          onClose={() => setSelectedFeedback(null)}
+        />
       )}
     </div>
   );

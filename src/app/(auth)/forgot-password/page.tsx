@@ -1,320 +1,281 @@
-﻿'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { ArrowRight, Mail, Loader2, CheckCircle } from 'lucide-react';
-import { AxiosError } from 'axios';
-import { toast } from 'sonner';
-import api from '@/lib/api';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle,
+  Loader2,
+  Mail,
+} from "lucide-react";
+import type { AxiosError } from "axios";
+import { toast } from "sonner";
+
+import api from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const schema = z.object({
-  email: z.string().email('Enter a valid email address'),
+  email: z.string().email("Enter a valid email address"),
 });
 
 type FormData = z.infer<typeof schema>;
 
+const RESTAURANT_IMAGE =
+  "https://images.openai.com/static-rsc-4/F9CjWLWal2fdAJpgfEqww1BKsrNxTP4OvfWY8_tNFAi6Mz7dldHkcHKvncjpQugIrPU4_9PIrpTlPU6YbCHhwSqcpQc8rbR1CTfeqneRU06JPKRiL7h8Zm9YT7dyAADwTIWq3rQy_8yEcpEGHdobw0M37v-SItUsC7a7gpYWWEc?purpose=inline";
+
+const inputClassName =
+  "h-12 w-full border-[#D9DEE5] bg-white pl-11 text-[#111827] placeholder:text-[#9CA3AF] focus-visible:border-[#59A653] focus-visible:ring-[#59A653]/20";
+
+const primaryButtonClassName =
+  "h-12 w-full bg-[#59A653] text-white hover:bg-[#438A3B] focus-visible:ring-[#59A653]/30";
+
 export default function ForgotPasswordPage() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
+    defaultValues: { email: "" },
   });
 
   async function onSubmit(values: FormData) {
-    setIsSubmitting(true);
-
     try {
-      await api.post('/api/auth/forgot-password', { email: values.email.trim() });
+      await api.post("/api/auth/forgot-password", {
+        email: values.email.trim(),
+      });
+
       setIsSubmitted(true);
-    } catch (err) {
-      const axiosErr = err as AxiosError<{ error: string }>;
-      const status = axiosErr.response?.status;
+    } catch (error) {
+      const axiosError = error as AxiosError<{ error: string }>;
+      const status = axiosError.response?.status;
 
       if (status === 429) {
-        toast.error('Too many requests. Please wait before trying again.');
+        toast.error("Too many requests. Please wait before trying again.");
       } else if (status && status >= 500) {
-        toast.error('Server error. Please try again later.');
-      } else if (!axiosErr.response) {
-        toast.error('Network error. Please check your connection and try again.');
+        toast.error("Server error. Please try again later.");
+      } else if (!axiosError.response) {
+        toast.error(
+          "Network error. Please check your connection and try again."
+        );
       }
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
   return (
-    <main className="min-h-screen flex" style={{ background: 'var(--ds-bg)' }}>
-      <aside
-        className="hidden lg:flex lg:w-[46%] xl:w-5/12 flex-col justify-between relative overflow-hidden p-12 xl:p-16"
-        style={{
-          background: 'var(--ds-sidebar)',
-          borderRight: '1px solid var(--ds-border)',
-        }}
-      >
+    <main className="min-h-screen bg-white lg:grid lg:grid-cols-[47%_53%]">
+      {/* Branding panel */}
+      <aside className="relative hidden min-h-screen overflow-hidden bg-[#F4F7F2] lg:flex lg:flex-col lg:justify-between">
         <div
-          className="absolute -top-40 -left-40 w-[480px] h-[480px] rounded-full pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(122,14,34,0.18), transparent 70%)',
-          }}
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url("${RESTAURANT_IMAGE}")` }}
         />
 
-        <div
-          className="absolute bottom-[-180px] right-[-160px] w-[500px] h-[500px] rounded-full pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(245,124,0,0.07), transparent 70%)',
-          }}
-        />
+        <div className="absolute inset-0 bg-white/75" />
+        <div className="absolute inset-0 bg-gradient-to-br from-white/80 via-white/50 to-[#E8F2E5]/80" />
 
-        <Link
-          href="/"
-          aria-label="Spice Route home"
-          className="logo-link relative z-10 inline-flex w-fit mb-8"
-        >
-          <Image
-            src="/spice-route-logo.webp"
-            alt="Spice Route"
-            width={150}
-            height={76}
-            priority
-            className="object-contain"
-            style={{ opacity: 0.95 }}
-          />
-        </Link>
+        <div className="absolute -bottom-48 -left-40 h-[580px] w-[580px] rounded-full bg-[#59A653]/10" />
+        <div className="absolute -bottom-32 -left-24 h-[420px] w-[420px] rounded-full border border-[#59A653]/15" />
 
-        <div className="relative z-10 max-w-lg py-10">
-          <p
-            className="text-[11px] font-semibold tracking-widest uppercase mb-6"
-            style={{ color: 'var(--ds-accent-text)' }}
-          >
-            Reset your password
+        <div className="relative z-10 px-14 pt-12 xl:px-20">
+          <Link href="/" aria-label="SpiceRoute home">
+            <Image
+              src="/spice-route-logo.webp"
+              alt="SpiceRoute"
+              width={174}
+              height={48}
+              priority
+              className="h-auto w-[174px] object-contain"
+            />
+          </Link>
+        </div>
+
+        <div className="relative z-10 max-w-xl px-14 pb-24 xl:px-20">
+
+          <p className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#438A3B]">
+            ACCOUNT RECOVERY
           </p>
 
-          <h1
-            className="text-4xl xl:text-5xl font-bold leading-[1.15] tracking-tight"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            Forgot your
-            <br />
-            password?
-            <br />
-            <span style={{ color: 'var(--ds-accent-text)' }}>
+          <h1 className="max-w-lg text-4xl font-semibold leading-[1.2] tracking-tight text-[#111827] xl:text-5xl">
+            Forgot your password?
+            <span className="mt-2 block text-[#438A3B]">
               No problem.
             </span>
           </h1>
-          <div className="flex items-center gap-2 mt-3">
-            <Link
-              href="/"
-              className="flex items-center gap-1 text-sm font-medium transition-colors"
-              style={{ color: 'var(--ds-accent-text)' }}
-            >
-              <span className="text-xs">←</span> Back to Home
-            </Link>
-          </div>
-          <p
-            className="mt-5 text-sm xl:text-base leading-relaxed"
-            style={{ color: 'var(--ds-text-2)', maxWidth: '22rem' }}
-          >
-            Enter your email address and we&apos;ll send you a link to reset your password.
+
+          <p className="mt-6 max-w-md text-lg leading-8 text-[#596273]">
+            Enter your email address and we&apos;ll send you a link to reset
+            your password.
           </p>
         </div>
 
-        <div
-          className="relative z-10 flex items-center justify-between text-xs"
-          style={{ color: 'var(--ds-text-3)' }}
-        >
-          <span>© {new Date().getFullYear()} Spice Route</span>
-          <span>Built for better dining experiences.</span>
+        <div className="relative z-10 px-14 pb-8 text-sm text-[#6B7280] xl:px-20">
+          © {new Date().getFullYear()} SpiceRoute. All rights reserved.
         </div>
       </aside>
 
-      <section
-        className="flex flex-1 flex-col justify-center items-center px-6 py-10 sm:px-10 relative"
-        style={{ background: 'var(--ds-bg)' }}
-      >
-        <div
-          className="lg:hidden absolute top-0 left-0 right-0 h-72 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(ellipse at top, rgba(122,14,34,0.1), transparent 70%)',
-          }}
-        />
-
-        <div className="relative z-10 w-full max-w-[400px]">
-          <Link
-            href="/"
-            className="logo-link lg:hidden flex items-center justify-center mb-10"
-          >
+      {/* Form panel */}
+      <section className="relative flex min-h-screen flex-col px-6 py-6 sm:px-10 lg:px-14 xl:px-20">
+        <header className="flex items-center justify-between">
+          <Link href="/" className="lg:hidden">
             <Image
               src="/spice-route-logo.webp"
-              alt="Spice Route"
-              width={130}
-              height={66}
+              alt="SpiceRoute"
+              width={150}
+              height={42}
               priority
-              className="object-contain"
+              className="h-auto w-[150px] object-contain"
             />
           </Link>
 
-          <div className="mb-8">
-            <div className="lg:hidden mb-4">
-              <Link
-                href="/"
-                className="flex items-center gap-1 text-sm font-medium transition-colors justify-center"
-                style={{ color: 'var(--ds-accent-text)' }}
-              >
-                <span className="text-xs">←</span> Back to Home
-              </Link>
+          <Link
+            href="/"
+            className="ml-auto inline-flex items-center gap-2 text-sm font-medium text-[#6B7280] transition hover:text-[#59A653]"
+          >
+            <ArrowLeft size={16} />
+            Back to Home
+          </Link>
+        </header>
+
+        <div className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-[430px]">
+            <div className="mb-9">
+              <p className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#59A653]">
+                SPICEROUTE
+                <span className="mx-2 text-[#C4C9D0]">/</span>
+                <span className="text-[#9299A5]">ACCOUNT RECOVERY</span>
+              </p>
+
+              <h2 className="text-3xl font-semibold tracking-tight text-[#111827]">
+                {isSubmitted ? "Check your inbox" : "Reset your password"}
+              </h2>
+
+              <p className="mt-3 text-[15px] leading-6 text-[#6B7280]">
+                {isSubmitted
+                  ? "If an account exists with this email address, you will receive a password reset link shortly."
+                  : "Enter your email address and we'll send you a link to reset your password."}
+              </p>
             </div>
-            <h2
-              className="text-2xl sm:text-[28px] font-bold tracking-tight"
-              style={{ color: 'var(--ds-text)' }}
-            >
-              Reset your password
-            </h2>
 
-            <p className="text-sm mt-2" style={{ color: 'var(--ds-text-2)' }}>
-              Enter your email address and we&apos;ll send you a link to reset your password.
-            </p>
-          </div>
+            {!isSubmitted ? (
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                noValidate
+                className="space-y-5"
+              >
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="email"
+                    className="text-sm font-medium text-[#374151]"
+                  >
+                    Email address
+                  </Label>
 
-          {!isSubmitted ? (
-            <form
-              onSubmit={handleSubmit(onSubmit)}
-              className="space-y-4"
-              noValidate
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email address</Label>
-                <div className="relative">
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@restaurant.com"
-                    autoComplete="email"
-                    {...register('email')}
-                    aria-invalid={!!errors.email}
-                    className={`h-11 ${errors.email ? 'border-[var(--ds-red)]' : ''}`}
-                    disabled={isSubmitting}
-                  />
-                  <Mail
-                    className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-80"
-                    style={{ color: 'var(--ds-text-3)' }}
-                    aria-hidden="true"
-                  />
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9CA3AF]" />
+
+                    <Input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@restaurant.com"
+                      aria-invalid={!!errors.email}
+                      aria-describedby={
+                        errors.email ? "email-error" : undefined
+                      }
+                      disabled={isSubmitting}
+                      className={inputClassName}
+                      {...register("email")}
+                    />
+                  </div>
+
                   {errors.email && (
-                    <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>
+                    <p
+                      id="email-error"
+                      className="text-sm text-red-600"
+                      role="alert"
+                    >
                       {errors.email.message}
                     </p>
                   )}
                 </div>
-              </div>
 
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full h-11 font-semibold text-sm mt-2 transition-all duration-200"
-                style={{
-                  background: 'var(--ds-accent)',
-                  color: '#fff',
-                  boxShadow: '0 0 0 0 var(--ds-accent)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.boxShadow = '0 0 0 4px rgba(122, 14, 34, 0.3)';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.boxShadow = '0 0 0 0 var(--ds-accent)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                }}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Sending&hellip;
-                  </>
-                ) : (
-                  <>
-                    Send reset link
-                    <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </Button>
-            </form>
-          ) : (
-            <div className="flex flex-col items-center gap-5 text-center" style={{ color: 'var(--ds-text)' }}>
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-                style={{
-                  background: 'var(--ds-green-muted)',
-                  border: '1px solid var(--ds-green)',
-                }}
-              >
-                <CheckCircle className="h-8 w-8" style={{ color: 'var(--ds-green)' }} />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold">Check your inbox</h2>
-                <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                  If an account exists with this email address, you will receive a
-                  password reset link shortly.
-                </p>
-              </div>
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 mt-2"
-                style={{ color: 'var(--ds-accent-text)' }}
-              >
                 <Button
-                  className="h-11 transition-all duration-200"
-                  style={{
-                    background: 'var(--ds-accent)',
-                    color: '#fff',
-                    boxShadow: '0 0 0 0 var(--ds-accent)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.boxShadow = '0 0 0 4px rgba(122, 14, 34, 0.3)';
-                    e.currentTarget.style.transform = 'translateY(-1px)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.boxShadow = '0 0 0 0 var(--ds-accent)';
-                    e.currentTarget.style.transform = 'translateY(0)';
-                  }}
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={primaryButtonClassName}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      Send reset link
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
+              </form>
+            ) : (
+              <div className="space-y-7">
+                <div
+                  className="flex items-start gap-4 rounded-xl border border-[#59A653]/20 bg-[#59A653]/5 p-5"
+                  role="status"
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#59A653]/10">
+                    <CheckCircle className="h-6 w-6 text-[#438A3B]" />
+                  </div>
+
+                  <div>
+                    <h3 className="font-semibold text-[#111827]">
+                      Request received
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-[#6B7280]">
+                      Check your inbox for further instructions. If you
+                      don&apos;t see the email, check your spam folder.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/login"
+                  className="flex h-12 w-full items-center justify-center rounded-lg bg-[#59A653] text-sm font-semibold text-white transition hover:bg-[#438A3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#59A653]/30"
                 >
                   Back to login
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-            </div>
-          )}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </div>
+            )}
 
-          <div
-            className="mt-7 pt-6 text-center"
-            style={{ borderTop: '1px solid var(--ds-border)' }}
-          >
-            <p className="text-sm" style={{ color: 'var(--ds-text-3)' }}>
-              Remember your password?{' '}
-              <Link
-                href="/login"
-                className="font-semibold hover:underline"
-                style={{ color: 'var(--ds-accent-text)' }}
-              >
-                Sign in
-              </Link>
-            </p>
+            <div className="mt-9 border-t border-[#EEF0F2] pt-6 text-center">
+              <p className="text-sm text-[#9CA3AF]">
+                Remember your password?{" "}
+                <Link
+                  href="/login"
+                  className="font-semibold text-[#438A3B] transition hover:underline"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
+
+        <footer className="border-t border-[#EEF0F2] pt-5 text-xs text-[#9CA3AF] lg:border-0 lg:pt-0">
+          © {new Date().getFullYear()} SpiceRoute
+        </footer>
       </section>
     </main>
   );

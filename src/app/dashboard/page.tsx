@@ -1,72 +1,147 @@
-
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth';
-import { useBranches } from '@/hooks/useBranches';
-import { useFeedback, useFeedbackStats } from '@/hooks/useFeedback';
-import { useAnalyticsTrend, useAnalyticsBranches } from '@/hooks/useAnalytics';
+import Image from 'next/image';
 import {
-  GitBranch, QrCode, Users, ArrowRight,
-  TrendingUp, MessageSquare, Star,
-  Calendar,
-  CpuAi,
-  ListTodo
+  ArrowDownToLine,
+  CalendarDays,
+  ChevronDown,
+  GitBranch,
+  MessageSquare,
+  RefreshCw,
+  Settings,
+  Star,
 } from 'lucide-react';
-import { MetricCard } from '@/components/ui/metric-card';
-import { formatDate } from '@/lib/utils';
-import { LazySparklineChart, LazyAnalyticsChart } from '@/components/ui/lazy-chart';
 
-// ── helpers ────────────────────────────────────────────────────────────────
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+import { useBranches } from '@/hooks/useBranches';
+import {
+  useAnalyticsBranches,
+  useAnalyticsSummary,
+} from '@/hooks/useAnalytics';
+import { useFeedback } from '@/hooks/useFeedback';
+import { useMyRestaurant, getLogoUrl } from '@/hooks/useRestaurant';
+import { formatDate } from '@/lib/utils';
 
 type ReportingPeriod = 7 | 30 | 90;
+type ChartMetric = 'rating' | 'feedback';
 
-const ratingColor = (r: number) =>
-  r >= 4 ? 'var(--ds-green-text)' : r === 3 ? 'var(--ds-amber-text)' : 'var(--ds-red-text)';
+const iso = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-function StarRating({ rating }: { rating: number }) {
+const panelStyle = {
+  background: 'var(--ds-surface)',
+  border: '1px solid var(--ds-border)',
+};
+
+const insetStyle = {
+  background: 'var(--ds-elevated)',
+  border: '1px solid var(--ds-border)',
+};
+
+const textPrimary = { color: 'var(--ds-text)' };
+const textSecondary = { color: 'var(--ds-text-2)' };
+const textMuted = { color: 'var(--ds-text-3)' };
+
+const chartColors = [
+  '#5B7CFA',
+  '#414052',
+  '#414052',
+  '#414052',
+  '#414052',
+  '#414052',
+];
+
+function downloadCsv(rows: string[][], filename: string) {
+  const csv = rows
+    .map((row) =>
+      row
+        .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+        .join(','),
+    )
+    .join('\r\n');
+
+  const blob = new Blob(['\uFEFF', csv], {
+    type: 'text/csv;charset=utf-8;',
+  });
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function DashboardTab({
+  href,
+  label,
+  active = false,
+}: {
+  href: string;
+  label: string;
+  active?: boolean;
+}) {
   return (
-    <div className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map((s) => (
-        <Star
-          key={s}
-          className="h-3 w-3"
-          style={{
-            color: s <= rating ? ratingColor(rating) : 'var(--ds-text-disabled)',
-            fill: s <= rating ? ratingColor(rating) : 'transparent',
-          }}
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className="relative shrink-0 py-3 text-[13px] transition-colors"
+      style={{
+        color: active ? 'var(--ds-text)' : 'var(--ds-text-3)',
+        fontWeight: active ? 600 : 400,
+      }}
+    >
+      {label}
+      {active && (
+        <span
+          className="absolute inset-x-0 bottom-0 h-[2px]"
+          style={{ background: 'var(--ds-text)' }}
         />
-      ))}
-    </div>
+      )}
+    </Link>
   );
 }
 
-// ── page ──────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
-  const { user, isOwner } = useAuth();
   const queryClient = useQueryClient();
-  const [period, setPeriod] = useState<ReportingPeriod>(7);
 
-  const today = iso(new Date());
-
-  const fromDate = (() => {
-    const date = new Date();
-    date.setDate(date.getDate() - (period - 1));
-    return iso(date);
-  })();
-
+  const [period, setPeriod] = useState<ReportingPeriod>(30);
+  const [selectedBranch, setSelectedBranch] = useState('');
+  const [chartMetric, setChartMetric] = useState<ChartMetric>('rating');
   const [paymentResult, setPaymentResult] = useState<
     'success' | 'review' | 'pending' | null
   >(null);
 
+  const today = iso(new Date());
+
+  const fromDate = useMemo(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - (period - 1));
+    return iso(date);
+  }, [period]);
+
+  const filters = useMemo(
+    () => ({
+      ...(selectedBranch ? { branchId: selectedBranch } : {}),
+      from: fromDate,
+      to: today,
+    }),
+    [selectedBranch, fromDate, today],
+  );
+
   useEffect(() => {
     const result = new URLSearchParams(window.location.search).get('payment');
 
-    if (result === 'success' || result === 'review' || result === 'pending') {
+    if (
+      result === 'success' ||
+      result === 'review' ||
+      result === 'pending'
+    ) {
       setPaymentResult(result);
 
       void queryClient.invalidateQueries({
@@ -80,153 +155,256 @@ export default function DashboardPage() {
   }, [queryClient]);
 
   const {
+    data: restaurant,
+    isLoading: restaurantLoading,
+  } = useMyRestaurant();
+
+  const {
     data: branches,
     isLoading: branchesLoading,
     isError: branchesError,
   } = useBranches();
 
   const {
-    data: stats,
-    isLoading: statsLoading,
-    isError: statsError,
-  } = useFeedbackStats();
+    data: summary,
+    isLoading: summaryLoading,
+    isError: summaryError,
+  } = useAnalyticsSummary(filters);
 
-  // F1.2 — 7-day trend sparkline
-  const {
-    data: trendData,
-    isLoading: trendLoading,
-    isError: trendError,
-  } = useAnalyticsTrend(
-    { from: fromDate, to: today },
-    'day'
-  );
-  const sparkPoints = (trendData ?? [])
-    .map((p) => ({
-      d: p.period.slice(5),
-      avg: p.averageRating,
-    }))
-    .filter((p): p is { d: string; avg: number } => p.avg !== null);
-
-  // F1.3 — last 5 submissions
-  const {
-    data: recentPage,
-    isLoading: recentLoading,
-    isError: recentError,
-  } = useFeedback({ size: 5, page: 0 });
-  const recent = recentPage?.content ?? [];
-
-  // F1.4 — branch comparison
   const {
     data: branchStats,
     isLoading: branchStatsLoading,
     isError: branchStatsError,
-  } = useAnalyticsBranches({
+  } = useAnalyticsBranches(filters);
+
+  const {
+    data: recentPage,
+    isLoading: recentLoading,
+    isError: recentError,
+  } = useFeedback({
+    ...(selectedBranch ? { branchId: selectedBranch } : {}),
     from: fromDate,
     to: today,
+    size: 8,
+    page: 0,
   });
 
-  const branchChartData = (branchStats ?? []).filter(
-    (branch): branch is typeof branch & { averageRating: number } =>
-      branch.averageRating !== null
+  const recent = recentPage?.content ?? [];
+
+  const branchNames = useMemo(
+    () => new Map((branches ?? []).map((branch) => [branch.id, branch.name])),
+    [branches],
   );
 
-  const activeBranches = branches?.filter((b) => b.active) ?? [];
-  const inactiveBranches = branches?.filter((b) => !b.active) ?? [];
+  const positiveCount =
+    (summary?.ratingCounts?.[4] ?? 0) +
+    (summary?.ratingCounts?.[5] ?? 0);
+
+  const positivePercentage =
+    summary?.total
+      ? Math.round((positiveCount / summary.total) * 100)
+      : null;
+
+  const sortedBranches = useMemo(
+    () =>
+      [...(branchStats ?? [])].sort((a, b) => {
+        if (a.averageRating === null) return 1;
+        if (b.averageRating === null) return -1;
+        return b.averageRating - a.averageRating;
+      }),
+    [branchStats],
+  );
+
+  const chartValues = sortedBranches.map((branch) =>
+    chartMetric === 'rating'
+      ? branch.averageRating ?? 0
+      : branch.count,
+  );
+
+  const chartMaximum =
+    chartMetric === 'rating'
+      ? 5
+      : Math.max(1, ...chartValues);
+
+  const paymentMessages = {
+    success: {
+      title: 'Growth subscription activated',
+      description:
+        'Your payment was verified successfully. Growth features are now available.',
+    },
+    review: {
+      title: 'Payment received — verification review required',
+      description:
+        'Your payment has been flagged for review. Growth access will remain unchanged until verification is completed.',
+    },
+    pending: {
+      title: 'Payment verification is still pending',
+      description:
+        'The payment gateway has not yet confirmed the transaction. Your subscription will update after server-side verification.',
+    },
+  };
+
+  function handleRefresh() {
+    void queryClient.invalidateQueries();
+  }
+
+  function handleExport() {
+    const rows: string[][] = [
+      ['SpiceRoute Dashboard Report'],
+      ['Restaurant', restaurant?.name ?? 'Restaurant'],
+      ['Period', `${fromDate} to ${today}`],
+      [
+        'Branch',
+        selectedBranch
+          ? branchNames.get(selectedBranch) ?? 'Selected branch'
+          : 'All branches',
+      ],
+      [],
+      ['Overview'],
+      ['Metric', 'Value'],
+      ['Total feedback', String(summary?.total ?? 0)],
+      [
+        'Average rating',
+        summary?.averageRating != null
+          ? summary.averageRating.toFixed(2)
+          : 'No data',
+      ],
+      [
+        'Positive feedback (4–5 stars)',
+        positivePercentage !== null
+          ? `${positivePercentage}%`
+          : 'No data',
+      ],
+      [],
+      ['Branch performance'],
+      ['Branch', 'Feedback count', 'Average rating'],
+      ...(branchStats ?? []).map((branch) => [
+        branch.branchName,
+        String(branch.count),
+        branch.averageRating != null
+          ? branch.averageRating.toFixed(2)
+          : 'No rating',
+      ]),
+      [],
+      ['Recent feedback'],
+      ['Date', 'Branch', 'Rating', 'Customer', 'Comment'],
+      ...recent.map((feedback) => [
+        feedback.createdAt,
+        branchNames.get(feedback.branchId) ?? 'Branch',
+        `${feedback.rating}/5`,
+        feedback.anonymous
+          ? 'Anonymous'
+          : feedback.customerName ?? 'Customer',
+        feedback.comment ?? '',
+      ]),
+    ];
+
+    downloadCsv(rows, `spiceroute-dashboard-${today}.csv`);
+  }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7 px-1 sm:px-2">
-      {/* Dashboard welcome header */}
-      <section
-        className="relative overflow-hidden rounded-2xl"
-        style={{
-          background:
-            'linear-gradient(115deg, var(--ds-elevated) 0%, var(--ds-surface) 65%, rgba(122,14,34,0.13) 100%)',
-          border: '1px solid var(--ds-border-2)',
-        }}
-      >
-        <div
-          className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full blur-3xl"
-          style={{ background: 'rgba(196,30,58,0.12)' }}
-        />
-
-        <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 lg:p-8">
-          <div className="min-w-0">
-            <div className="mb-3 flex items-center gap-2">
-              <p
-                className="text-[10px] font-bold uppercase tracking-[0.22em] sm:text-xs"
-                style={{ color: 'var(--ds-accent-text)' }}
-              >
-                Restaurant command center
-              </p>
-            </div>
-
-            <h1
-              className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl"
-              style={{ color: 'var(--ds-text)' }}
-            >
-              Welcome back, {user?.name?.split(' ')[0] ?? 'there'}
-              <span style={{ color: 'var(--ds-accent-text)' }}>.</span>
-            </h1>
-
-            <p
-              className="mt-2 max-w-xl text-xs leading-6 sm:text-sm"
-              style={{ color: 'var(--ds-text-2)' }}
-            >
-              Your restaurant network at a glance. Monitor performance,
-              understand customer feedback, and keep your branches running.
-            </p>
-          </div>
-
-          <div
-            className="flex w-fit flex-shrink-0 items-center gap-3 rounded-xl px-4 py-3"
-            style={{
-              background: 'rgba(0,0,0,0.24)',
-              border: '1px solid var(--ds-border-2)',
-            }}
-          >
-            <div
-              className="flex h-10 w-10 items-center justify-center rounded-lg"
+    <div className="mx-auto w-full max-w-[1440px] pb-8">
+      {/* Workspace identity and actions */}
+      <header className="flex min-h-[54px] flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-center gap-3">
+          {restaurant?.hasLogo && restaurant.slug ? (
+            <Image
+              src={getLogoUrl(restaurant.slug)}
+              alt={`${restaurant.name} logo`}
+              width={20}
+              height={20}
+              unoptimized
+              className="h-5 w-5 shrink-0 rounded-sm object-cover"
+            />
+          ) : (
+            <span
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-[10px] font-semibold"
               style={{
-                background: 'var(--ds-accent-muted)',
-                color: 'var(--ds-accent-text)',
+                background: 'var(--ds-text)',
+                color: 'var(--ds-elevated)',
               }}
             >
-              <Calendar className="h-5 w-5" />
-            </div>
+              {restaurant?.name?.slice(0, 1).toUpperCase() ?? 'S'}
+            </span>
+          )}
 
-            <div>
-              <p
-                className="text-[10px] font-medium uppercase tracking-wider"
-                style={{ color: 'var(--ds-text-3)' }}
-              >
-                Today
-              </p>
-              <p
-                className="mt-0.5 text-sm font-semibold"
-                style={{ color: 'var(--ds-text)' }}
-              >
-                {new Date().toLocaleDateString('en-GB', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </p>
-            </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span
+              className="truncate text-[13px] font-semibold"
+              style={textPrimary}
+            >
+              {restaurantLoading
+                ? 'Loading restaurant…'
+                : restaurant?.name ?? 'Restaurant'}
+            </span>
+            <span className="text-[12px]" style={textMuted}>
+              Restaurant workspace
+            </span>
+            <span
+              className="ml-1 rounded-sm px-2 py-1 text-[9px] font-medium tracking-[0.08em]"
+              style={{
+                background: 'var(--ds-hover)',
+                color: 'var(--ds-text-2)',
+              }}
+            >
+              LIVE DATA
+            </span>
           </div>
         </div>
-      </section>
 
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-md px-2.5 text-[11px] transition-colors hover:bg-[var(--ds-hover)]"
+            style={{
+              ...insetStyle,
+              color: 'var(--ds-text-2)',
+            }}
+          >
+            <RefreshCw className="h-3 w-3" />
+            Refresh
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-md px-2.5 text-[11px] transition-colors hover:bg-[var(--ds-hover)]"
+            style={{
+              ...insetStyle,
+              color: 'var(--ds-text-2)',
+            }}
+          >
+            <ArrowDownToLine className="h-3 w-3" />
+            Export CSV
+          </button>
+
+          <Link
+            href="/dashboard/settings"
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-md px-2.5 text-[11px] transition-colors hover:bg-[var(--ds-hover)]"
+            style={{
+              ...insetStyle,
+              color: 'var(--ds-text-2)',
+            }}
+          >
+            <Settings className="h-3 w-3" />
+            Settings
+          </Link>
+        </div>
+      </header>
+
+      {/* Payment notification */}
       {paymentResult && (
-        <div
+        <section
           role="status"
-          className="flex flex-wrap items-start justify-between gap-3 rounded-md px-3 py-3 sm:px-4"
+          className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-md p-3"
           style={{
             background:
               paymentResult === 'success'
                 ? 'var(--ds-green-muted)'
                 : paymentResult === 'review'
                   ? 'var(--ds-amber-muted)'
-                  : 'var(--ds-hover)',
+                  : 'var(--ds-elevated)',
             border: '1px solid var(--ds-border)',
           }}
         >
@@ -242,764 +420,562 @@ export default function DashboardPage() {
                       : 'var(--ds-text)',
               }}
             >
-              {paymentResult === 'success'
-                ? 'Growth subscription activated'
-                : paymentResult === 'review'
-                  ? 'Payment received — verification review required'
-                  : 'Payment verification is still pending'}
+              {paymentMessages[paymentResult].title}
             </p>
-            <p className="text-xs mt-1" style={{ color: 'var(--ds-text-2)' }}>
-              {paymentResult === 'success'
-                ? 'Your payment was verified successfully. Growth features are now available.'
-                : paymentResult === 'review'
-                  ? 'Your payment has been flagged for review. Growth access will remain unchanged until verification is completed.'
-                  : 'The payment gateway has not yet confirmed the transaction. Your subscription will update after server-side verification.'}
+            <p className="mt-1 text-xs" style={textSecondary}>
+              {paymentMessages[paymentResult].description}
             </p>
             <Link
               href="/dashboard/subscription"
-              className="inline-block text-xs mt-2 underline"
+              className="mt-2 inline-block text-xs font-semibold underline"
               style={{ color: 'var(--ds-accent-text)' }}
             >
               View subscription
             </Link>
           </div>
+
           <button
             type="button"
             onClick={() => setPaymentResult(null)}
-            className="text-xs flex-shrink-0"
-            style={{ color: 'var(--ds-text-2)' }}
+            className="text-xs"
+            style={textSecondary}
             aria-label="Dismiss payment notification"
           >
             Dismiss
           </button>
-        </div>
+        </section>
       )}
 
-      {/* F1.1 — metric cards */}
-      <section className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
-              At a glance
-            </h2>
-            <p className="mt-0.5 text-xs" style={{ color: 'var(--ds-text-3)' }}>
-              Key performance indicators across your network
-            </p>
-          </div>
+      {/* Overview navigation */}
+      <nav
+        className="mt-3 flex gap-6 overflow-x-auto border-b"
+        style={{ borderColor: 'var(--ds-border)' }}
+        aria-label="Dashboard sections"
+      >
+        <DashboardTab href="/dashboard" label="Overview" active />
+        <DashboardTab
+          href="/dashboard/performance"
+          label="Branch performance"
+        />
+        <DashboardTab href="/dashboard/feedback" label="Feedback trends" />
+        <DashboardTab href="/dashboard/ai" label="Sentiment" />
+        <button
+          type="button"
+          onClick={handleExport}
+          className="shrink-0 py-3 text-[13px] transition-colors hover:text-[var(--ds-text)]"
+          style={textMuted}
+        >
+          Reports
+        </button>
+      </nav>
 
-          <div
-            className="inline-flex w-full items-center gap-1 rounded-lg p-1 sm:w-fit"
+      {/* Filters */}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <label className="relative">
+          <span className="sr-only">Filter by branch</span>
+          <select
+            value={selectedBranch}
+            onChange={(event) => setSelectedBranch(event.target.value)}
+            disabled={branchesLoading || branchesError}
+            className="h-[30px] min-w-[112px] appearance-none rounded-md py-1 pl-3 pr-7 text-[11px] outline-none focus:ring-1 focus:ring-[var(--ds-accent)]"
             style={{
-              background: 'var(--ds-elevated)',
-              border: '1px solid var(--ds-border)',
+              ...insetStyle,
+              color: 'var(--ds-text-2)',
             }}
-            role="group"
-            aria-label="Analytics reporting period"
           >
-            {([7, 30, 90] as const).map((days) => {
-              const selected = period === days;
+            <option value="">All branches</option>
+            {(branches ?? []).map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2"
+            style={textMuted}
+          />
+        </label>
 
-              return (
-                <button
-                  key={days}
-                  type="button"
-                  onClick={() => setPeriod(days)}
-                  aria-pressed={selected}
-                  className="flex-1 rounded-md px-3 py-2 text-xs font-medium transition-colors sm:flex-none"
-                  style={{
-                    background: selected ? 'var(--ds-accent)' : 'transparent',
-                    color: selected ? 'var(--ds-cream)' : 'var(--ds-text-2)',
-                  }}
-                >
-                  {days}D
-                </button>
-              );
-            })}
-          </div>
+        <label className="relative">
+          <span className="sr-only">Filter by reporting period</span>
+          <select
+            value={period}
+            onChange={(event) =>
+              setPeriod(Number(event.target.value) as ReportingPeriod)
+            }
+            className="h-[30px] min-w-[125px] appearance-none rounded-md py-1 pl-3 pr-7 text-[11px] outline-none focus:ring-1 focus:ring-[var(--ds-accent)]"
+            style={{
+              ...insetStyle,
+              color: 'var(--ds-text-2)',
+            }}
+          >
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+            <option value={90}>Last 90 days</option>
+          </select>
+          <CalendarDays
+            className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2"
+            style={textMuted}
+          />
+        </label>
+      </div>
+
+      {/* Guest experience heading */}
+      <section className="mb-4 mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1
+            className="text-[15px] font-semibold tracking-tight"
+            style={textPrimary}
+          >
+            Guest experience
+          </h1>
+          <p className="mt-1 text-[12px]" style={textMuted}>
+            How guests rated their visits over the last {period} days.
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <MetricCard
-            label="Active Branches"
-            href="/dashboard/branches"
-            value={
-              branchesLoading
-                ? '—'
-                : branchesError
-                  ? '!'
-                  : activeBranches.length
+        <label className="relative">
+          <span className="sr-only">Chart configuration</span>
+          <select
+            value={chartMetric}
+            onChange={(event) =>
+              setChartMetric(event.target.value as ChartMetric)
             }
-            sub={
-              branchesLoading
-                ? 'Loading branches…'
-                : branchesError
-                  ? 'Could not load branches'
-                  : `${inactiveBranches.length} inactive`
-            }
-            icon={<GitBranch className="h-3.5 w-3.5" />}
-            loading={branchesLoading}
+            className="h-[30px] min-w-[112px] appearance-none rounded-md py-1 pl-3 pr-7 text-[11px] outline-none focus:ring-1 focus:ring-[var(--ds-accent)]"
+            style={{
+              ...insetStyle,
+              color: 'var(--ds-text-2)',
+            }}
+          >
+            <option value="rating">Average rating</option>
+            <option value="feedback">Feedback count</option>
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2"
+            style={textMuted}
           />
-          <MetricCard
-            label="Total Feedback"
-            href="/dashboard/feedback"
-            loading={statsLoading}
-            value={
-              statsLoading ? '—' : statsError ? '!' : stats?.totalFeedback ?? 0
-            }
-            sub={
-              statsLoading
-                ? 'Loading feedback…'
-                : statsError
-                  ? 'Could not load statistics'
-                  : stats?.totalFeedback
-                    ? 'All time'
-                    : 'No data yet'
-            }
-            icon={<MessageSquare className="h-3.5 w-3.5" />}
-          />
-          <MetricCard
-            label="Avg. Rating"
-            href="/dashboard/performance"
-            loading={statsLoading}
-            value={
-              statsLoading
-                ? '—'
-                : statsError
-                  ? '!'
-                  : stats?.averageRating != null
-                    ? stats.averageRating.toFixed(2)
-                    : '—'
-            }
-            sub={
-              statsLoading
-                ? 'Loading rating…'
-                : statsError
-                  ? 'Could not load statistics'
-                  : stats?.totalFeedback
-                    ? 'out of 5.00'
-                    : 'No data yet'
-            }
-            icon={<TrendingUp className="h-3.5 w-3.5" />}
-            iconColor="var(--ds-amber-text)"
-            iconBg="var(--ds-amber-muted)"
-          />
-          <MetricCard
-            label="Positive (4–5★)"
-            href="/dashboard/feedback"
-            loading={statsLoading}
-            value={
-              statsLoading
-                ? '—'
-                : statsError
-                  ? '!'
-                  : stats?.totalFeedback
-                    ? `${Math.round(((stats.fourStar + stats.fiveStar) / stats.totalFeedback) * 100)}%`
-                    : '—'
-            }
-            sub={
-              statsLoading
-                ? 'Loading reviews…'
-                : statsError
-                  ? 'Could not load statistics'
-                  : stats?.totalFeedback
-                    ? `${stats.fourStar + stats.fiveStar} reviews`
-                    : 'No data yet'
-            }
-            icon={<Star className="h-3.5 w-3.5" />}
-            iconColor="var(--ds-green-text)"
-            iconBg="var(--ds-green-muted)"
-          />
-        </div>
+        </label>
       </section>
 
-      {/* F1.2 — 7-day sparkline (lazy loaded) */}
+      {/* Main performance panel */}
       <section
-        className="relative overflow-hidden rounded-xl p-4 sm:p-6"
-        style={{
-          background: 'linear-gradient(145deg, var(--ds-elevated), var(--ds-surface) 65%)',
-          border: '1px solid var(--ds-border-2)',
-          boxShadow: '0 12px 36px rgba(0,0,0,0.2)',
-        }}
+        className="grid min-w-0 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_1fr]"
+        style={panelStyle}
       >
-        <div
-          className="pointer-events-none absolute right-0 top-0 h-40 w-40 rounded-full opacity-20 blur-3xl"
-          style={{ background: 'var(--ds-accent)' }}
-        />
-
-        <div className="relative mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-              style={{
-                background: 'var(--ds-accent-muted)',
-                border: '1px solid rgba(122,14,34,0.25)',
-              }}
-            >
-              <TrendingUp
-                className="h-5 w-5"
-                style={{ color: 'var(--ds-accent-text)' }}
-              />
+        {/* Left: KPIs and vertical chart */}
+        <div className="min-w-0 p-4 sm:p-5">
+          <div
+            className="grid grid-cols-3 divide-x"
+            style={{ border: '1px solid var(--ds-border)' }}
+          >
+            <div className="min-w-0 px-3 py-4 sm:px-4">
+              <p
+                className="truncate font-mono text-[9px] uppercase tracking-[0.07em]"
+                style={textMuted}
+              >
+                Avg. rating
+              </p>
+              <p
+                className="mt-2 whitespace-nowrap text-[22px] font-semibold leading-none tracking-tight tabular-nums sm:text-[25px]"
+                style={textPrimary}
+              >
+                {summaryLoading
+                  ? '—'
+                  : summary?.averageRating != null
+                    ? `${summary.averageRating.toFixed(1)} / 5`
+                    : '—'}
+              </p>
+              <p className="mt-2 text-[10px]" style={textMuted}>
+                Customer rating
+              </p>
             </div>
 
-            <div>
+            <div
+              className="min-w-0 px-3 py-4 sm:px-4"
+              style={{ borderColor: 'var(--ds-border)' }}
+            >
               <p
-                className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em]"
-                style={{ color: 'var(--ds-accent-text)' }}
+                className="truncate font-mono text-[9px] uppercase tracking-[0.07em]"
+                style={textMuted}
               >
-                Customer sentiment
+                Total feedback
               </p>
-              <h2
-                className="text-base font-bold tracking-tight sm:text-lg"
-                style={{ color: 'var(--ds-text)' }}
-              >
-                Rating trend
-              </h2>
               <p
-                className="mt-1 text-xs"
-                style={{ color: 'var(--ds-text-3)' }}
+                className="mt-2 text-[22px] font-semibold leading-none tracking-tight tabular-nums sm:text-[25px]"
+                style={textPrimary}
               >
-                {`Average customer rating · Last ${period} days`}
+                {summaryLoading ? '—' : (summary?.total ?? 0).toLocaleString()}
+              </p>
+              <p className="mt-2 text-[10px]" style={textMuted}>
+                Responses in period
+              </p>
+            </div>
+
+            <div
+              className="min-w-0 px-3 py-4 sm:px-4"
+              style={{ borderColor: 'var(--ds-border)' }}
+            >
+              <p
+                className="truncate font-mono text-[9px] uppercase tracking-[0.07em]"
+                style={textMuted}
+              >
+                Positive sentiment
+              </p>
+              <p
+                className="mt-2 text-[22px] font-semibold leading-none tracking-tight tabular-nums sm:text-[25px]"
+                style={textPrimary}
+              >
+                {summaryLoading
+                  ? '—'
+                  : positivePercentage !== null
+                    ? `${positivePercentage}%`
+                    : '—'}
+              </p>
+              <p className="mt-2 text-[10px]" style={textMuted}>
+                4–5 star ratings
               </p>
             </div>
           </div>
 
-          <Link
-            href="/dashboard/performance"
-            className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all hover:gap-3"
-            style={{
-              color: 'var(--ds-accent-text)',
-              background: 'var(--ds-accent-muted)',
-              border: '1px solid rgba(122,14,34,0.25)',
-            }}
-          >
-            Full analytics
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {summaryError && (
+            <p
+              className="mt-2 text-[11px]"
+              style={{ color: 'var(--ds-danger-text)' }}
+            >
+              Unable to load the performance summary.
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-1 text-[10px]" style={textMuted}>
+            <span>{(summary?.total ?? 0).toLocaleString()} responses</span>
+            <span>·</span>
+            <span>{sortedBranches.length} branches</span>
+            <span>·</span>
+            <span>Last {period} days</span>
+          </div>
+
+          {/* Vertical branch chart */}
+          <div className="mt-5">
+            {branchStatsLoading ? (
+              <div
+                className="h-[235px] animate-pulse rounded-sm"
+                style={{ background: 'var(--ds-hover)' }}
+              />
+            ) : branchStatsError ? (
+              <div
+                className="flex h-[235px] items-center justify-center text-xs"
+                style={textMuted}
+              >
+                Unable to load branch performance.
+              </div>
+            ) : sortedBranches.length === 0 ? (
+              <div
+                className="flex h-[235px] flex-col items-center justify-center gap-2 text-center"
+                style={textMuted}
+              >
+                <GitBranch className="h-5 w-5" />
+                <p className="text-xs">No branch data for this period.</p>
+              </div>
+            ) : (
+              <div className="flex h-[235px] min-w-0 gap-3">
+                <div className="flex h-[190px] flex-col justify-between pb-0 text-right text-[10px] tabular-nums" style={textMuted}>
+                  {chartMetric === 'rating'
+                    ? ['5.0', '4.0', '3.0', '2.0', '1.0', '0.0'].map((label) => (
+                        <span key={label}>{label}</span>
+                      ))
+                    : [
+                        String(chartMaximum),
+                        String(Math.round(chartMaximum * 0.8)),
+                        String(Math.round(chartMaximum * 0.6)),
+                        String(Math.round(chartMaximum * 0.4)),
+                        String(Math.round(chartMaximum * 0.2)),
+                        '0',
+                      ].map((label, index) => (
+                        <span key={`${label}-${index}`}>{label}</span>
+                      ))}
+                </div>
+
+                <div className="relative min-w-0 flex-1">
+                  <div className="absolute inset-x-0 top-0 flex h-[190px] flex-col justify-between">
+                    {Array.from({ length: 6 }).map((_, index) => (
+                      <div
+                        key={index}
+                        className="w-full border-t"
+                        style={{ borderColor: 'var(--ds-border)' }}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="relative z-[1] flex h-[190px] items-end justify-around gap-2 px-1">
+                    {sortedBranches.map((branch, index) => {
+                      const value = chartValues[index];
+                      const height = Math.max(
+                        value > 0 ? 2 : 0,
+                        (value / chartMaximum) * 190,
+                      );
+
+                      return (
+                        <div
+                          key={branch.branchId}
+                          className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+                        >
+                          <span
+                            className="mb-1 text-[10px] tabular-nums"
+                            style={textSecondary}
+                          >
+                            {chartMetric === 'rating'
+                              ? branch.averageRating != null
+                                ? branch.averageRating.toFixed(1)
+                                : '—'
+                              : branch.count}
+                          </span>
+                          <div
+                            className="w-full max-w-[34px] transition-all"
+                            style={{
+                              height: `${height}px`,
+                              background:
+                                chartMetric === 'rating'
+                                  ? chartColors[index % chartColors.length]
+                                  : '#414052',
+                            }}
+                            title={`${branch.branchName}: ${value}`}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-3 flex justify-around gap-2">
+                    {sortedBranches.map((branch) => (
+                      <span
+                        key={branch.branchId}
+                        className="min-w-0 flex-1 truncate text-center text-[9px]"
+                        style={textMuted}
+                        title={branch.branchName}
+                      >
+                        {branch.branchName}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="relative">
-          {trendLoading ? (
-            <div className="space-y-3" aria-label="Loading rating trend">
-              <div
-                className="h-48 animate-pulse rounded-lg"
-                style={{ background: 'var(--ds-elevated)' }}
-              />
-              <div className="flex justify-between gap-3">
-                {[1, 2, 3, 4, 5, 6, 7].map((item) => (
-                  <div
-                    key={item}
-                    className="h-2 w-8 animate-pulse rounded"
-                    style={{ background: 'var(--ds-elevated)' }}
-                  />
-                ))}
-              </div>
+        {/* Right: Branch leaderboard */}
+        <div
+          className="min-w-0 border-t p-4 sm:p-5 lg:border-l lg:border-t-0"
+          style={{ borderColor: 'var(--ds-border)' }}
+        >
+          <h2 className="text-[13px] font-medium" style={textSecondary}>
+            Branch leaderboard
+          </h2>
+
+          {branchStatsLoading ? (
+            <div className="mt-5 space-y-3">
+              {[1, 2, 3, 4, 5].map((item) => (
+                <div
+                  key={item}
+                  className="h-11 animate-pulse"
+                  style={{ background: 'var(--ds-hover)' }}
+                />
+              ))}
             </div>
-          ) : trendError ? (
+          ) : branchStatsError ? (
             <div
-              className="flex min-h-48 flex-col items-center justify-center rounded-lg px-4 text-center"
-              style={{
-                background: 'var(--ds-elevated)',
-                border: '1px solid var(--ds-border)',
-              }}
+              className="flex min-h-[250px] items-center justify-center text-xs"
+              style={textMuted}
             >
-              <TrendingUp
-                className="mb-3 h-7 w-7"
-                style={{ color: 'var(--ds-text-3)' }}
-              />
-              <p className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
-                Unable to load rating trend
-              </p>
-              <p className="mt-1 text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                Please try again later.
-              </p>
+              Unable to load branch leaderboard.
             </div>
-          ) : sparkPoints.length === 0 ? (
+          ) : sortedBranches.length === 0 ? (
             <div
-              className="flex min-h-48 flex-col items-center justify-center rounded-lg px-4 text-center"
-              style={{
-                background: 'var(--ds-elevated)',
-                border: '1px solid var(--ds-border)',
-              }}
+              className="flex min-h-[250px] items-center justify-center text-center text-xs"
+              style={textMuted}
             >
-              <TrendingUp
-                className="mb-3 h-7 w-7"
-                style={{ color: 'var(--ds-text-3)' }}
-              />
-              <p className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
-                No rating data yet
-              </p>
-              <p className="mt-1 max-w-xs text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                Customer rating trends will appear here once feedback is received.
-              </p>
+              No branch feedback available for this period.
             </div>
           ) : (
-            <Suspense
-              fallback={
-                <div
-                  className="h-56 animate-pulse rounded-lg"
-                  style={{ background: 'var(--ds-elevated)' }}
-                />
-              }
-            >
-              <LazySparklineChart data={sparkPoints} />
-            </Suspense>
+            <>
+              <div className="mt-4">
+                {sortedBranches.map((branch, index) => (
+                  <div
+                    key={branch.branchId}
+                    className="grid min-h-[55px] grid-cols-[22px_14px_minmax(0,1fr)_auto_auto] items-center gap-2 border-b px-1"
+                    style={{ borderColor: 'var(--ds-border)' }}
+                  >
+                    <span className="text-[11px] tabular-nums" style={textMuted}>
+                      {index + 1}.
+                    </span>
+
+                    <span
+                      className="h-3.5 w-3.5 rounded-[4px]"
+                      style={{
+                        background: chartColors[index % chartColors.length],
+                      }}
+                    />
+
+                    <span
+                      className="truncate text-[12px]"
+                      style={textSecondary}
+                    >
+                      {branch.branchName}
+                    </span>
+
+                    <span
+                      className="whitespace-nowrap text-[10px] tabular-nums sm:text-[11px]"
+                      style={textMuted}
+                    >
+                      {branch.count.toLocaleString()} reviews
+                    </span>
+
+                    <span
+                      className="whitespace-nowrap text-[11px] font-semibold tabular-nums"
+                      style={textPrimary}
+                    >
+                      {branch.averageRating != null
+                        ? `${branch.averageRating.toFixed(1)} / 5`
+                        : '—'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-7 flex justify-center">
+                <Link
+                  href="/dashboard/branches"
+                  className="inline-flex h-[30px] items-center rounded-md px-4 text-[11px] transition-colors hover:bg-[var(--ds-hover)]"
+                  style={{
+                    ...insetStyle,
+                    color: 'var(--ds-text-2)',
+                  }}
+                >
+                  View branches
+                </Link>
+              </div>
+            </>
           )}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 lg:col-span-2">
-          {/* F1.3 — Recent feedback */}
-          <section
-            className="relative overflow-hidden rounded-xl p-4 sm:p-5"
-            style={{
-              background: 'linear-gradient(145deg, var(--ds-elevated), var(--ds-surface) 70%)',
-              border: '1px solid var(--ds-border-2)',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
-            }}
-          >
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                  style={{
-                    background: 'var(--ds-accent-muted)',
-                    border: '1px solid rgba(122,14,34,0.25)',
-                  }}
-                >
-                  <MessageSquare
-                    className="h-5 w-5"
-                    style={{ color: 'var(--ds-accent-text)' }}
-                  />
-                </div>
+      {/* Sentiment breakdown */}
+      <section className="mt-6">
+        <h2 className="text-[14px] font-semibold" style={textPrimary}>
+          Sentiment breakdown
+        </h2>
+        <p className="mt-1 text-[12px]" style={textMuted}>
+          Based on the available customer feedback data.
+        </p>
 
-                <div>
-                  <p
-                    className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em]"
-                    style={{ color: 'var(--ds-accent-text)' }}
-                  >
-                    Customer voice
-                  </p>
-                  <h2
-                    className="text-base font-bold tracking-tight"
-                    style={{ color: 'var(--ds-text)' }}
-                  >
-                    Recent feedback
-                  </h2>
-                  <p
-                    className="mt-0.5 text-xs"
-                    style={{ color: 'var(--ds-text-3)' }}
-                  >
-                    Latest customer responses
-                  </p>
-                </div>
-              </div>
-
-              <Link
-                href="/dashboard/feedback"
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all hover:gap-3"
-                style={{
-                  color: 'var(--ds-accent-text)',
-                  background: 'var(--ds-accent-muted)',
-                  border: '1px solid rgba(122,14,34,0.25)',
-                }}
-              >
-                View all
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            <div className="space-y-2">
-              {recentLoading ? (
-                Array.from({ length: 5 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="flex items-start gap-3 rounded-xl p-4"
-                    style={{
-                      background: 'var(--ds-elevated)',
-                      border: '1px solid var(--ds-border)',
-                    }}
-                  >
-                    <div
-                      className="h-11 w-11 shrink-0 animate-pulse rounded-xl"
-                      style={{ background: 'var(--ds-hover)' }}
-                    />
-                    <div className="min-w-0 flex-1 space-y-3">
-                      <div
-                        className="h-3 w-32 animate-pulse rounded"
-                        style={{ background: 'var(--ds-hover)' }}
-                      />
-                      <div
-                        className="h-3 w-full animate-pulse rounded"
-                        style={{ background: 'var(--ds-hover)' }}
-                      />
-                      <div
-                        className="h-3 w-2/3 animate-pulse rounded"
-                        style={{ background: 'var(--ds-hover)' }}
-                      />
-                    </div>
-                  </div>
-                ))
-              ) : recentError ? (
-                <div
-                  className="flex min-h-32 items-center justify-center rounded-xl px-4 text-center text-sm"
-                  style={{
-                    color: 'var(--ds-text-3)',
-                    background: 'var(--ds-elevated)',
-                    border: '1px solid var(--ds-border)',
-                  }}
-                >
-                  Unable to load recent feedback. Please try again later.
-                </div>
-              ) : recent.length === 0 ? (
-                <div
-                  className="flex min-h-32 flex-col items-center justify-center rounded-xl px-4 text-center"
-                  style={{
-                    color: 'var(--ds-text-3)',
-                    background: 'var(--ds-elevated)',
-                    border: '1px solid var(--ds-border)',
-                  }}
-                >
-                  <MessageSquare className="mb-2 h-7 w-7 opacity-50" />
-                  <p className="text-sm font-semibold" style={{ color: 'var(--ds-text-2)' }}>
-                    No feedback yet
-                  </p>
-                  <p className="mt-1 text-xs">
-                    Customer responses will appear here.
-                  </p>
-                </div>
-              ) : recent.map((fb) => (
-                <article
-                  key={fb.id}
-                  className="flex min-w-0 items-start gap-3 rounded-xl p-3 transition-colors hover:bg-[var(--ds-hover)] sm:gap-4 sm:p-4"
-                  style={{
-                    background: 'var(--ds-elevated)',
-                    border: '1px solid var(--ds-border)',
-                  }}
-                >
-                  <div
-                    className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl"
-                    style={
-                      fb.rating <= 2
-                        ? {
-                            background: 'var(--ds-red-muted)',
-                            color: 'var(--ds-red-text)',
-                            border: '1px solid rgba(239,68,68,0.16)',
-                          }
-                        : fb.rating === 3
-                          ? {
-                              background: 'var(--ds-amber-muted)',
-                              color: 'var(--ds-amber-text)',
-                              border: '1px solid rgba(245,158,11,0.16)',
-                            }
-                          : {
-                              background: 'var(--ds-green-muted)',
-                              color: 'var(--ds-green-text)',
-                              border: '1px solid rgba(34,197,94,0.16)',
-                            }
-                    }
-                  >
-                    <span className="text-base font-bold leading-none tabular-nums">
-                      {fb.rating}
-                    </span>
-                    <span className="mt-1 text-[8px] font-semibold tracking-wide opacity-75">
-                      OUT OF 5
-                    </span>
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                      <StarRating rating={fb.rating} />
-
-                      <span
-                        className="text-[10px]"
-                        style={{ color: 'var(--ds-text-3)' }}
-                      >
-                        {formatDate(fb.createdAt)}
-                      </span>
-
-                      {fb.anonymous && (
-                        <span
-                          className="rounded-full px-2 py-0.5 text-[9px] font-semibold"
-                          style={{
-                            background: 'var(--ds-surface)',
-                            color: 'var(--ds-text-3)',
-                            border: '1px solid var(--ds-border-2)',
-                          }}
-                        >
-                          Anonymous
-                        </span>
-                      )}
-                    </div>
-
-                    {fb.comment ? (
-                      <p
-                        className="break-words text-xs leading-relaxed sm:text-[13px]"
-                        style={{ color: 'var(--ds-text-2)' }}
-                      >
-                        {fb.comment}
-                      </p>
-                    ) : (
-                      <p
-                        className="text-xs italic"
-                        style={{ color: 'var(--ds-text-disabled)' }}
-                      >
-                        Rating only — no written comment
-                      </p>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        {/* Right column — quick actions + F1.4 branch comparison */}
-        <div className="min-w-0 space-y-4">
-          <section
-            className="relative overflow-hidden rounded-xl p-4 sm:p-5"
-            style={{
-              background: 'linear-gradient(145deg, var(--ds-elevated), var(--ds-surface) 70%)',
-              border: '1px solid var(--ds-border-2)',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
-            }}
-          >
-            <div
-              className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full opacity-20 blur-3xl"
-              style={{ background: 'var(--ds-accent)' }}
-            />
-
-            <div className="relative mb-5 flex items-center gap-3">
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                style={{
-                  background: 'var(--ds-accent-muted)',
-                  border: '1px solid rgba(122,14,34,0.25)',
-                }}
-              >
-                <ListTodo
-                  className="h-5 w-5"
-                  style={{ color: 'var(--ds-accent-text)' }}
-                />
-              </div>
-
-              <div>
-                <p
-                  className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em]"
-                  style={{ color: 'var(--ds-accent-text)' }}
-                >
-                  Workspace
-                </p>
-                <h2
-                  className="text-base font-bold tracking-tight"
-                  style={{ color: 'var(--ds-text)' }}
-                >
-                  Quick actions
-                </h2>
-                <p
-                  className="mt-0.5 text-xs"
-                  style={{ color: 'var(--ds-text-3)' }}
-                >
-                  Your frequently used shortcuts
-                </p>
-              </div>
-            </div>
-
-            <div className="relative space-y-2">
-              {[
-                { href: '/dashboard/feedback', icon: MessageSquare, label: 'Customer Feedback', sub: 'Read submissions', color: 'var(--ds-accent-text)', bg: 'var(--ds-accent-muted)' },
-                { href: '/dashboard/ai', icon: CpuAi, label: 'AI Insights', sub: 'Generate summary', color: 'var(--ds-violet-text)', bg: 'var(--ds-violet-muted)' },
-                { href: '/dashboard/qr', icon: QrCode, label: 'QR Codes', sub: 'Download codes', color: 'var(--ds-orange-text)', bg: 'var(--ds-orange-muted)' },
-                ...(isOwner ? [{ href: '/dashboard/managers', icon: Users, label: 'Team', sub: 'Manage managers', color: 'var(--ds-green-text)', bg: 'var(--ds-green-muted)' }] : []),
-              ].map(({ href, icon: Icon, label, sub, color, bg }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="group flex items-center gap-3 rounded-xl px-3 py-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent-bright)] sm:px-3.5"
-                  style={{
-                    background: 'var(--ds-elevated)',
-                    border: '1px solid var(--ds-border)',
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = 'var(--ds-hover)';
-                    (e.currentTarget as HTMLElement).style.borderColor = 'var(--ds-border-2)';
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = 'var(--ds-elevated)';
-                    (e.currentTarget as HTMLElement).style.borderColor = 'var(--ds-border)';
-                  }}
-                >
-                  <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105"
-                    style={{ background: bg, color }}
-                  >
-                    <Icon className="h-[18px] w-[18px]" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className="text-sm font-semibold"
-                      style={{ color: 'var(--ds-text)' }}
-                    >
-                      {label}
-                    </p>
-                    <p
-                      className="mt-0.5 text-xs"
-                      style={{ color: 'var(--ds-text-3)' }}
-                    >
-                      {sub}
-                    </p>
-                  </div>
-
-                  <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200 group-hover:translate-x-0.5"
-                    style={{ background: 'var(--ds-surface)' }}
-                  >
-                    <ArrowRight
-                      className="h-4 w-4 opacity-60 transition-opacity group-hover:opacity-100"
-                      style={{ color: 'var(--ds-accent-text)' }}
-                    />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          {/* F1.4 — Branch comparison */}
-          <section
-            className="relative overflow-hidden rounded-xl p-4 sm:p-6"
-            style={{
-              background: 'linear-gradient(145deg, var(--ds-elevated), var(--ds-surface) 65%)',
-              border: '1px solid var(--ds-border-2)',
-              boxShadow: '0 12px 36px rgba(0,0,0,0.2)',
-            }}
-          >
-            <div
-              className="pointer-events-none absolute right-0 top-0 h-40 w-40 rounded-full opacity-20 blur-3xl"
-              style={{ background: 'var(--ds-accent)' }}
-            />
-
-            <div className="relative mb-6 flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                  style={{
-                    background: 'var(--ds-accent-muted)',
-                    border: '1px solid rgba(122,14,34,0.25)',
-                  }}
-                >
-                  <GitBranch
-                    className="h-5 w-5"
-                    style={{ color: 'var(--ds-accent-text)' }}
-                  />
-                </div>
-
-                <div>
-                  <p
-                    className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em]"
-                    style={{ color: 'var(--ds-accent-text)' }}
-                  >
-                    Location insights
-                  </p>
-                  <h2
-                    className="text-base font-bold tracking-tight sm:text-lg"
-                    style={{ color: 'var(--ds-text)' }}
-                  >
-                    Branch performance
-                  </h2>
-                  <p
-                    className="mt-1 text-xs"
-                    style={{ color: 'var(--ds-text-3)' }}
-                  >
-                    {`Average customer ratings · Last ${period} days`}
-                  </p>
-                </div>
-              </div>
-
-              <span
-                className="rounded-full px-3 py-1.5 text-[10px] font-semibold"
-                style={{
-                  color: 'var(--ds-text-2)',
-                  background: 'var(--ds-hover)',
-                  border: '1px solid var(--ds-border-2)',
-                }}
-              >
-                {`${branchChartData.length} ${branchChartData.length === 1 ? 'branch' : 'branches'}`}
-              </span>
-            </div>
-
-            <div className="relative">
-              {branchStatsLoading ? (
-                <div
-                  className="h-64 animate-pulse rounded-lg"
-                  style={{ background: 'var(--ds-elevated)' }}
-                />
-              ) : branchStatsError ? (
-                <div
-                  className="flex min-h-64 items-center justify-center rounded-lg px-4 text-center text-sm"
-                  style={{
-                    color: 'var(--ds-text-3)',
-                    background: 'var(--ds-surface)',
-                    border: '1px solid var(--ds-border)',
-                  }}
-                >
-                  Unable to load branch performance. Please try again later.
-                </div>
-              ) : branchChartData.length === 0 ? (
-                <div
-                  className="flex min-h-64 flex-col items-center justify-center rounded-lg px-4 text-center"
-                  style={{
-                    color: 'var(--ds-text-3)',
-                    background: 'var(--ds-surface)',
-                    border: '1px solid var(--ds-border)',
-                  }}
-                >
-                  <GitBranch className="mb-3 h-8 w-8 opacity-50" />
-                  <p className="text-sm font-semibold" style={{ color: 'var(--ds-text-2)' }}>
-                    No branch performance data yet
-                  </p>
-                  <p className="mt-1 text-xs">
-                    Ratings will appear here when branches receive feedback.
-                  </p>
-                </div>
-              ) : (
-                <Suspense
-                  fallback={
-                    <div
-                      className="h-64 animate-pulse rounded-lg"
-                      style={{ background: 'var(--ds-elevated)' }}
-                    />
-                  }
-                >
-                  <LazyAnalyticsChart data={branchChartData} />
-                </Suspense>
-              )}
-            </div>
-
-            <div
-              className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4"
-              style={{ borderColor: 'var(--ds-border)' }}
+        <div
+          className="mt-3 border p-3"
+          style={{
+            ...panelStyle,
+            borderStyle: 'dashed',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px]" style={textSecondary}>
+              Positive, neutral and negative sentiment percentages are not
+              currently returned by the analytics API.
+            </p>
+            <Link
+              href="/dashboard/ai"
+              className="shrink-0 text-[11px] font-medium hover:underline"
+              style={{ color: 'var(--ds-accent-text)' }}
             >
-              <p className="text-[11px]" style={{ color: 'var(--ds-text-3)' }}>
-                Sorted by average customer rating
-              </p>
-
-              <Link
-                href="/dashboard/performance"
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all hover:gap-3"
-                style={{
-                  color: 'var(--ds-accent-text)',
-                  background: 'var(--ds-accent-muted)',
-                  border: '1px solid rgba(122,14,34,0.25)',
-                }}
-              >
-                View full comparison
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </section>
+              View AI insights →
+            </Link>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* Recent feedback */}
+      <section id="recent-feedback" className="mt-6">
+        <h2 className="text-[14px] font-semibold" style={textPrimary}>
+          Recent feedback
+        </h2>
+
+        {recentLoading ? (
+          <div className="mt-2 space-y-2">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="h-9 animate-pulse"
+                style={{ background: 'var(--ds-hover)' }}
+              />
+            ))}
+          </div>
+        ) : recentError ? (
+          <p className="mt-3 text-xs" style={textMuted}>
+            Unable to load recent feedback. Please refresh the page.
+          </p>
+        ) : recent.length === 0 ? (
+          <div
+            className="mt-2 flex min-h-[65px] items-center gap-2 border-b text-xs"
+            style={{
+              borderColor: 'var(--ds-border)',
+              color: 'var(--ds-text-3)',
+            }}
+          >
+            <MessageSquare className="h-4 w-4" />
+            No feedback has been submitted in this period.
+          </div>
+        ) : (
+          <div className="mt-1">
+            {recent.map((feedback) => (
+              <article
+                key={feedback.id}
+                className="grid min-h-[39px] grid-cols-1 items-center gap-2 border-b py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
+                style={{ borderColor: 'var(--ds-border)' }}
+              >
+                <p
+                  className="min-w-0 truncate text-[12px]"
+                  style={textPrimary}
+                  title={feedback.comment ?? ''}
+                >
+                  {feedback.comment ||
+                    'Rating only — no written comment.'}
+                </p>
+
+                <span className="text-[11px]" style={textMuted}>
+                  {branchNames.get(feedback.branchId) ?? 'Branch'}
+                </span>
+
+                <span className="inline-flex items-center gap-1 text-[11px]" style={textSecondary}>
+                  <Star
+                    className="h-3 w-3"
+                    style={{
+                      fill: 'var(--ds-amber-text)',
+                      color: 'var(--ds-amber-text)',
+                    }}
+                  />
+                  {feedback.rating.toFixed(1)}
+                </span>
+
+                <span className="text-[11px]" style={textMuted}>
+                  {formatDate(feedback.createdAt)}
+                </span>
+              </article>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-3 flex justify-end">
+          <Link
+            href="/dashboard/feedback"
+            className="text-[11px] font-medium hover:underline"
+            style={{ color: 'var(--ds-accent-text)' }}
+          >
+            View all feedback →
+          </Link>
+        </div>
+      </section>
+
+      <p className="mt-5 text-center text-[10px]" style={textMuted}>
+        Dashboard figures reflect the selected branch and reporting period.
+      </p>
     </div>
   );
 }

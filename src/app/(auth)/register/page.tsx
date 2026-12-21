@@ -1,6 +1,7 @@
+
 "use client";
 
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode, type ChangeEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { AxiosError } from "axios";
+import type { AxiosError } from "axios";
 import {
   Eye,
   EyeOff,
@@ -17,6 +18,12 @@ import {
   QrCode,
   GitBranch,
   Star,
+  Loader2,
+  Mail,
+  User,
+  Store,
+  MapPin,
+  Globe,
 } from "lucide-react";
 
 import api from "@/lib/api";
@@ -40,6 +47,15 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 type SelectedPlan = "STARTER" | "GROWTH";
 
+const RESTAURANT_IMAGE =
+  "https://images.openai.com/static-rsc-4/F9CjWLWal2fdAJpgfEqww1BKsrNxTP4OvfWY8_tNFAi6Mz7dldHkcHKvncjpQugIrPU4_9PIrpTlPU6YbCHhwSqcpQc8rbR1CTfeqneRU06JPKRiL7h8Zm9YT7dyAADwTIWq3rQy_8yEcpEGHdobw0M37v-SItUsC7a7gpYWWEc?purpose=inline";
+
+const inputClassName =
+  "h-11 w-full border-[#D9DEE5] bg-white text-[#111827] placeholder:text-[#9CA3AF] focus-visible:border-[#59A653] focus-visible:ring-[#59A653]/20";
+
+const primaryButtonClassName =
+  "h-12 w-full bg-[#59A653] text-white hover:bg-[#438A3B] focus-visible:ring-[#59A653]/30";
+
 const textFields = [
   {
     name: "restaurantName",
@@ -47,6 +63,7 @@ const textFields = [
     placeholder: "Your restaurant name",
     autoComplete: "organization",
     type: "text",
+    icon: Store,
   },
   {
     name: "name",
@@ -54,6 +71,7 @@ const textFields = [
     placeholder: "Enter your full name",
     autoComplete: "name",
     type: "text",
+    icon: User,
   },
   {
     name: "email",
@@ -61,23 +79,18 @@ const textFields = [
     placeholder: "you@restaurant.com",
     autoComplete: "email",
     type: "email",
+    icon: Mail,
   },
 ] as const;
 
 const billingFields = [
-  {
-    name: "phone",
-    label: "Phone number",
-    placeholder: "1XXXXXXXXX",
-    autoComplete: "tel-national",
-    maxLength: 10,
-  },
   {
     name: "address",
     label: "Billing address",
     placeholder: "Street address",
     autoComplete: "street-address",
     maxLength: 255,
+    icon: MapPin,
   },
   {
     name: "city",
@@ -85,6 +98,7 @@ const billingFields = [
     placeholder: "Your city",
     autoComplete: "address-level2",
     maxLength: 100,
+    icon: MapPin,
   },
   {
     name: "postalCode",
@@ -92,6 +106,7 @@ const billingFields = [
     placeholder: "Postal code",
     autoComplete: "postal-code",
     maxLength: 20,
+    icon: MapPin,
   },
 ] as const;
 
@@ -132,11 +147,13 @@ function FormField({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={id} className="text-sm font-medium text-[#374151]">
+        {label}
+      </Label>
       {children}
       {error && (
-        <p className="text-xs" style={{ color: "var(--ds-red-text)" }}>
+        <p id={`${id}-error`} className="text-xs text-red-600" role="alert">
           {error}
         </p>
       )}
@@ -147,13 +164,8 @@ function FormField({
 function normalizeBangladeshPhone(value: string) {
   let digits = value.replace(/\D/g, "");
 
-  if (digits.startsWith("880")) {
-    digits = digits.slice(3);
-  }
-
-  if (digits.startsWith("0")) {
-    digits = digits.slice(1);
-  }
+  if (digits.startsWith("880")) digits = digits.slice(3);
+  if (digits.startsWith("0")) digits = digits.slice(1);
 
   return digits.slice(0, 10);
 }
@@ -166,13 +178,14 @@ function RegisterPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const requestedPlan = searchParams.get("plan");
   const selectedPlan: SelectedPlan =
-    requestedPlan === "GROWTH" ? "GROWTH" : "STARTER";
+    searchParams.get("plan") === "GROWTH" ? "GROWTH" : "STARTER";
 
-  const checkoutAction = searchParams.get("action") === "PAY" ? "PAY" : "TRIAL";
+  const checkoutAction =
+    searchParams.get("action") === "PAY" ? "PAY" : "TRIAL";
 
-  const requiresPayment = selectedPlan === "GROWTH" && checkoutAction === "PAY";
+  const requiresPayment =
+    selectedPlan === "GROWTH" && checkoutAction === "PAY";
 
   const loginHref =
     selectedPlan === "GROWTH"
@@ -199,8 +212,8 @@ function RegisterPageContent() {
 
   const phoneValue = watch("phone");
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = normalizeBangladeshPhone(e.target.value);
+  const handlePhoneChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const formatted = normalizeBangladeshPhone(event.target.value);
 
     setValue("phone", formatted, {
       shouldDirty: true,
@@ -224,11 +237,7 @@ function RegisterPageContent() {
 
       for (const [field, value, message] of requiredBillingFields) {
         if (!value?.trim()) {
-          setError(field, {
-            type: "manual",
-            message,
-          });
-
+          setError(field, { type: "manual", message });
           hasBillingErrors = true;
         }
       }
@@ -238,24 +247,22 @@ function RegisterPageContent() {
           type: "manual",
           message: "Enter a valid Bangladesh mobile number.",
         });
-
         hasBillingErrors = true;
       }
 
-      if (
+      const exceedsLength =
         (values.phone && values.phone.length > 10) ||
         (values.address && values.address.length > 255) ||
         (values.city && values.city.length > 100) ||
         (values.postalCode && values.postalCode.length > 20) ||
-        (values.country && values.country.length > 100)
-      ) {
+        (values.country && values.country.length > 100);
+
+      if (exceedsLength) {
         toast.error("One or more billing fields exceed the allowed length.");
         return;
       }
 
-      if (hasBillingErrors) {
-        return;
-      }
+      if (hasBillingErrors) return;
     }
 
     try {
@@ -268,15 +275,14 @@ function RegisterPageContent() {
 
       await api.post<AuthResponse>(
         "/api/auth/register-owner",
-        registrationPayload,
+        registrationPayload
       );
 
       toast.success(
-        "Account created! Please check your email to verify your account.",
+        "Account created! Please check your email to verify your account."
       );
 
       const redirectParams = new URLSearchParams();
-
       redirectParams.set("email", values.email);
 
       if (selectedPlan === "GROWTH") {
@@ -286,7 +292,7 @@ function RegisterPageContent() {
         if (requiresPayment) {
           redirectParams.set(
             "phone",
-            values.phone ? `+880${values.phone}` : "",
+            values.phone ? `+880${values.phone}` : ""
           );
           redirectParams.set("address", values.address?.trim() || "");
           redirectParams.set("city", values.city?.trim() || "");
@@ -296,9 +302,8 @@ function RegisterPageContent() {
       }
 
       router.push(`/verify-pending?${redirectParams.toString()}`);
-      return;
-    } catch (err) {
-      const apiError = (err as AxiosError<ApiError>).response?.data;
+    } catch (error) {
+      const apiError = (error as AxiosError<ApiError>).response?.data;
 
       if (apiError?.errors) {
         Object.entries(apiError.errors).forEach(([field, message]) => {
@@ -311,82 +316,61 @@ function RegisterPageContent() {
   }
 
   return (
-    <main className="min-h-screen flex" style={{ background: "var(--ds-bg)" }}>
-      <aside
-        className="hidden lg:flex lg:w-[46%] xl:w-5/12 flex-col justify-between relative overflow-hidden p-10 xl:p-14"
-        style={{
-          background: "var(--ds-sidebar)",
-          borderRight: "1px solid var(--ds-border)",
-        }}
-      >
-        <Link href="/" className="logo-link relative z-10 w-fit mb-10">
-          <Image
-            src="/spice-route-logo.webp"
-            alt="Spice Route"
-            width={140}
-            height={71}
-            priority
-            className="object-contain"
-            style={{ opacity: 0.95 }}
-          />
-        </Link>
+    <main className="min-h-screen bg-white lg:grid lg:grid-cols-[47%_53%]">
+      {/* Branding panel */}
+      <aside className="relative hidden min-h-screen overflow-hidden bg-[#F4F7F2] lg:flex lg:flex-col lg:justify-between">
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url("${RESTAURANT_IMAGE}")` }}
+        />
+        <div className="absolute inset-0 bg-white/75" />
+        <div className="absolute inset-0 bg-gradient-to-br from-white/80 via-white/50 to-[#E8F2E5]/80" />
+        <div className="absolute -bottom-48 -left-40 h-[580px] w-[580px] rounded-full bg-[#59A653]/10" />
+        <div className="absolute -bottom-32 -left-24 h-[420px] w-[420px] rounded-full border border-[#59A653]/15" />
 
-        <div className="relative z-10 max-w-lg py-8">
-          <p
-            className="text-[11px] font-semibold tracking-widest uppercase mb-5"
-            style={{ color: "var(--ds-accent-text)" }}
-          >
-            Start your restaurant journey
+        <div className="relative z-10 px-14 pt-12 xl:px-20">
+          <Link href="/" aria-label="SpiceRoute home">
+            <Image
+              src="/spice-route-logo.webp"
+              alt="SpiceRoute"
+              width={174}
+              height={48}
+              priority
+              className="h-auto w-[174px] object-contain"
+            />
+          </Link>
+        </div>
+
+        <div className="relative z-10 max-w-xl px-14 py-10 xl:px-20">
+          <p className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#438A3B]">
+            START YOUR RESTAURANT JOURNEY
           </p>
 
-          <h1
-            className="text-4xl xl:text-5xl font-bold leading-[1.15] tracking-tight"
-            style={{ color: "var(--ds-text)" }}
-          >
+          <h1 className="text-4xl font-semibold leading-[1.2] tracking-tight text-[#111827] xl:text-5xl">
             Better feedback.
             <br />
             Better decisions.
             <br />
-            <span style={{ color: "var(--ds-accent-text)" }}>
-              Better dining.
-            </span>
+            <span className="text-[#438A3B]">Better dining.</span>
           </h1>
 
-          <p
-            className="mt-4 text-sm xl:text-base leading-relaxed"
-            style={{ color: "var(--ds-text-2)", maxWidth: "22rem" }}
-          >
+          <p className="mt-6 max-w-md text-base leading-7 text-[#596273]">
             Bring every guest&apos;s voice into one place. Understand what
             works, improve what doesn&apos;t, and build experiences people
             remember.
           </p>
 
-          <div className="mt-8 space-y-4">
+          <div className="mt-9 space-y-5">
             {steps.map(({ icon: Icon, title, description }) => (
               <div key={title} className="flex items-center gap-3">
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                  style={{
-                    background: "var(--ds-elevated)",
-                    color: "var(--ds-accent-text)",
-                    border: "1px solid var(--ds-border)",
-                  }}
-                  aria-hidden="true"
-                >
-                  <Icon className="h-4 w-4" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#438A3B]">
+                  <Icon className="h-[18px] w-[18px]" />
                 </div>
-
                 <div>
-                  <p
-                    className="text-xs font-semibold"
-                    style={{ color: "var(--ds-text)" }}
-                  >
+                  <p className="text-sm font-semibold text-[#1F2937]">
                     {title}
                   </p>
-                  <p
-                    className="text-xs mt-0.5"
-                    style={{ color: "var(--ds-text-3)" }}
-                  >
+                  <p className="mt-0.5 text-xs text-[#6B7280]">
                     {description}
                   </p>
                 </div>
@@ -394,31 +378,16 @@ function RegisterPageContent() {
             ))}
           </div>
 
-          <div
-            className="mt-8 rounded-lg p-4"
-            style={{
-              background: "rgba(255,255,255,0.02)",
-              border: "1px solid var(--ds-border)",
-            }}
-          >
-            <p
-              className="text-xs font-semibold tracking-widest uppercase mb-3"
-              style={{ color: "var(--ds-text-3)" }}
-            >
+          <div className="mt-9 max-w-md rounded-xl border border-[#E5E7EB] bg-white/70 p-5">
+            <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
               Included for free
             </p>
 
-            <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               {benefits.map((item) => (
-                <div key={item} className="flex items-center gap-2">
-                  <CheckCircle
-                    className="h-3.5 w-3.5 shrink-0"
-                    style={{ color: "var(--ds-accent-text)" }}
-                  />
-                  <span
-                    className="text-xs"
-                    style={{ color: "var(--ds-text-2)" }}
-                  >
+                <div key={item} className="flex items-start gap-2">
+                  <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#438A3B]" />
+                  <span className="text-xs leading-5 text-[#596273]">
                     {item}
                   </span>
                 </div>
@@ -427,280 +396,257 @@ function RegisterPageContent() {
           </div>
         </div>
 
-        <div
-          className="relative z-10 flex justify-between text-xs"
-          style={{ color: "var(--ds-text-3)" }}
-        >
-          <span>© {new Date().getFullYear()} SpiceRoute</span>
-          <span>Built for better dining experiences.</span>
+        <div className="relative z-10 px-14 pb-8 text-sm text-[#6B7280] xl:px-20">
+          © {new Date().getFullYear()} SpiceRoute. All rights reserved.
         </div>
       </aside>
 
-      <section
-        className="flex flex-1 flex-col justify-center items-center px-6 py-10 sm:px-10 relative"
-        style={{ background: "var(--ds-bg)" }}
-      >
-        <div className="relative z-10 w-full max-w-[460px]">
-          <Link
-            href="/"
-            className="logo-link lg:hidden flex justify-center mb-8"
-          >
+      {/* Registration panel */}
+      <section className="relative flex min-h-screen flex-col px-6 py-6 sm:px-10 lg:px-14 xl:px-20">
+        <header className="flex items-center justify-between">
+          <Link href="/" className="lg:hidden">
             <Image
               src="/spice-route-logo.webp"
-              alt="Spice Route"
-              width={120}
-              height={61}
+              alt="SpiceRoute"
+              width={150}
+              height={42}
               priority
-              className="object-contain"
+              className="h-auto w-[150px] object-contain"
             />
           </Link>
 
-          <div className="mb-7">
-            <p
-              className="text-[11px] font-semibold tracking-widest uppercase mb-3"
-              style={{ color: "var(--ds-accent-text)" }}
-            >
-              {selectedPlan === "GROWTH"
-                ? checkoutAction === "PAY"
-                  ? "Growth subscription"
-                  : "14-day Growth trial"
-                : "Get started for free"}
-            </p>
+          <Link
+            href="/"
+            className="ml-auto inline-flex items-center gap-2 text-sm font-medium text-[#6B7280] transition hover:text-[#59A653]"
+          >
+            <span>Back to Home</span>
+          </Link>
+        </header>
 
-            <h2
-              className="text-2xl sm:text-[28px] font-bold tracking-tight"
-              style={{ color: "var(--ds-text)" }}
-            >
-              Create your account
-            </h2>
+        <div className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-[460px]">
+            <div className="mb-8">
+              <p className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#59A653]">
+                SPICEROUTE
+                <span className="mx-2 text-[#C4C9D0]">/</span>
+                <span className="text-[#9299A5]">CREATE ACCOUNT</span>
+              </p>
 
-            <div className="flex items-center gap-2 mt-3">
-              <Link
-                href="/"
-                className="flex items-center gap-1 text-sm font-medium transition-colors"
-                style={{ color: "var(--ds-accent-text)" }}
-              >
-                <span className="text-xs">←</span> Back to Home
-              </Link>
+              <h2 className="text-3xl font-semibold tracking-tight text-[#111827]">
+                Create your account
+              </h2>
+
+              <p className="mt-3 text-[15px] leading-6 text-[#6B7280]">
+                {requiresPayment
+                  ? "Create your account and provide billing details to start your Growth subscription."
+                  : selectedPlan === "GROWTH"
+                    ? "Create your account to start your 14-day Growth trial."
+                    : "Create your account and start using SpiceRoute for free."}
+              </p>
+
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#438A3B]">
+                {selectedPlan === "GROWTH"
+                  ? checkoutAction === "PAY"
+                    ? "Growth subscription"
+                    : "14-day Growth trial"
+                  : "Get started for free"}
+              </p>
             </div>
 
-            <p className="text-sm mt-2" style={{ color: "var(--ds-text-2)" }}>
-              {requiresPayment
-                ? "Create your account and provide billing details to start your Growth subscription."
-                : selectedPlan === "GROWTH"
-                  ? "Create your account to start your 14-day Growth trial."
-                  : "Create your account and start using SpiceRoute for free."}
-            </p>
-          </div>
-
-           <form
-             onSubmit={handleSubmit(onSubmit)}
-             className="space-y-5"
-             noValidate
-           >
-             {textFields.map((field) => (
-               <FormField
-                 key={field.name}
-                 id={field.name}
-                 label={field.label}
-                 error={errors[field.name]?.message}
-               >
-                 <Input
-                   id={field.name}
-                   type={field.type || "text"}
-                   placeholder={field.placeholder}
-                   autoComplete={field.autoComplete}
-                   {...register(field.name)}
-                   aria-invalid={!!errors[field.name]}
-                   className={`h-11 ${errors[field.name] ? "border-[var(--ds-red)]" : ""}`}
-                 />
-               </FormField>
-             ))}
-
-            <FormField
-              id="password"
-              label="Password"
-              error={errors.password?.message}
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              noValidate
+              className="space-y-5"
             >
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  {...register("password")}
-                  aria-invalid={!!errors.password}
-                  className={`h-11 pr-11 ${
-                    errors.password ? "border-[var(--ds-red)]" : ""
-                  }`}
-                />
-
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 hover:opacity-80 transition-opacity"
-                  style={{ color: "var(--ds-text-3)" }}
+              {textFields.map(({ name, label, placeholder, autoComplete, type, icon: Icon }) => (
+                <FormField
+                  key={name}
+                  id={name}
+                  label={label}
+                  error={errors[name]?.message}
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-            </FormField>
+                  <div className="relative">
+                    <Icon className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9CA3AF]" />
+                    <Input
+                      id={name}
+                      type={type}
+                      placeholder={placeholder}
+                      autoComplete={autoComplete}
+                      disabled={isSubmitting}
+                      aria-invalid={!!errors[name]}
+                      aria-describedby={errors[name] ? `${name}-error` : undefined}
+                      className={`${inputClassName} pl-11`}
+                      {...register(name)}
+                    />
+                  </div>
+                </FormField>
+              ))}
 
-            {requiresPayment && (
-              <section
-                className="space-y-4 pt-4 mt-4"
-                style={{ borderTop: "1px solid var(--ds-border)" }}
+              <FormField
+                id="password"
+                label="Password"
+                error={errors.password?.message}
               >
-                <div>
-                  <h3
-                    className="text-sm font-semibold"
-                    style={{ color: "var(--ds-text)" }}
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="At least 8 characters"
+                    autoComplete="new-password"
+                    disabled={isSubmitting}
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? "password-error" : undefined}
+                    className={`${inputClassName} pr-11`}
+                    {...register("password")}
+                  />
+
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((value) => !value)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition hover:text-[#374151]"
                   >
-                    Billing details
-                  </h3>
-                  <p
-                    className="text-xs mt-1"
-                    style={{ color: "var(--ds-text-3)" }}
-                  >
-                    Required to create your secure SSLCommerz checkout.
-                  </p>
+                    {showPassword ? (
+                      <EyeOff className="h-[18px] w-[18px]" />
+                    ) : (
+                      <Eye className="h-[18px] w-[18px]" />
+                    )}
+                  </button>
                 </div>
+              </FormField>
 
-                {billingFields.map((field) => (
+              {requiresPayment && (
+                <section className="space-y-4 border-t border-[#EEF0F2] pt-6">
+                  <div>
+                    <h3 className="text-base font-semibold text-[#111827]">
+                      Billing details
+                    </h3>
+                    <p className="mt-1 text-sm text-[#6B7280]">
+                      Required to create your secure SSLCommerz checkout.
+                    </p>
+                  </div>
+
                   <FormField
-                    key={field.name}
-                    id={field.name}
-                    label={field.label}
-                    error={errors[field.name]?.message}
+                    id="phone"
+                    label="Phone number"
+                    error={errors.phone?.message}
                   >
-                    {field.name === "phone" ? (
-                      <div className="relative">
-                        <span
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium"
-                          style={{ color: "var(--ds-text-3)" }}
-                        >
-                          +880
-                        </span>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-[#6B7280]">
+                        +880
+                      </span>
+                      <Input
+                        id="phone"
+                        type="tel"
+                        inputMode="numeric"
+                        placeholder="1XXXXXXXXX"
+                        autoComplete="tel-national"
+                        maxLength={10}
+                        value={phoneValue || ""}
+                        onChange={handlePhoneChange}
+                        disabled={isSubmitting}
+                        aria-invalid={!!errors.phone}
+                        aria-describedby={errors.phone ? "phone-error" : undefined}
+                        className={`${inputClassName} pl-14`}
+                      />
+                    </div>
+                  </FormField>
 
+                  {billingFields.map(({ name, label, placeholder, autoComplete, maxLength, icon: Icon }) => (
+                    <FormField
+                      key={name}
+                      id={name}
+                      label={label}
+                      error={errors[name]?.message}
+                    >
+                      <div className="relative">
+                        <Icon className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9CA3AF]" />
                         <Input
-                          id="phone"
-                          type="tel"
-                          inputMode="numeric"
-                          placeholder="1XXXXXXXXX"
-                          autoComplete="tel-national"
-                          maxLength={10}
-                          value={phoneValue || ""}
-                          onChange={handlePhoneChange}
-                          aria-invalid={!!errors.phone}
-                          className={`h-11 pl-14 ${
-                            errors.phone ? "border-[var(--ds-red)]" : ""
-                          }`}
+                          id={name}
+                          type="text"
+                          placeholder={placeholder}
+                          autoComplete={autoComplete}
+                          maxLength={maxLength}
+                          disabled={isSubmitting}
+                          aria-invalid={!!errors[name]}
+                          aria-describedby={errors[name] ? `${name}-error` : undefined}
+                          className={`${inputClassName} pl-11`}
+                          {...register(name)}
                         />
                       </div>
-                    ) : (
-                      <Input
-                        id={field.name}
-                        type="text"
-                        placeholder={field.placeholder}
-                        autoComplete={field.autoComplete}
-                        maxLength={field.maxLength}
-                        {...register(field.name)}
-                        aria-invalid={!!errors[field.name]}
-                        className={`h-11 ${
-                          errors[field.name] ? "border-[var(--ds-red)]" : ""
-                        }`}
-                      />
-                    )}
-                  </FormField>
-                ))}
+                    </FormField>
+                  ))}
 
-                <FormField
-                  id="country"
-                  label="Country"
-                  error={errors.country?.message}
-                >
-                  <Input
+                  <FormField
                     id="country"
-                    type="text"
-                    placeholder="Country"
-                    autoComplete="country-name"
-                    maxLength={100}
-                    {...register("country")}
-                    aria-invalid={!!errors.country}
-                    className={`h-11 ${
-                      errors.country ? "border-[var(--ds-red)]" : ""
-                    }`}
-                  />
-                </FormField>
+                    label="Country"
+                    error={errors.country?.message}
+                  >
+                    <div className="relative">
+                      <Globe className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9CA3AF]" />
+                      <Input
+                        id="country"
+                        type="text"
+                        placeholder="Country"
+                        autoComplete="country-name"
+                        maxLength={100}
+                        disabled={isSubmitting}
+                        aria-invalid={!!errors.country}
+                        aria-describedby={errors.country ? "country-error" : undefined}
+                        className={`${inputClassName} pl-11`}
+                        {...register("country")}
+                      />
+                    </div>
+                  </FormField>
 
-                <p className="text-xs" style={{ color: "var(--ds-text-3)" }}>
-                  Growth subscription: ৳999/month. Your plan activates after
-                  successful payment verification.
-                </p>
-              </section>
-            )}
-
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full h-11 font-semibold text-sm mt-2 transition-all duration-200"
-              style={{
-                background: "var(--ds-accent)",
-                color: "#fff",
-                boxShadow: "0 0 0 0 var(--ds-accent)",
-                transition:
-                  "transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.boxShadow =
-                  "0 0 0 4px rgba(122, 14, 34, 0.3)";
-                e.currentTarget.style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow = "0 0 0 0 var(--ds-accent)";
-                e.currentTarget.style.transform = "translateY(0)";
-              }}
-            >
-              {isSubmitting ? (
-                <>
-                  <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin mr-2" />
-                  Creating account…
-                </>
-              ) : (
-                <>
-                  {selectedPlan === "GROWTH"
-                    ? checkoutAction === "PAY"
-                      ? "Create account & pay ৳999"
-                      : "Create account & start trial"
-                    : "Create your account"}
-                  <ArrowRight className="h-4 w-4 ml-2" />
-                </>
+                  <p className="text-xs leading-5 text-[#6B7280]">
+                    Growth subscription: ৳999/month. Your plan activates
+                    after successful payment verification.
+                  </p>
+                </section>
               )}
-            </Button>
-          </form>
 
-          <div
-            className="mt-6 pt-5 text-center"
-            style={{ borderTop: "1px solid var(--ds-border)" }}
-          >
-            <p className="text-sm" style={{ color: "var(--ds-text-3)" }}>
-              Already have an account?{" "}
-              <Link
-                href={loginHref}
-                className="font-semibold hover:underline"
-                style={{ color: "var(--ds-accent-text)" }}
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className={primaryButtonClassName}
               >
-                Sign in
-              </Link>
-            </p>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating account...
+                  </>
+                ) : (
+                  <>
+                    {selectedPlan === "GROWTH"
+                      ? checkoutAction === "PAY"
+                        ? "Create account & pay ৳999"
+                        : "Create account & start trial"
+                      : "Create your account"}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-8 border-t border-[#EEF0F2] pt-6 text-center">
+              <p className="text-sm text-[#9CA3AF]">
+                Already have an account?{" "}
+                <Link
+                  href={loginHref}
+                  className="font-semibold text-[#438A3B] transition hover:underline"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
+
+        <footer className="border-t border-[#EEF0F2] pt-5 text-xs text-[#9CA3AF] lg:border-0 lg:pt-0">
+          © {new Date().getFullYear()} SpiceRoute
+        </footer>
       </section>
     </main>
   );
@@ -710,41 +656,21 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <main
-          className="min-h-screen flex"
-          style={{ background: "var(--ds-bg)" }}
-        >
-          <section
-            className="flex flex-1 flex-col justify-center items-center px-6 py-10 sm:px-10 relative"
-            style={{ background: "var(--ds-bg)" }}
-          >
-            <div className="relative z-10 w-full max-w-[460px]">
-              <Link
-                href="/"
-                className="logo-link flex items-center justify-center mb-8"
-              >
-                <Image
-                  src="/spice-route-logo.webp"
-                  alt="Spice Route"
-                  width={120}
-                  height={61}
-                  priority
-                  className="object-contain"
-                />
-              </Link>
-
-              <div
-                className="flex items-center gap-1 text-sm font-medium transition-colors justify-center mb-8"
-                style={{ color: "var(--ds-accent-text)" }}
-              >
-                <span className="text-xs">←</span> Back to Home
-              </div>
-
-              <div className="text-center" style={{ color: "var(--ds-text)" }}>
-                <p className="text-base">Loading registration…</p>
-              </div>
-            </div>
-          </section>
+        <main className="flex min-h-screen items-center justify-center bg-white px-6">
+          <div className="flex flex-col items-center gap-4">
+            <Image
+              src="/spice-route-logo.webp"
+              alt="SpiceRoute"
+              width={150}
+              height={48}
+              priority
+              className="h-auto w-[150px] object-contain"
+            />
+            <Loader2 className="h-5 w-5 animate-spin text-[#59A653]" />
+            <p className="text-sm text-[#6B7280]">
+              Loading registration...
+            </p>
+          </div>
         </main>
       }
     >

@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
-import { SubscriptionUsagePanel } from '@/features/billing/components/SubscriptionUsagePanel';
+import { FloatingPlanLauncher } from '@/components/FloatingPlanLauncher';
 
 export default function DashboardLayout({
   children,
@@ -48,7 +48,8 @@ export default function DashboardLayout({
     return null;
   }
 
-  const showUsagePanel = pathname !== '/dashboard/subscription';
+  const showPlanLauncher =
+    pathname !== '/dashboard' && pathname !== '/dashboard/subscription';
   const canManagePlan = user.role === 'OWNER';
 
   return (
@@ -82,9 +83,7 @@ export default function DashboardLayout({
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-5 lg:p-7">
-          {showUsagePanel && (
-            <SubscriptionUsagePanel canManagePlan={canManagePlan} />
-          )}
+          {showPlanLauncher && canManagePlan && <FloatingPlanLauncher />}
           {children}
         </main>
       </div>

@@ -1,135 +1,248 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ================================================================
+   SPICEROUTE — GLOBAL LIGHT DESIGN SYSTEM
+   Reference: Analytics Showcase
+================================================================ */
+
 @layer base {
   :root {
-    --font-sans: var(--font-inter), system-ui, sans-serif;
+    --font-sans: var(--font-geist), Arial, sans-serif;
+    --font-mono: var(--font-geist-mono), monospace;
     --font-bengali: var(--font-noto), var(--font-sans);
+
+    /* Shadcn theme tokens */
+    --background: 0 0% 100%;
+    --foreground: 240 10% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 25%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 25%;
+
+    --primary: 110 38% 46%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 8% 95%;
+    --secondary-foreground: 240 10% 25%;
+
+    --muted: 240 8% 95%;
+    --muted-foreground: 240 5% 48%;
+
+    --accent: 110 38% 46%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 7% 88%;
+    --input: 240 7% 88%;
+    --ring: 110 38% 46%;
+
+    --radius: 0.5rem;
+
+    /* ------------------------------------------------
+       SpiceRoute surfaces
+    ------------------------------------------------ */
+
+    --ds-sidebar: #F0F0F2;
+    --ds-nav: #FFFFFF;
+    --ds-bg: #F1F1F2;
+    --ds-surface: #FAFAFB;
+    --ds-elevated: #FFFFFF;
+    --ds-table-header: #F5F5F7;
+
+    --ds-hover: rgba(83, 165, 72, 0.06);
+    --ds-active: rgba(83, 165, 72, 0.10);
+
+    /* Typography */
+
+    --ds-text: #414052;
+    --ds-text-2: #696879;
+    --ds-text-3: #898897;
+    --ds-text-disabled: #B8B7C0;
+
+    /* Borders */
+
+    --ds-border: #DEDEE3;
+    --ds-border-2: #D8D7DF;
+
+    /* Primary brand: green */
+
+    --ds-accent: #53A548;
+    --ds-accent-hover: #438A3B;
+    --ds-accent-muted: rgba(83, 165, 72, 0.10);
+    --ds-accent-text: #438A3B;
+    --ds-accent-bright: #367A35;
+
+    /* Secondary brand: orange */
+
+    --ds-orange: #EC6608;
+    --ds-orange-hover: #D95705;
+    --ds-orange-muted: rgba(236, 102, 8, 0.10);
+    --ds-orange-text: #B84E08;
+
+    /* Neutral */
+
+    --ds-cream: #FFFFFF;
+    --ds-cream-muted: rgba(65, 64, 82, 0.04);
+
+    /* Status colors */
+
+    --ds-green: #367A65;
+    --ds-green-muted: rgba(54, 122, 101, 0.10);
+    --ds-green-text: #367A65;
+
+    --ds-red: #C65D5D;
+    --ds-red-muted: rgba(198, 93, 93, 0.10);
+    --ds-red-text: #A94444;
+
+    --ds-amber: #C49A48;
+    --ds-amber-muted: rgba(196, 154, 72, 0.10);
+    --ds-amber-text: #99742D;
+
+    --ds-violet: #858FB8;
+    --ds-violet-muted: rgba(133, 143, 184, 0.10);
+    --ds-violet-text: #626F9C;
   }
 
   * {
     font-family: var(--font-sans);
+    @apply border-border;
+    box-sizing: border-box;
   }
 
   .font-bengali {
     font-family: var(--font-bengali);
   }
 
-  :root {
-    /* shadcn CSS variable tokens */
-    --background: 0 0% 0%;
-    --foreground: 0 0% 93%;
-    --card: 0 0% 4%;
-    --card-foreground: 0 0% 93%;
-    --popover: 0 0% 5%;
-    --popover-foreground: 0 0% 93%;
-    --primary: 350 83% 26%;          /* maroon #7A0E22 */
-    --primary-foreground: 36 100% 96%;
-    --secondary: 0 0% 8%;
-    --secondary-foreground: 0 0% 93%;
-    --muted: 0 0% 8%;
-    --muted-foreground: 0 0% 55%;
-    --accent: 0 0% 10%;
-    --accent-foreground: 0 0% 93%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 10%;
-    --input: 0 0% 10%;
-    --ring: 350 83% 26%;
-    --radius: 0.375rem;
-
-    /* ── Spice Route OLED palette ──────────────────────────────── */
-
-    /* Surfaces — true black base */
-    --ds-sidebar:       #000000;
-    --ds-nav:           #000000;
-    --ds-bg:            #000000;
-    --ds-surface:       #0A0A0A;
-    --ds-elevated:      #111111;
-    --ds-table-header:  #141414;
-    --ds-hover:         rgba(122,14,34,0.08);   /* maroon-tinted hover */
-    --ds-active:        rgba(122,14,34,0.14);
-
-    /* Text */
-    --ds-text:          #F5EDE8;    /* warm cream-white — readable on black */
-    --ds-text-2:        #9A8880;    /* warm mid-tone */
-    --ds-text-3:        #5C4F4A;    /* warm dim */
-    --ds-text-disabled: #332A28;
-
-    /* Borders */
-    --ds-border:        #1C1210;    /* barely-there warm black */
-    --ds-border-2:      #251916;
-
-    /* Brand — Maroon */
-    --ds-accent:        #7A0E22;
-    --ds-accent-hover:  #960F28;
-    --ds-accent-muted:  rgba(122,14,34,0.14);
-    --ds-accent-text:   #F4A5B0;    /* light pink-rose on dark */
-    --ds-accent-bright: #C41E3A;    /* lighter maroon for text on dark bg */
-
-    /* Highlight — Spice Orange */
-    --ds-orange:        #F57C00;
-    --ds-orange-hover:  #E06500;
-    --ds-orange-muted:  rgba(245,124,0,0.12);
-    --ds-orange-text:   #FFB74D;
-
-    /* Cream — used sparingly as a surface accent, not as background */
-    --ds-cream:         #FFF7E6;
-    --ds-cream-muted:   rgba(255,247,230,0.06);
-
-    /* Status */
-    --ds-green:         #22C55E;
-    --ds-green-muted:   rgba(34,197,94,0.10);
-    --ds-green-text:    #86EFAC;
-
-    --ds-red:           #EF4444;
-    --ds-red-muted:     rgba(239,68,68,0.10);
-    --ds-red-text:      #FCA5A5;
-
-    --ds-amber:         #F59E0B;
-    --ds-amber-muted:   rgba(245,158,11,0.10);
-    --ds-amber-text:    #FCD34D;
-
-    --ds-violet:        #8B5CF6;
-    --ds-violet-muted:  rgba(139,92,246,0.10);
-    --ds-violet-text:   #C4B5FD;
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
   }
-
-  * {
-    @apply border-border;
-    box-sizing: border-box;
-  }
-
-  html { color-scheme: dark; }
 
   body {
-    background: var(--ds-bg);
+    background: #FFFFFF;
     color: var(--ds-text);
-    font-feature-settings: "cv02","cv03","cv04","cv11";
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     @apply antialiased;
   }
 
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--ds-border-2); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #2e1e1a; }
+  ::selection {
+    background: rgba(83, 165, 72, 0.18);
+    color: #414052;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--ds-border-2);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #B8B7C0;
+  }
 }
 
-/* ── Landing page button helpers ─────────────────────────────────────────
-   Applied to <Link> elements which can't use Tailwind hover:shadow variants
-   without the full JIT set. Kept minimal — lift + glow shadow only.
-──────────────────────────────────────────────────────────────────────────── */
+/* ================================================================
+   GLOBAL FORM ELEMENTS
+================================================================ */
+
+input,
+textarea,
+select {
+  color: var(--ds-text);
+  background-color: #FFFFFF;
+  border-color: var(--ds-border-2);
+  font-family: var(--font-sans);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #898897;
+  opacity: 1;
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  background-color: #FFFFFF;
+  border-color: #C5C4CE;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  color: #414052;
+  background-color: #FFFFFF;
+  border-color: var(--ds-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(83, 165, 72, 0.12);
+}
+
+input:focus::placeholder,
+textarea:focus::placeholder {
+  color: #898897;
+  opacity: 1;
+}
+
+/* Browser autofill */
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #414052;
+  caret-color: #414052;
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Disabled fields */
+
+input:disabled,
+textarea:disabled,
+select:disabled {
+  background-color: #F5F5F7;
+  color: #898897;
+  cursor: not-allowed;
+}
+
+/* ================================================================
+   LANDING PAGE BUTTON HELPERS
+================================================================ */
+
 .lp-btn-primary {
   background: var(--ds-accent);
-  color: #fff;
-  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+  color: #FFFFFF;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
+
 .lp-btn-primary:hover {
   background: var(--ds-accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 18px rgba(122, 14, 34, 0.55);
+  box-shadow: 0 4px 18px rgba(83, 165, 72, 0.20);
 }
+
 .lp-btn-primary:active {
   transform: translateY(0);
   box-shadow: none;
@@ -139,61 +252,72 @@
   border: 1px solid var(--ds-border-2);
   color: var(--ds-text-2);
   background: transparent;
-  transition: border-color 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
+
 .lp-btn-outline:hover {
   border-color: var(--ds-accent);
   color: var(--ds-accent-text);
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(122, 14, 34, 0.22);
+  box-shadow: 0 4px 14px rgba(83, 165, 72, 0.12);
 }
+
 .lp-btn-outline:active {
   transform: translateY(0);
   box-shadow: none;
 }
 
-/* ── Component button glow (Button + DsButton) ───────────────────────────
-   CVA/Tailwind arbitrary shadow values aren't guaranteed to generate in
-   production. Defining them here ensures they always apply.
-──────────────────────────────────────────────────────────────────────────── */
+/* ================================================================
+   COMPONENT BUTTON EFFECTS
+================================================================ */
 
-/* default / primary — maroon glow */
 button.bg-\[var\(--ds-accent\)\]:hover,
 a.bg-\[var\(--ds-accent\)\]:hover {
-  box-shadow: 0 4px 14px rgba(122, 14, 34, 0.5);
+  box-shadow: 0 4px 14px rgba(83, 165, 72, 0.20);
   transform: translateY(-1px);
 }
+
 button.bg-\[var\(--ds-accent\)\]:active,
 a.bg-\[var\(--ds-accent\)\]:active {
   box-shadow: none;
   transform: translateY(0);
 }
 
-/* orange variant */
+/* Orange variant */
+
 button.bg-\[var\(--ds-orange\)\]:hover,
 a.bg-\[var\(--ds-orange\)\]:hover {
-  box-shadow: 0 4px 14px rgba(245, 124, 0, 0.45);
+  box-shadow: 0 4px 14px rgba(236, 102, 8, 0.18);
   transform: translateY(-1px);
 }
+
 button.bg-\[var\(--ds-orange\)\]:active,
 a.bg-\[var\(--ds-orange\)\]:active {
   box-shadow: none;
   transform: translateY(0);
 }
 
-/* ------------------------------------------------------------------ */
-/* Shared spotlight base (feature + pricing cards)                     */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   SHARED SPOTLIGHT EFFECTS
+   Feature + pricing cards
+================================================================ */
+
 .lp-feature-card,
 .lp-pricing-card {
   --mx: 50%;
   --my: 0%;
+
   position: relative;
   isolation: isolate;
   border-radius: 16px;
 }
 
-/* Border ring: faint at rest, lights up near the cursor */
+/* Spotlight border */
+
 .lp-feature-card::before,
 .lp-pricing-card::before {
   content: "";
@@ -202,18 +326,24 @@ a.bg-\[var\(--ds-orange\)\]:active {
   z-index: -1;
   padding: 1px;
   border-radius: inherit;
+
   background: radial-gradient(
     260px circle at var(--mx) var(--my),
-    var(--card-accent),
+    var(--card-accent, var(--ds-accent)),
     color-mix(in srgb, var(--ds-text) 10%, transparent) 70%
   );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
 
-/* Spotlight fill inside the card */
+/* Spotlight fill */
+
 .lp-feature-card::after,
 .lp-pricing-card::after {
   content: "";
@@ -221,26 +351,34 @@ a.bg-\[var\(--ds-orange\)\]:active {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
+
   background: radial-gradient(
     320px circle at var(--mx) var(--my),
-    color-mix(in srgb, var(--card-accent) 15%, transparent),
+    color-mix(
+      in srgb,
+      var(--card-accent, var(--ds-accent)) 15%,
+      transparent
+    ),
     transparent 70%
   );
+
   opacity: 0;
   transition: opacity 200ms ease;
   pointer-events: none;
 }
+
 .lp-feature-card:hover::after,
 .lp-pricing-card:hover::after {
   opacity: 1;
 }
 
-/* ------------------------------------------------------------------ */
-/* Feature card                                                        */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   FEATURE CARDS
+================================================================ */
+
 .lp-feature-card {
   padding: 1.75rem;
-  background: var(--ds-surface, var(--ds-bg));
+  background: var(--ds-surface);
 }
 
 .lp-feature-icon {
@@ -250,9 +388,20 @@ a.bg-\[var\(--ds-orange\)\]:active {
   height: 44px;
   margin-bottom: 1.25rem;
   border-radius: 12px;
-  color: var(--card-accent);
-  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 35%, transparent);
+
+  color: var(--card-accent, var(--ds-accent));
+
+  background: color-mix(
+    in srgb,
+    var(--card-accent, var(--ds-accent)) 14%,
+    transparent
+  );
+
+  box-shadow: inset 0 0 0 1px color-mix(
+    in srgb,
+    var(--card-accent, var(--ds-accent)) 35%,
+    transparent
+  );
 }
 
 .lp-feature-title {
@@ -269,22 +418,28 @@ a.bg-\[var\(--ds-orange\)\]:active {
   color: var(--ds-text-2);
 }
 
-/* ------------------------------------------------------------------ */
-/* Pricing card                                                        */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   PRICING CARDS
+================================================================ */
+
 .lp-pricing-card {
   display: flex;
   flex-direction: column;
-  overflow: hidden; /* clips the 3px top bar to the rounded corners */
-  background: var(--ds-bg);
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  overflow: hidden;
+  background: var(--ds-surface);
+
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    background 200ms ease;
 }
 
 .lp-pricing-card--featured {
   background: var(--ds-elevated);
   transform: translateY(-6px);
-  box-shadow: 0 4px 32px rgba(122, 14, 34, 0.18);
+  box-shadow: 0 4px 32px rgba(65, 64, 82, 0.10);
 }
+
 .lp-pricing-card--featured::before {
   background: radial-gradient(
     260px circle at var(--mx) var(--my),
@@ -292,68 +447,92 @@ a.bg-\[var\(--ds-orange\)\]:active {
     var(--ds-accent) 70%
   );
 }
+
 .lp-pricing-card--featured::after {
-  opacity: 0.55; /* permanent faint glow */
+  opacity: 0.35;
 }
+
 .lp-pricing-card--featured:hover::after {
   opacity: 1;
 }
+
 .lp-pricing-card--featured:hover {
-  box-shadow: 0 8px 48px rgba(122, 14, 34, 0.3);
+  box-shadow: 0 8px 48px rgba(65, 64, 82, 0.14);
 }
 
-/* ------------------------------------------------------------------ */
-/* Touch devices and reduced motion: no spotlight                      */
-/* ------------------------------------------------------------------ */
-@media (hover: none), (prefers-reduced-motion: reduce) {
-  .lp-feature-card::after,
-  .lp-pricing-card::after {
-    display: none;
-  }
-  .lp-pricing-card {
-    transition: none;
-  }
-}
+/* ================================================================
+   AUTHENTICATION INPUTS
+================================================================ */
 
-/* ------------------------------------------------------------------ */
-/* Auth page input hover & focus styles                                */
-/* ------------------------------------------------------------------ */
 input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="tel"],
-input[type="url"] {
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+input[type="url"],
+input[type="search"] {
+  color: #414052;
+  background-color: #FFFFFF;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
 }
 
 input[type="text"]:hover,
 input[type="email"]:hover,
 input[type="password"]:hover,
 input[type="tel"]:hover,
-input[type="url"]:hover {
-  border-color: var(--ds-border-2);
-  background-color: var(--ds-surface);
+input[type="url"]:hover,
+input[type="search"]:hover {
+  color: #414052;
+  border-color: #C5C4CE;
+  background-color: #FFFFFF;
 }
 
 input[type="text"]:focus,
 input[type="email"]:focus,
 input[type="password"]:focus,
 input[type="tel"]:focus,
-input[type="url"]:focus {
-  border-color: var(--ds-accent);
-  box-shadow: 0 0 0 3px rgba(122, 14, 34, 0.1);
+input[type="url"]:focus,
+input[type="search"]:focus {
+  color: #414052;
+  border-color: #53A548;
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(83, 165, 72, 0.12);
   outline: none;
-  background-color: var(--ds-elevated);
 }
 
-/* ------------------------------------------------------------------ */
-/* Auth page button hover styles                                       */
-/* ------------------------------------------------------------------ */
+input[type="text"]::placeholder,
+input[type="email"]::placeholder,
+input[type="password"]::placeholder,
+input[type="tel"]::placeholder,
+input[type="url"]::placeholder {
+  color: #9CA3AF;
+  opacity: 1;
+}
+
+input[type="text"]:focus::placeholder,
+input[type="email"]:focus::placeholder,
+input[type="password"]:focus::placeholder,
+input[type="tel"]:focus::placeholder,
+input[type="url"]:focus::placeholder {
+  color: #9CA3AF;
+  opacity: 1;
+}
+
+/* ================================================================
+   AUTHENTICATION BUTTONS
+================================================================ */
+
 button[type="submit"],
 button.primary-btn,
 a.primary-btn,
 button[class*="bg-[var(--ds-accent)]"] {
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
 }
 
 button[type="submit"]:hover:not(:disabled),
@@ -361,12 +540,19 @@ button.primary-btn:hover:not(:disabled),
 a.primary-btn:hover:not(:disabled),
 button[class*="bg-[var(--ds-accent)]"]:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 0 0 4px rgba(122, 14, 34, 0.3);
+  box-shadow: 0 4px 14px rgba(83, 165, 72, 0.20);
 }
 
-/* ------------------------------------------------------------------ */
-/* Logo link hover effects                                            */
-/* ------------------------------------------------------------------ */
+button[type="submit"]:active:not(:disabled),
+button.primary-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+/* ================================================================
+   LOGO HOVER EFFECTS
+================================================================ */
+
 .logo-link {
   transition: transform 0.2s ease;
 }
@@ -376,33 +562,42 @@ button[class*="bg-[var(--ds-accent)]"]:hover:not(:disabled) {
 }
 
 .logo-link img {
-  transition: filter 0.2s ease, opacity 0.2s ease;
+  transition:
+    filter 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .logo-link:hover img {
-  filter: brightness(0) invert(1) contrast(1.2);
+  filter: brightness(1.05);
   opacity: 1;
 }
 
-/* ------------------------------------------------------------------ */
-/* Link hover styles                                                  */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   LINK HOVER EFFECTS
+================================================================ */
+
 a {
-  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
 }
 
-/* ------------------------------------------------------------------ */
-/* Form field label hover styles                                      */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   FORM LABELS
+================================================================ */
+
 label {
   transition: color 0.2s ease;
 }
 
-/* ------------------------------------------------------------------ */
-/* Password visibility toggle button hover styles                     */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   PASSWORD VISIBILITY BUTTON
+================================================================ */
+
 button[aria-label*="password" i]:not(:disabled) {
-  transition: color 0.2s ease, background-color 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 button[aria-label*="password" i]:hover:not(:disabled) {
@@ -410,11 +605,13 @@ button[aria-label*="password" i]:hover:not(:disabled) {
   background-color: var(--ds-accent-muted);
 }
 
-/* ------------------------------------------------------------------ */
-/* Shared Card Design Tokens (Landing Page)                           */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   SHARED CARD DESIGN TOKENS
+================================================================ */
+
 :root {
   /* Card base */
+
   --card-radius: 16px;
   --card-radius-sm: 12px;
   --card-padding: 1.5rem;
@@ -422,74 +619,162 @@ button[aria-label*="password" i]:hover:not(:disabled) {
   --card-gap: 1rem;
 
   /* Card backgrounds */
+
   --card-bg: var(--ds-surface);
   --card-bg-hover: var(--ds-elevated);
   --card-bg-active: var(--ds-hover);
 
   /* Card borders */
+
   --card-border: var(--ds-border);
   --card-border-hover: var(--ds-border-2);
   --card-border-focus: var(--ds-accent);
 
   /* Card shadows */
-  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
-  --card-shadow-hover: 0 8px 40px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(122, 14, 34, 0.15);
-  --card-shadow-active: 0 12px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(122, 14, 34, 0.2);
+
+  --card-shadow: 0 4px 24px rgba(65, 64, 82, 0.04);
+
+  --card-shadow-hover:
+    0 8px 32px rgba(65, 64, 82, 0.08),
+    0 0 0 1px rgba(83, 165, 72, 0.08);
+
+  --card-shadow-active:
+    0 12px 40px rgba(65, 64, 82, 0.10),
+    0 0 0 1px rgba(83, 165, 72, 0.12);
 
   /* Card transitions */
-  --card-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --card-transition:
+    all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
   --card-transition-fast: all 0.2s ease;
 
   /* Icon container */
+
   --icon-size: 44px;
   --icon-size-sm: 40px;
   --icon-radius: 12px;
-  --icon-bg: color-mix(in srgb, var(--ds-accent) 12%, transparent);
-  --icon-border: color-mix(in srgb, var(--ds-accent) 30%, transparent);
+
+  --icon-bg: color-mix(
+    in srgb,
+    var(--ds-accent) 12%,
+    transparent
+  );
+
+  --icon-border: color-mix(
+    in srgb,
+    var(--ds-accent) 30%,
+    transparent
+  );
+
   --icon-color: var(--ds-accent-text);
 
   /* Typography */
+
   --card-title-size: 1.125rem;
   --card-title-weight: 600;
   --card-title-color: var(--ds-text);
+
   --card-desc-size: 0.9375rem;
   --card-desc-line-height: 1.6;
   --card-desc-color: var(--ds-text-2);
+
   --card-category-size: 0.75rem;
   --card-category-weight: 600;
   --card-category-color: var(--ds-accent-text);
   --card-category-bg: var(--ds-accent-muted);
-  --card-category-border: color-mix(in srgb, var(--ds-accent) 20%, transparent);
 
-  /* Accent colors for cards (used sparingly) */
+  --card-category-border: color-mix(
+    in srgb,
+    var(--ds-accent) 20%,
+    transparent
+  );
+
+  /* Card accents */
+
   --card-accent-primary: var(--ds-accent);
   --card-accent-orange: var(--ds-orange);
   --card-accent-green: var(--ds-green);
   --card-accent-violet: var(--ds-violet);
   --card-accent-amber: var(--ds-amber);
 
-  /* Card accent backgrounds (subtle) */
-  --card-accent-bg-primary: color-mix(in srgb, var(--ds-accent) 8%, transparent);
-  --card-accent-bg-orange: color-mix(in srgb, var(--ds-orange) 8%, transparent);
-  --card-accent-bg-green: color-mix(in srgb, var(--ds-green) 8%, transparent);
-  --card-accent-bg-violet: color-mix(in srgb, var(--ds-violet) 8%, transparent);
-  --card-accent-bg-amber: color-mix(in srgb, var(--ds-amber) 8%, transparent);
+  /* Accent backgrounds */
 
-  /* Card accent borders (subtle) */
-  --card-accent-border-primary: color-mix(in srgb, var(--ds-accent) 20%, transparent);
-  --card-accent-border-orange: color-mix(in srgb, var(--ds-orange) 20%, transparent);
-  --card-accent-border-green: color-mix(in srgb, var(--ds-green) 20%, transparent);
-  --card-accent-border-violet: color-mix(in srgb, var(--ds-violet) 20%, transparent);
-  --card-accent-border-amber: color-mix(in srgb, var(--ds-amber) 20%, transparent);
+  --card-accent-bg-primary: color-mix(
+    in srgb,
+    var(--ds-accent) 8%,
+    transparent
+  );
+
+  --card-accent-bg-orange: color-mix(
+    in srgb,
+    var(--ds-orange) 8%,
+    transparent
+  );
+
+  --card-accent-bg-green: color-mix(
+    in srgb,
+    var(--ds-green) 8%,
+    transparent
+  );
+
+  --card-accent-bg-violet: color-mix(
+    in srgb,
+    var(--ds-violet) 8%,
+    transparent
+  );
+
+  --card-accent-bg-amber: color-mix(
+    in srgb,
+    var(--ds-amber) 8%,
+    transparent
+  );
+
+  /* Accent borders */
+
+  --card-accent-border-primary: color-mix(
+    in srgb,
+    var(--ds-accent) 20%,
+    transparent
+  );
+
+  --card-accent-border-orange: color-mix(
+    in srgb,
+    var(--ds-orange) 20%,
+    transparent
+  );
+
+  --card-accent-border-green: color-mix(
+    in srgb,
+    var(--ds-green) 20%,
+    transparent
+  );
+
+  --card-accent-border-violet: color-mix(
+    in srgb,
+    var(--ds-violet) 20%,
+    transparent
+  );
+
+  --card-accent-border-amber: color-mix(
+    in srgb,
+    var(--ds-amber) 20%,
+    transparent
+  );
 }
 
-/* Base card class - use this as the foundation for all landing page cards */
+/* ================================================================
+   BASE LANDING PAGE CARD
+================================================================ */
+
 .lp-card {
   position: relative;
   border-radius: var(--card-radius);
   padding: var(--card-padding);
+
   background: var(--card-bg);
   border: 1px solid var(--card-border);
+
   transition: var(--card-transition);
   isolation: isolate;
 }
@@ -499,12 +784,19 @@ button[aria-label*="password" i]:hover:not(:disabled) {
   position: absolute;
   inset: 0;
   z-index: -1;
+
   border-radius: inherit;
+
   background: radial-gradient(
     320px circle at var(--mx, 50%) var(--my, 0%),
-    color-mix(in srgb, var(--card-accent, var(--ds-accent)) 10%, transparent),
+    color-mix(
+      in srgb,
+      var(--card-accent, var(--ds-accent)) 10%,
+      transparent
+    ),
     transparent 70%
   );
+
   opacity: 0;
   transition: opacity 300ms ease;
   pointer-events: none;
@@ -523,74 +815,126 @@ button[aria-label*="password" i]:hover:not(:disabled) {
 
 .lp-card:focus-within {
   border-color: var(--card-border-focus);
-  box-shadow: 0 0 0 3px rgba(122, 14, 34, 0.2);
+  box-shadow: 0 0 0 3px rgba(83, 165, 72, 0.12);
 }
 
-/* Card icon container */
+/* ================================================================
+   CARD ICON
+================================================================ */
+
 .lp-card-icon {
   display: grid;
   place-items: center;
+
   width: var(--icon-size);
   height: var(--icon-size);
+
   border-radius: var(--icon-radius);
+
   color: var(--icon-color);
   background: var(--icon-bg);
+
   box-shadow: inset 0 0 0 1px var(--icon-border);
+
   transition: var(--card-transition-fast);
 }
 
 .lp-card:hover .lp-card-icon {
-  background: color-mix(in srgb, var(--card-accent, var(--ds-accent)) 18%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 40%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--card-accent, var(--ds-accent)) 18%,
+    transparent
+  );
+
+  box-shadow: inset 0 0 0 1px color-mix(
+    in srgb,
+    var(--card-accent, var(--ds-accent)) 40%,
+    transparent
+  );
+
   transform: scale(1.05);
 }
 
-/* Card category badge */
+/* ================================================================
+   CARD CATEGORY BADGE
+================================================================ */
+
 .lp-card-category {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+
   padding: 0.25rem 0.75rem;
+
   border-radius: 9999px;
+
   font-size: var(--card-category-size);
   font-weight: var(--card-category-weight);
   letter-spacing: 0.05em;
   text-transform: uppercase;
+
   color: var(--card-category-color);
   background: var(--card-category-bg);
   border: 1px solid var(--card-category-border);
+
   margin-bottom: var(--card-gap);
+
   transition: var(--card-transition-fast);
 }
 
-/* Card title */
+/* ================================================================
+   CARD TITLE
+================================================================ */
+
 .lp-card-title {
   margin: 0 0 0.5rem;
+
   font-size: var(--card-title-size);
   font-weight: var(--card-title-weight);
+
   letter-spacing: -0.02em;
   line-height: 1.25;
+
   color: var(--card-title-color);
 }
 
-/* Card description */
+/* ================================================================
+   CARD DESCRIPTION
+================================================================ */
+
 .lp-card-desc {
   margin: 0;
+
   font-size: var(--card-desc-size);
   line-height: var(--card-desc-line-height);
+
   color: var(--card-desc-color);
 }
 
-/* Reduced motion & touch devices */
+/* ================================================================
+   REDUCED MOTION AND TOUCH DEVICES
+================================================================ */
+
 @media (prefers-reduced-motion: reduce), (hover: none) {
   .lp-card,
   .lp-card .lp-card-icon {
     transition: none !important;
   }
+
   .lp-card::before {
     display: none;
   }
+
   .lp-card:hover {
     transform: none;
+  }
+
+  .lp-feature-card::after,
+  .lp-pricing-card::after {
+    display: none;
+  }
+
+  .lp-pricing-card {
+    transition: none;
   }
 }

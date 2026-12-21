@@ -1,26 +1,81 @@
 import type { Metadata } from 'next';
-import { Inter, Noto_Sans_Bengali } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { Providers } from './providers';
 
-const inter = Inter({
-  subsets: ['latin'],
+const geist = localFont({
+  src: './fonts/GeistVF.woff',
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-geist',
+  weight: '100 900',
   preload: true,
 });
 
-const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ['bengali'],
+const geistMono = localFont({
+  src: './fonts/GeistMonoVF.woff',
+  display: 'swap',
+  variable: '--font-geist-mono',
+  weight: '100 900',
+  preload: false,
+});
+
+const notoSansBengali = localFont({
+  src: [
+    {
+      path: '../../public/fonts/NotoSansBengali-Regular.ttf',
+      weight: '400',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/NotoSansBengali-Bold.ttf',
+      weight: '700',
+      style: 'normal',
+    },
+  ],
   display: 'swap',
   variable: '--font-noto',
   preload: false,
-  weight: ['400', '500', '600', '700'],
 });
 
+const siteUrl = 'https://spice-route-frontend-peach.vercel.app';
+
 export const metadata: Metadata = {
-  title: 'Spice Route — Restaurant Feedback Platform',
-  description: 'Collect, analyze, and act on customer feedback for your restaurant.',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'SpiceRoute | Restaurant Feedback & Management',
+    template: '%s | SpiceRoute',
+  },
+  description:
+    'Collect customer feedback with QR codes, manage restaurant branches, monitor performance, and turn guest feedback into actionable insights with SpiceRoute.',
+  applicationName: 'SpiceRoute',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    url: siteUrl,
+    siteName: 'SpiceRoute',
+    title: 'SpiceRoute | Restaurant Feedback & Management',
+    description:
+      'A centralized platform for QR-based customer feedback, restaurant branch management, analytics, and AI-powered insights.',
+    images: [
+      {
+        url: '/spice-route-logo.webp',
+        alt: 'SpiceRoute logo',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'SpiceRoute | Restaurant Feedback & Management',
+    description:
+      'Collect feedback, manage branches, and understand your restaurant performance with SpiceRoute.',
+    images: ['/spice-route-logo.webp'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
@@ -29,8 +84,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoSansBengali.variable}`}>
-      <body className={`${inter.className} ${notoSansBengali.className}`}>
+    <html
+      lang="en"
+      className={`${geist.variable} ${geistMono.variable} ${notoSansBengali.variable}`}
+    >
+      <body className={geist.className}>
         <Providers>{children}</Providers>
       </body>
     </html>

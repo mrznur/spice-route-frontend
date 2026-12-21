@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -8,29 +9,58 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { ArrowRight, Lock, Loader2, CheckCircle, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import {
+  ArrowRight,
+  Loader2,
+  CheckCircle,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Lock,
+} from 'lucide-react';
 import { AxiosError } from 'axios';
+
 import api from '@/lib/api';
 import type { ApiError } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-const schema = z.object({
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .max(72, 'Password must be at most 72 characters')
-    .regex(/^[\x20-\x7E]+$/, 'Password must contain printable ASCII characters only'),
-  confirmPassword: z.string().min(1, 'Please confirm your password'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Passwords do not match',
-  path: ['confirmPassword'],
-});
+const RESTAURANT_IMAGE =
+  'https://images.openai.com/static-rsc-4/F9CjWLWal2fdAJpgfEqww1BKsrNxTP4OvfWY8_tNFAi6Mz7dldHkcHKvncjpQugIrPU4_9PIrpTlPU6YbCHhwSqcpQc8rbR1CTfeqneRU06JPKRiL7h8Zm9YT7dyAADwTIWq3rQy_8yEcpEGHdobw0M37v-SItUsC7a7gpYWWEc?purpose=inline';
 
-type ResetState = 'loading' | 'ready' | 'success' | 'expired' | 'invalid' | 'error' | 'missing';
+const schema = z
+  .object({
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .max(72, 'Password must be at most 72 characters')
+      .regex(
+        /^[\x20-\x7E]+$/,
+        'Password must contain printable ASCII characters only'
+      ),
+    confirmPassword: z.string().min(1, 'Please confirm your password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
 
-export default function ResetPasswordPage() {
+type FormValues = z.infer<typeof schema>;
+
+type ResetState =
+  | 'loading'
+  | 'ready'
+  | 'success'
+  | 'expired'
+  | 'invalid'
+  | 'error'
+  | 'missing';
+
+const primaryButtonClass =
+  'h-11 w-full bg-[#53A548] text-white font-semibold hover:bg-[#438A3B] focus-visible:ring-2 focus-visible:ring-[#53A548]/30 disabled:opacity-60';
+
+function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
 
@@ -42,37 +72,37 @@ export default function ResetPasswordPage() {
     register,
     handleSubmit,
     formState: { errors },
-    watch,
     setError,
     clearErrors,
-  } = useForm<{
-    password: string;
-    confirmPassword: string;
-  }>({
+  } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: 'onChange',
   });
-
-  watch('password');
-  watch('confirmPassword');
 
   useEffect(() => {
     if (!token) {
       setState('missing');
       return;
     }
+
     setState('ready');
   }, [token]);
 
-  async function onSubmit(values: { password: string; confirmPassword: string }) {
+  async function onSubmit(values: FormValues) {
+    if (!token) {
+      setState('missing');
+      return;
+    }
+
     setIsSubmitting(true);
     clearErrors();
 
     try {
       await api.post('/api/auth/reset-password', {
-        token: token!,
+        token,
         newPassword: values.password,
       });
+
       toast.success('Password has been reset successfully!');
       setState('success');
     } catch (err) {
@@ -81,21 +111,40 @@ export default function ResetPasswordPage() {
       const errorMsg = axiosErr.response?.data?.error;
 
       if (status === 400) {
-        if (errorMsg?.includes('expired') || errorMsg?.includes('Expired')) {
-          setError('confirmPassword', { message: 'This reset link has expired. Please request a new one.' });
+        if (
+          errorMsg?.includes('expired') ||
+          errorMsg?.includes('Expired')
+        ) {
+          setError('confirmPassword', {
+            message:
+              'This reset link has expired. Please request a new one.',
+          });
           setState('expired');
-        } else if (errorMsg?.includes('Invalid') || errorMsg?.includes('invalid')) {
-          setError('confirmPassword', { message: 'This reset link is invalid or has already been used.' });
+        } else if (
+          errorMsg?.includes('Invalid') ||
+          errorMsg?.includes('invalid')
+        ) {
+          setError('confirmPassword', {
+            message:
+              'This reset link is invalid or has already been used.',
+          });
           setState('invalid');
         } else {
-          setError('confirmPassword', { message: errorMsg || 'Failed to reset password. Please try again.' });
+          setError('confirmPassword', {
+            message:
+              errorMsg || 'Failed to reset password. Please try again.',
+          });
           setState('error');
         }
       } else if (status === 429) {
-        setError('confirmPassword', { message: 'Too many requests. Please wait before trying again.' });
+        setError('confirmPassword', {
+          message: 'Too many requests. Please wait before trying again.',
+        });
         setState('error');
       } else {
-        setError('confirmPassword', { message: 'An unexpected error occurred. Please try again.' });
+        setError('confirmPassword', {
+          message: 'An unexpected error occurred. Please try again.',
+        });
         setState('error');
       }
     } finally {
@@ -103,50 +152,101 @@ export default function ResetPasswordPage() {
     }
   }
 
+  function StateIcon({
+    type,
+  }: {
+    type: 'success' | 'error' | 'warning';
+  }) {
+    const styles = {
+      success: {
+        background: '#EFF8ED',
+        border: '#D5EBD0',
+        color: '#438A3B',
+      },
+      error: {
+        background: '#FEF2F2',
+        border: '#FECACA',
+        color: '#DC2626',
+      },
+      warning: {
+        background: '#FFF7ED',
+        border: '#FED7AA',
+        color: '#C2410C',
+      },
+    };
+
+    const style = styles[type];
+
+    return (
+      <div
+        className="flex h-16 w-16 items-center justify-center rounded-full border"
+        style={{
+          background: style.background,
+          borderColor: style.border,
+        }}
+      >
+        {type === 'success' ? (
+          <CheckCircle className="h-8 w-8" style={{ color: style.color }} />
+        ) : (
+          <AlertCircle className="h-8 w-8" style={{ color: style.color }} />
+        )}
+      </div>
+    );
+  }
+
+  function StateAction({
+    href,
+    children,
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) {
+    return (
+      <Link
+        href={href}
+        className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#53A548] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#438A3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#53A548]/30"
+      >
+        {children}
+      </Link>
+    );
+  }
+
   function renderState() {
     switch (state) {
       case 'loading':
         return (
-          <div className="flex flex-col items-center gap-4" style={{ color: 'var(--ds-text)' }}>
-            <Loader2 className="h-12 w-12 animate-spin" style={{ color: 'var(--ds-accent)' }} />
-            <p className="text-center text-base">Validating reset link…</p>
-            <p className="text-sm text-center" style={{ color: 'var(--ds-text-3)' }}>
-              Please wait while we verify your reset link.
-            </p>
+          <div className="flex flex-col items-center gap-4 py-8 text-center">
+            <Loader2 className="h-10 w-10 animate-spin text-[#53A548]" />
+            <div>
+              <h3 className="text-lg font-semibold text-[#1F2937]">
+                Validating reset link
+              </h3>
+              <p className="mt-2 text-sm text-[#6B7280]">
+                Please wait while we verify your reset link.
+              </p>
+            </div>
           </div>
         );
 
       case 'missing':
         return (
-          <div className="flex flex-col items-center gap-5 text-center" style={{ color: 'var(--ds-text)' }}>
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-red-muted)',
-                border: '1px solid var(--ds-red)',
-              }}
-            >
-              <AlertCircle className="h-8 w-8" style={{ color: 'var(--ds-red)' }} />
-            </div>
+          <div className="flex flex-col items-center gap-5 py-4 text-center">
+            <StateIcon type="error" />
+
             <div>
-              <h2 className="text-2xl font-bold">Missing reset token</h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                This reset link is missing the required token. Please request a new password reset link.
+              <h3 className="text-xl font-bold text-[#1F2937]">
+                Missing reset token
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+                This reset link is missing the required token. Please request
+                a new password reset link.
               </p>
             </div>
-            <Link
-              href="/forgot-password"
-              className="inline-flex items-center gap-2 mt-2"
-              style={{ color: 'var(--ds-accent-text)' }}
-            >
-              <Button
-                className="h-11"
-                style={{ background: 'var(--ds-accent)', color: '#fff' }}
-              >
-                Request new reset link
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+
+            <StateAction href="/forgot-password">
+              Request new reset link
+              <ArrowRight className="h-4 w-4" />
+            </StateAction>
           </div>
         );
 
@@ -154,29 +254,40 @@ export default function ResetPasswordPage() {
         return (
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="space-y-4"
+            className="space-y-5"
             noValidate
           >
-            <div className="space-y-1.5">
-              <Label htmlFor="password">New password</Label>
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-sm font-medium text-[#374151]">
+                New password
+              </Label>
+
               <div className="relative">
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Enter new password"
                   autoComplete="new-password"
-                  {...register('password')}
-                  aria-invalid={!!errors.password}
-                  className={`h-11 pr-11 ${errors.password ? 'border-[var(--ds-red)]' : ''}`}
                   disabled={isSubmitting}
+                  aria-invalid={!!errors.password}
+                  aria-describedby={
+                    errors.password ? 'password-error' : 'password-hint'
+                  }
+                  className={`h-11 bg-white pr-11 text-[#1F2937] placeholder:text-[#9CA3AF] ${
+                    errors.password
+                      ? 'border-red-400 focus-visible:ring-red-200'
+                      : 'border-[#D1D5DB] focus-visible:border-[#53A548] focus-visible:ring-[#53A548]/20'
+                  }`}
+                  {...register('password')}
                 />
+
                 <button
                   type="button"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  onClick={() => setShowPassword((p) => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-80"
-                  style={{ color: 'var(--ds-text-3)' }}
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  disabled={isSubmitting}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition-colors hover:text-[#374151]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -184,58 +295,76 @@ export default function ResetPasswordPage() {
                     <Eye className="h-4 w-4" />
                   )}
                 </button>
-                {errors.password && (
-                  <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>
-                    {errors.password.message}
-                  </p>
-                )}
               </div>
-              <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                Must be 8-72 characters, printable ASCII only.
-              </p>
+
+              {errors.password && (
+                <p id="password-error" className="text-xs text-red-600">
+                  {errors.password.message}
+                </p>
+              )}
+
+              {!errors.password && (
+                <p id="password-hint" className="text-xs text-[#9CA3AF]">
+                  Must be 8–72 characters, using printable ASCII characters.
+                </p>
+              )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="confirmPassword">Confirm new password</Label>
+            <div className="space-y-2">
+              <Label
+                htmlFor="confirmPassword"
+                className="text-sm font-medium text-[#374151]"
+              >
+                Confirm new password
+              </Label>
+
               <div className="relative">
                 <Input
                   id="confirmPassword"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Confirm new password"
                   autoComplete="new-password"
-                  {...register('confirmPassword')}
-                  aria-invalid={!!errors.confirmPassword}
-                  className={`h-11 pr-11 ${errors.confirmPassword ? 'border-[var(--ds-red)]' : ''}`}
                   disabled={isSubmitting}
+                  aria-invalid={!!errors.confirmPassword}
+                  aria-describedby={
+                    errors.confirmPassword ? 'confirmPassword-error' : undefined
+                  }
+                  className={`h-11 bg-white pr-11 text-[#1F2937] placeholder:text-[#9CA3AF] ${
+                    errors.confirmPassword
+                      ? 'border-red-400 focus-visible:ring-red-200'
+                      : 'border-[#D1D5DB] focus-visible:border-[#53A548] focus-visible:ring-[#53A548]/20'
+                  }`}
+                  {...register('confirmPassword')}
                 />
+
                 <Lock
-                  className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-80"
-                  style={{ color: 'var(--ds-text-3)' }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
+                  size={16}
                   aria-hidden="true"
                 />
-                {errors.confirmPassword && (
-                  <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>
-                    {errors.confirmPassword.message}
-                  </p>
-                )}
               </div>
+
+              {errors.confirmPassword && (
+                <p id="confirmPassword-error" className="text-xs text-red-600">
+                  {errors.confirmPassword.message}
+                </p>
+              )}
             </div>
 
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 font-semibold text-sm mt-2"
-              style={{ background: 'var(--ds-accent)', color: '#fff' }}
+              className={primaryButtonClass}
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Resetting…
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Resetting...
                 </>
               ) : (
                 <>
                   Reset password
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </>
               )}
             </Button>
@@ -244,246 +373,166 @@ export default function ResetPasswordPage() {
 
       case 'success':
         return (
-          <div className="flex flex-col items-center gap-5 text-center" style={{ color: 'var(--ds-text)' }}>
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-green-muted)',
-                border: '1px solid var(--ds-green)',
-              }}
-            >
-              <CheckCircle className="h-8 w-8" style={{ color: 'var(--ds-green)' }} />
-            </div>
+          <div className="flex flex-col items-center gap-5 py-4 text-center">
+            <StateIcon type="success" />
+
             <div>
-              <h2 className="text-2xl font-bold">Password reset!</h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                Your password has been updated. You can now sign in with your new password.
+              <h3 className="text-xl font-bold text-[#1F2937]">
+                Password reset!
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+                Your password has been updated. You can now sign in with your
+                new password.
               </p>
             </div>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 mt-2"
-              style={{ color: 'var(--ds-accent-text)' }}
-            >
-              <Button
-                className="h-11"
-                style={{ background: 'var(--ds-accent)', color: '#fff' }}
-              >
-                Sign in to dashboard
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+
+            <StateAction href="/login">
+              Sign in to dashboard
+              <ArrowRight className="h-4 w-4" />
+            </StateAction>
           </div>
         );
 
       case 'expired':
         return (
-          <div className="flex flex-col items-center gap-5 text-center" style={{ color: 'var(--ds-text)' }}>
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-orange-muted)',
-                border: '1px solid var(--ds-orange)',
-              }}
-            >
-              <AlertCircle className="h-8 w-8" style={{ color: 'var(--ds-orange)' }} />
-            </div>
+          <div className="flex flex-col items-center gap-5 py-4 text-center">
+            <StateIcon type="warning" />
+
             <div>
-              <h2 className="text-2xl font-bold">Reset link expired</h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                This password reset link has expired. Reset links are valid for 30 minutes.
+              <h3 className="text-xl font-bold text-[#1F2937]">
+                Reset link expired
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+                This password reset link has expired. Reset links are valid
+                for 30 minutes.
               </p>
             </div>
-            <Link
-              href="/forgot-password"
-              className="inline-flex items-center gap-2 mt-2"
-              style={{ color: 'var(--ds-accent-text)' }}
-            >
-              <Button
-                className="h-11"
-                style={{ background: 'var(--ds-accent)', color: '#fff' }}
-              >
-                Request new reset link
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+
+            <StateAction href="/forgot-password">
+              Request new reset link
+              <ArrowRight className="h-4 w-4" />
+            </StateAction>
           </div>
         );
 
       case 'invalid':
         return (
-          <div className="flex flex-col items-center gap-5 text-center" style={{ color: 'var(--ds-text)' }}>
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-red-muted)',
-                border: '1px solid var(--ds-red)',
-              }}
-            >
-              <AlertCircle className="h-8 w-8" style={{ color: 'var(--ds-red)' }} />
-            </div>
+          <div className="flex flex-col items-center gap-5 py-4 text-center">
+            <StateIcon type="error" />
+
             <div>
-              <h2 className="text-2xl font-bold">Invalid reset link</h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
+              <h3 className="text-xl font-bold text-[#1F2937]">
+                Invalid reset link
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
                 This password reset link is not valid or has already been used.
               </p>
             </div>
-            <Link
-              href="/forgot-password"
-              className="inline-flex items-center gap-2 mt-2"
-              style={{ color: 'var(--ds-accent-text)' }}
-            >
-              <Button
-                className="h-11"
-                style={{ background: 'var(--ds-accent)', color: '#fff' }}
-              >
-                Request new reset link
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+
+            <StateAction href="/forgot-password">
+              Request new reset link
+              <ArrowRight className="h-4 w-4" />
+            </StateAction>
           </div>
         );
 
       case 'error':
       default:
         return (
-          <div className="flex flex-col items-center gap-5 text-center" style={{ color: 'var(--ds-text)' }}>
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-red-muted)',
-                border: '1px solid var(--ds-red)',
-              }}
-            >
-              <AlertCircle className="h-8 w-8" style={{ color: 'var(--ds-red)' }} />
-            </div>
+          <div className="flex flex-col items-center gap-5 py-4 text-center">
+            <StateIcon type="error" />
+
             <div>
-              <h2 className="text-2xl font-bold">Something went wrong</h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                We couldn&apos;t reset your password. Please try again or request a new link.
+              <h3 className="text-xl font-bold text-[#1F2937]">
+                Something went wrong
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+                We couldn&apos;t reset your password. Please try again or
+                request a new reset link.
               </p>
             </div>
-            <Link
-              href="/forgot-password"
-              className="inline-flex items-center gap-2 mt-2"
-              style={{ color: 'var(--ds-accent-text)' }}
-            >
-              <Button
-                className="h-11"
-                style={{ background: 'var(--ds-accent)', color: '#fff' }}
-              >
-                Request new reset link
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+
+            <StateAction href="/forgot-password">
+              Request new reset link
+              <ArrowRight className="h-4 w-4" />
+            </StateAction>
           </div>
         );
     }
   }
 
   return (
-    <main className="min-h-screen flex" style={{ background: 'var(--ds-bg)' }}>
-      <aside
-        className="hidden lg:flex lg:w-[46%] xl:w-5/12 flex-col justify-between relative overflow-hidden p-12 xl:p-16"
-        style={{
-          background: 'var(--ds-sidebar)',
-          borderRight: '1px solid var(--ds-border)',
-        }}
-      >
-        <div
-          className="absolute -top-40 -left-40 w-[480px] h-[480px] rounded-full pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(122,14,34,0.18), transparent 70%)',
-          }}
+    <main className="flex min-h-screen bg-white">
+      {/* Left branding panel */}
+      <aside className="relative hidden overflow-hidden lg:flex lg:w-[47%] lg:flex-col lg:justify-between xl:w-5/12">
+        <Image
+          src={RESTAURANT_IMAGE}
+          alt="Restaurant dining experience"
+          fill
+          priority
+          sizes="(max-width: 1280px) 47vw, 41.67vw"
+          className="object-cover"
         />
 
-        <div
-          className="absolute bottom-[-180px] right-[-160px] w-[500px] h-[500px] rounded-full pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(245,124,0,0.07), transparent 70%)',
-          }}
-        />
+        <div className="absolute inset-0 bg-white/85" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#EAF4E8]/50 via-white/20 to-white/70" />
 
-        <Link
-          href="/"
-          aria-label="Spice Route home"
-          className="logo-link relative z-10 inline-flex w-fit"
-        >
-          <Image
-            src="/spice-route-logo.webp"
-            alt="Spice Route"
-            width={150}
-            height={76}
-            priority
-            className="object-contain"
-            style={{ opacity: 0.95 }}
-          />
-        </Link>
+        <div className="relative z-10 p-12 xl:p-16">
+          <Link href="/" aria-label="Spice Route home" className="inline-flex">
+            <Image
+              src="/spice-route-logo.webp"
+              alt="Spice Route"
+              width={150}
+              height={76}
+              priority
+              className="h-auto w-[150px] object-contain"
+            />
+          </Link>
+        </div>
 
-        <div className="relative z-10 max-w-lg py-10">
+        <div className="relative z-10 max-w-xl px-12 pb-16 xl:px-16">
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-sm font-medium transition-colors mb-6"
-            style={{ color: 'var(--ds-accent-text)' }}
+            className="mb-8 inline-flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white/80 px-4 py-2.5 text-sm font-medium text-[#374151] transition-colors hover:border-[#53A548] hover:bg-white hover:text-[#438A3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#53A548]/30"
           >
-            <span className="text-xs">←</span> Back to Home
+            <span aria-hidden="true">←</span>
+            Back to Home
           </Link>
-          <p
-            className="text-[11px] font-semibold tracking-widest uppercase mb-6"
-            style={{ color: 'var(--ds-accent-text)' }}
-          >
-            Reset your password
+
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-[#438A3B]">
+            Account security
           </p>
 
-          <h1
-            className="text-4xl xl:text-5xl font-bold leading-[1.15] tracking-tight"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            Set a new
+          <h1 className="text-4xl font-bold leading-[1.15] tracking-tight text-[#1F2937] xl:text-5xl">
+            A fresh start
             <br />
-            password
+            begins with
             <br />
-            <span style={{ color: 'var(--ds-accent-text)' }}>
-              for your account.
-            </span>
+            <span className="text-[#438A3B]">a secure password.</span>
           </h1>
 
-          <p
-            className="mt-5 text-sm xl:text-base leading-relaxed"
-            style={{ color: 'var(--ds-text-2)', maxWidth: '22rem' }}
-          >
-            Your new password must be different from previous passwords.
-            Make it strong and memorable.
+          <p className="mt-6 max-w-md text-base leading-relaxed text-[#6B7280]">
+            Choose a strong password to protect your SpiceRoute account and
+            get back to managing your restaurant.
           </p>
         </div>
 
-        <div
-          className="relative z-10 flex items-center justify-between text-xs"
-          style={{ color: 'var(--ds-text-3)' }}
-        >
+        <div className="relative z-10 flex items-center justify-between px-12 pb-8 text-xs text-[#9CA3AF] xl:px-16">
           <span>© {new Date().getFullYear()} Spice Route</span>
           <span>Built for better dining experiences.</span>
         </div>
       </aside>
 
-      <section
-        className="flex flex-1 flex-col justify-center items-center px-6 py-10 sm:px-10 relative"
-        style={{ background: 'var(--ds-bg)' }}
-      >
-        <div
-          className="lg:hidden absolute top-0 left-0 right-0 h-72 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(ellipse at top, rgba(122,14,34,0.1), transparent 70%)',
-          }}
-        />
+      {/* Right form panel */}
+      <section className="relative flex min-h-screen flex-1 flex-col items-center justify-center bg-white px-5 py-10 sm:px-10 lg:px-12">
+        <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-[#F7FBF6] to-transparent lg:hidden" />
 
-          <div className="relative z-10 w-full max-w-[400px]">
+        <div className="relative z-10 w-full max-w-[420px]">
+          {/* Mobile logo */}
           <Link
             href="/"
-            className="logo-link lg:hidden flex items-center justify-center mb-10"
+            aria-label="Spice Route home"
+            className="mb-10 flex justify-center lg:hidden"
           >
             <Image
               src="/spice-route-logo.webp"
@@ -491,45 +540,28 @@ export default function ResetPasswordPage() {
               width={130}
               height={66}
               priority
-              className="object-contain"
+              className="h-auto w-[130px] object-contain"
             />
           </Link>
 
-            <div className="lg:hidden mb-4">
-              <Link
-                href="/"
-                className="flex items-center gap-1 text-sm font-medium transition-colors justify-center"
-                style={{ color: 'var(--ds-accent-text)' }}
-              >
-                <span className="text-xs">←</span> Back to Home
-              </Link>
-            </div>
-
-            <div className="mb-8">
-            <h2
-              className="text-2xl sm:text-[28px] font-bold tracking-tight"
-              style={{ color: 'var(--ds-text)' }}
-            >
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold tracking-tight text-[#1F2937] sm:text-[28px]">
               Reset your password
             </h2>
 
-            <p className="text-sm mt-2" style={{ color: 'var(--ds-text-2)' }}>
-              Enter your new password below. It must be 8-72 characters.
+            <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+              Enter your new password below. It must be 8–72 characters.
             </p>
           </div>
 
           {renderState()}
 
-          <div
-            className="mt-7 pt-6 text-center"
-            style={{ borderTop: '1px solid var(--ds-border)' }}
-          >
-            <p className="text-sm" style={{ color: 'var(--ds-text-3)' }}>
+          <div className="mt-8 border-t border-[#E5E7EB] pt-6 text-center">
+            <p className="text-sm text-[#6B7280]">
               Remember your password?{' '}
               <Link
                 href="/login"
-                className="font-semibold hover:underline"
-                style={{ color: 'var(--ds-accent-text)' }}
+                className="font-semibold text-[#438A3B] transition-colors hover:text-[#326D2C] hover:underline"
               >
                 Sign in
               </Link>
@@ -538,5 +570,22 @@ export default function ResetPasswordPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-white">
+          <div className="flex flex-col items-center gap-4">
+            <Loader2 className="h-9 w-9 animate-spin text-[#53A548]" />
+            <p className="text-sm text-[#6B7280]">Loading...</p>
+          </div>
+        </main>
+      }
+    >
+      <ResetPasswordContent />
+    </Suspense>
   );
 }

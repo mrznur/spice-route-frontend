@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,16 +9,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import {
+  ArrowLeft,
+  ArrowRight,
   Eye,
   EyeOff,
-  ArrowRight,
-  MessageSquare,
-  BarChart3,
-  GitBranch,
+  Mail,
+  LockKeyhole,
   AlertCircle,
   Loader2,
 } from "lucide-react";
 import { AxiosError } from "axios";
+
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AuthResponse, ApiError } from "@/types";
@@ -33,11 +34,14 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-const stats = [
-  { value: "10k+", label: "Feedback collected" },
-  { value: "4.7", label: "Avg. rating lift" },
-  { value: "3 min", label: "Setup time" },
-];
+const RESTAURANT_IMAGE =
+  "https://images.openai.com/static-rsc-4/F9CjWLWal2fdAJpgfEqww1BKsrNxTP4OvfWY8_tNFAi6Mz7dldHkcHKvncjpQugIrPU4_9PIrpTlPU6YbCHhwSqcpQc8rbR1CTfeqneRU06JPKRiL7h8Zm9YT7dyAADwTIWq3rQy_8yEcpEGHdobw0M37v-SItUsC7a7gpYWWEc?purpose=inline";
+
+const inputClassName =
+  "h-12 w-full border-[#D9DEE5] bg-white pl-10 text-[#111827] placeholder:text-[#9CA3AF] focus-visible:border-[#59A653] focus-visible:ring-[#59A653]/20";
+
+const primaryButtonClassName =
+  "h-12 w-full bg-[#59A653] text-white hover:bg-[#438A3B] focus-visible:ring-[#59A653]/30";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -55,16 +59,17 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
+    defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(values: FormData) {
+  const onSubmit = async (values: FormData) => {
     setLoginError("");
     setIsUnverifiedOwner(false);
 
     try {
       const { data } = await api.post<AuthResponse>(
         "/api/auth/login",
-        values,
+        values
       );
 
       login(data);
@@ -72,465 +77,317 @@ export default function LoginPage() {
 
       if (data.role === "SUPER_ADMIN") {
         router.push("/admin");
-      } else {
-        const params = new URLSearchParams(window.location.search);
-        const isGrowthPayment =
-          params.get("plan") === "GROWTH" && params.get("action") === "PAY";
-
-        router.push(
-          isGrowthPayment
-            ? "/dashboard/subscription?intent=GROWTH_PAY"
-            : "/dashboard",
-        );
+        return;
       }
-    } catch (err) {
-      const axiosErr = err as AxiosError<ApiError>;
-      const status = axiosErr.response?.status;
-      const errorMsg = axiosErr.response?.data?.error;
+
+      const params = new URLSearchParams(window.location.search);
+
+      if (
+        params.get("plan") === "GROWTH" &&
+        params.get("action") === "PAY"
+      ) {
+        router.push("/dashboard/subscription?intent=GROWTH_PAY");
+        return;
+      }
+
+      router.push("/dashboard");
+    } catch (error) {
+      const axiosError = error as AxiosError<ApiError>;
+      const status = axiosError.response?.status;
+      const message = axiosError.response?.data?.error;
 
       if (status === 401) {
         setLoginError("Invalid email or password. Please try again.");
-      } else if (status === 403 && errorMsg?.includes("not verified")) {
+      } else if (
+        status === 403 &&
+        message?.toLowerCase().includes("not verified")
+      ) {
         setIsUnverifiedOwner(true);
         setResendEmail(values.email);
         setLoginError(
-          "Your email is not verified. Please check your inbox for the verification link.",
+          "Your email is not verified. Please check your inbox for the verification link."
         );
       } else {
         setLoginError(
-          errorMsg || "Unable to sign in. Please try again.",
+          message || "Unable to sign in. Please try again."
         );
       }
     }
-  }
+  };
 
-  async function handleResendVerification(
-    e: React.FormEvent<HTMLFormElement>,
-  ) {
-    e.preventDefault();
+  const handleResendVerification = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
 
-    if (!resendEmail.trim() || isResending) return;
+    const email = resendEmail.trim();
+    if (!email || isResending) return;
 
     setIsResending(true);
 
     try {
-      await api.post("/api/auth/resend-verification", {
-        email: resendEmail.trim(),
-      });
-
+      await api.post("/api/auth/resend-verification", { email });
       toast.success("Verification email sent. Please check your inbox.");
-    } catch (err) {
-      const axiosErr = err as AxiosError<ApiError>;
-      const status = axiosErr.response?.status;
-      const errorMsg = axiosErr.response?.data?.error;
+    } catch (error) {
+      const axiosError = error as AxiosError<ApiError>;
+      const status = axiosError.response?.status;
+      const message = axiosError.response?.data?.error;
 
       if (status === 429) {
-        toast.error(
-          "Too many requests. Please wait before trying again.",
-        );
+        toast.error("Too many requests. Please wait before trying again.");
       } else if (status === 400) {
-        toast.error(errorMsg || "Unable to resend verification email.");
+        toast.error(message || "Unable to resend verification email.");
       } else {
-        toast.error("Failed to resend email. Please try again.");
+        toast.error("Unable to resend verification email.");
       }
     } finally {
       setIsResending(false);
     }
-  }
+  };
 
   return (
-    <main className="min-h-screen flex" style={{ background: "var(--ds-bg)" }}>
-      <aside
-        className="hidden lg:flex lg:w-[46%] xl:w-5/12 flex-col justify-between relative overflow-hidden p-10 xl:p-14"
-        style={{
-          background: "var(--ds-sidebar)",
-          borderRight: "1px solid var(--ds-border)",
-        }}
-      >
-        <Link
-          href="/"
-          aria-label="SpiceRoute home"
-          className="logo-link relative z-10 inline-flex w-fit mb-10"
-        >
-          <Image
-            src="/spice-route-logo.webp"
-            alt="SpiceRoute"
-            width={140}
-            height={71}
-            priority
-            className="object-contain"
-            style={{ opacity: 0.95 }}
-          />
-        </Link>
-
-        <div className="relative z-10 max-w-lg py-8">
-          <p
-            className="text-[11px] font-semibold tracking-widest uppercase mb-5"
-            style={{ color: "var(--ds-accent-text)" }}
-          >
-            Restaurant feedback platform
-          </p>
-
-          <h1
-            className="text-4xl xl:text-5xl font-bold leading-[1.15] tracking-tight"
-            style={{ color: "var(--ds-text)" }}
-          >
-            Welcome back
-            <br />
-            <span style={{ color: "var(--ds-accent-text)" }}>
-              to SpiceRoute
-            </span>
-          </h1>
-
-          <p
-            className="mt-4 text-sm xl:text-base leading-relaxed"
-            style={{ color: "var(--ds-text-2)", maxWidth: "22rem" }}
-          >
-            Sign in to your dashboard and start listening to your guests.
-          </p>
-
-          <div className="mt-8 flex items-center gap-5">
-            {stats.map((s, i) => (
-              <div key={i}>
-                <p
-                  className="text-xl font-bold"
-                  style={{ color: "var(--ds-text)" }}
-                >
-                  {s.value}
-                </p>
-                <p
-                  className="text-xs mt-0.5"
-                  style={{ color: "var(--ds-text-3)" }}
-                >
-                  {s.label}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div
-            className="mt-8 mb-6 h-px"
-            style={{ background: "var(--ds-border)" }}
-          />
-
-          <div className="space-y-3">
-            <FeatureItem
-              icon={<MessageSquare className="h-4 w-4" />}
-              title="Centralized feedback inbox"
-              description="Every guest opinion, filtered and organized."
-            />
-            <FeatureItem
-              icon={<BarChart3 className="h-4 w-4" />}
-              title="Actionable analytics"
-              description="Turn ratings into decisions your team can act on."
-            />
-            <FeatureItem
-              icon={<GitBranch className="h-4 w-4" />}
-              title="Multi-branch management"
-              description="All locations in one view. Managers see only their branch."
-            />
-          </div>
-
-          <div
-            className="mt-8 rounded-lg p-4"
-            style={{
-              background: "rgba(255,255,255,0.02)",
-              border: "1px solid var(--ds-border)",
-            }}
-          >
-            <div className="flex gap-0.5 mb-3">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <svg
-                  key={s}
-                  viewBox="0 0 20 20"
-                  className="w-3.5 h-3.5"
-                  style={{ fill: "var(--ds-orange)" }}
-                  aria-hidden="true"
-                >
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3 1.04-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034-1.539-1.118 1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-              ))}
-            </div>
-
-            <p
-              className="text-sm leading-relaxed"
-              style={{ color: "var(--ds-text-2)" }}
-            >
-              &ldquo;Our average rating went from 3.8 to 4.6 in three months. We
-              now respond to every concern the same day.&rdquo;
-            </p>
-
-            <p className="text-xs mt-3" style={{ color: "var(--ds-text-3)" }}>
-              — General Manager, Dhaka branch
-            </p>
-          </div>
-        </div>
-
+    <main className="min-h-screen bg-white lg:grid lg:grid-cols-[47%_53%]">
+      {/* Branding panel */}
+      <aside className="relative hidden min-h-screen overflow-hidden bg-[#F4F7F2] lg:flex lg:flex-col lg:justify-between">
         <div
-          className="relative z-10 flex items-center justify-between text-xs"
-          style={{ color: "var(--ds-text-3)" }}
-        >
-          <span>© {new Date().getFullYear()} SpiceRoute</span>
-          <span>Built for better dining experiences.</span>
-        </div>
-      </aside>
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url("${RESTAURANT_IMAGE}")` }}
+        />
 
-      <section
-        className="flex flex-1 flex-col justify-center items-center px-6 py-10 sm:px-10 relative"
-        style={{ background: "var(--ds-bg)" }}
-      >
-        <div className="relative z-10 w-full max-w-[420px]">
-          <Link
-            href="/"
-            className="logo-link flex items-center justify-center mb-8"
-          >
+        <div className="absolute inset-0 bg-white/75" />
+        <div className="absolute inset-0 bg-gradient-to-br from-white/80 via-white/50 to-[#E8F2E5]/80" />
+
+        <div className="absolute -bottom-48 -left-40 h-[580px] w-[580px] rounded-full bg-[#59A653]/10" />
+        <div className="absolute -bottom-32 -left-24 h-[420px] w-[420px] rounded-full border border-[#59A653]/15" />
+
+        <div className="relative z-10 px-14 pt-12 xl:px-20">
+          <Link href="/" className="inline-flex items-center">
             <Image
               src="/spice-route-logo.webp"
               alt="SpiceRoute"
-              width={120}
-              height={61}
+              width={174}
+              height={48}
               priority
-              className="object-contain"
+              className="h-auto w-[174px] object-contain"
+            />
+          </Link>
+        </div>
+
+        <div className="relative z-10 max-w-xl px-14 pb-24 xl:px-20">
+
+          <h1 className="max-w-lg text-4xl font-semibold leading-[1.2] tracking-tight text-[#111827] xl:text-5xl">
+            Run your restaurant with <span className="text-[#59A653]">greater clarity.</span>
+          </h1>
+
+          <p className="mt-6 max-w-md text-lg leading-8 text-[#596273]">
+            Manage operations, understand customers, and grow your business.
+          </p>
+        </div>
+
+        <div className="relative z-10 px-14 pb-8 text-sm text-[#6B7280] xl:px-20">
+          © {new Date().getFullYear()} SpiceRoute. All rights reserved.
+        </div>
+      </aside>
+
+      {/* Login panel */}
+      <section className="relative flex min-h-screen flex-col px-6 py-6 sm:px-10 lg:px-14 xl:px-20">
+        <header className="flex items-center justify-between">
+          <Link href="/" className="lg:hidden">
+            <Image
+              src="/spice-route-logo.webp"
+              alt="SpiceRoute"
+              width={150}
+              height={42}
+              priority
+              className="h-auto w-[150px] object-contain"
             />
           </Link>
 
-          <div className="mb-7">
-            <h2
-              className="text-2xl sm:text-[28px] font-bold tracking-tight"
-              style={{ color: "var(--ds-text)" }}
-            >
-              Sign in to your account
-            </h2>
-
-            <div className="flex items-center gap-2 mt-3">
-              <Link
-                href="/"
-                className="flex items-center gap-1 text-sm font-medium transition-colors"
-                style={{ color: "var(--ds-accent-text)" }}
-              >
-                <span className="text-xs">←</span> Back to Home
-              </Link>
-            </div>
-
-            <p className="text-sm mt-2" style={{ color: "var(--ds-text-2)" }}>
-              Enter your credentials to access the dashboard.
-            </p>
-          </div>
-
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="space-y-5"
-            noValidate
+          <Link
+            href="/"
+            className="ml-auto inline-flex items-center gap-2 text-sm font-medium text-[#6B7280] transition hover:text-[#59A653]"
           >
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email address</Label>
+            <ArrowLeft size={16} />
+            Back to Home
+          </Link>
+        </header>
 
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@restaurant.com"
-                autoComplete="email"
-                {...register("email")}
-                aria-invalid={!!errors.email}
-                className={`h-11 ${errors.email ? "border-[var(--ds-red)]" : ""}`}
-              />
+        <div className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-[430px]">
+            <div className="mb-9">
+              <p className="mb-5 text-xs font-semibold tracking-[0.16em] text-[#59A653]">
+                SPICEROUTE <span className="mx-2 text-[#C4C9D0]">/</span>
+                <span className="text-[#9299A5]">ACCOUNT</span>
+              </p>
 
-              {errors.email && (
-                <p className="text-xs" style={{ color: "var(--ds-red-text)" }}>
-                  {errors.email.message}
-                </p>
-              )}
+              <h2 className="text-3xl font-semibold tracking-tight text-[#111827]">
+                Welcome back
+              </h2>
+
+              <p className="mt-3 text-[15px] text-[#6B7280]">
+                Sign in to access your SpiceRoute workspace.
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-
-                <Link
-                  href="/forgot-password"
-                  className="text-sm hover:underline"
-                  style={{ color: "var(--ds-accent-text)" }}
-                >
-                  Forgot password?
-                </Link>
-              </div>
-
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
-                  autoComplete="current-password"
-                  {...register("password")}
-                  aria-invalid={!!errors.password}
-                  className={`h-11 pr-11 ${errors.password ? "border-[var(--ds-red)]" : ""}`}
-                />
-
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((p) => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-80"
-                  style={{ color: "var(--ds-text-3)" }}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-
-              {errors.password && (
-                <p className="text-xs" style={{ color: "var(--ds-red-text)" }}>
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
-
-            {loginError && (
-              <div
-                role="alert"
-                aria-live="polite"
-                className="flex items-start gap-2 rounded-lg border px-3 py-3 text-sm"
-                style={{
-                  color: "var(--ds-red-text)",
-                  background: "var(--ds-red-muted)",
-                  borderColor: "var(--ds-red)",
-                }}
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full h-11 font-semibold text-sm mt-2"
-              style={{ background: "var(--ds-accent)", color: "#fff" }}
-            >
-              {isSubmitting ? (
-                <>
-                  <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin mr-2" />
-                  Signing in…
-                </>
-              ) : (
-                <>
-                  Sign in to dashboard
-                  <ArrowRight className="h-4 w-4 ml-2" />
-                </>
-              )}
-            </Button>
-          </form>
-
-          {isUnverifiedOwner && (
-            <form
-              onSubmit={handleResendVerification}
-              className="space-y-3 pt-4 mt-4"
-              style={{ borderTop: "1px solid var(--ds-border)" }}
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="resend-email">
-                  Resend verification email
+            <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-sm font-medium text-[#374151]">
+                  Email address
                 </Label>
 
-                <div className="flex gap-2">
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9CA3AF]" />
                   <Input
-                    id="resend-email"
+                    id="email"
                     type="email"
-                    placeholder="your@email.com"
-                    value={resendEmail}
-                    onChange={(e) => setResendEmail(e.target.value)}
-                    disabled={isResending}
                     autoComplete="email"
-                    className="h-11 flex-1"
+                    placeholder="name@restaurant.com"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "email-error" : undefined}
+                    className={inputClassName}
+                    {...register("email")}
+                  />
+                </div>
+
+                {errors.email && (
+                  <p id="email-error" className="text-sm text-red-600">
+                    {errors.email.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password" className="text-sm font-medium text-[#374151]">
+                    Password
+                  </Label>
+
+                  <Link
+                    href="/forgot-password"
+                    className="text-sm font-medium text-[#59A653] transition hover:text-[#438A3B]"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9CA3AF]" />
+
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? "password-error" : undefined}
+                    className={`${inputClassName} pr-12`}
+                    {...register("password")}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition hover:text-[#374151]"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+
+                {errors.password && (
+                  <p id="password-error" className="text-sm text-red-600">
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              {loginError && (
+                <div
+                  role="alert"
+                  className="flex gap-3 rounded-lg border border-red-100 bg-red-50 p-3.5 text-sm text-red-700"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>{loginError}</p>
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className={primaryButtonClassName}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Sign in
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            </form>
+
+            {isUnverifiedOwner && (
+              <div className="mt-5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+                <p className="text-sm font-medium text-[#111827]">
+                  Need another verification email?
+                </p>
+
+                <form onSubmit={handleResendVerification} className="mt-3 space-y-3">
+                  <Input
+                    type="email"
+                    value={resendEmail}
+                    onChange={(event) => setResendEmail(event.target.value)}
+                    required
+                    aria-label="Email address for verification"
+                    className="h-11 border-[#D9DEE5] bg-white"
                   />
 
                   <Button
                     type="submit"
+                    variant="outline"
                     disabled={isResending || !resendEmail.trim()}
-                    className="h-11"
-                    style={{
-                      background: "var(--ds-accent)",
-                      color: "#fff",
-                    }}
+                    className="h-10 w-full border-[#59A653] text-[#438A3B] hover:bg-[#59A653]/5"
                   >
-                    {isResending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Sending…
-                      </>
-                    ) : (
-                      "Resend email"
-                    )}
+                    {isResending ? "Sending..." : "Resend verification email"}
                   </Button>
-                </div>
+                </form>
 
-                <p className="text-xs" style={{ color: "var(--ds-text-3)" }}>
-                  Rate limited to 3 requests per hour. We don&apos;t reveal
-                  whether an email is registered.
+                <p className="mt-3 text-xs leading-5 text-[#6B7280]">
+                  For security, we limit resend requests to 3 per hour.
+                  The response does not reveal whether an email is registered.
                 </p>
               </div>
-            </form>
-          )}
+            )}
 
-          <div
-            className="mt-6 pt-5 text-center"
-            style={{ borderTop: "1px solid var(--ds-border)" }}
-          >
-            <p className="text-sm" style={{ color: "var(--ds-text-3)" }}>
-              Don&apos;t have an account?{" "}
-              <Link
-                href="/register"
-                className="font-semibold hover:underline"
-                style={{ color: "var(--ds-accent-text)" }}
-              >
-                Register your restaurant
-              </Link>
-            </p>
+            <div className="my-7 flex items-center gap-4">
+              <div className="h-px flex-1 bg-[#E5E7EB]" />
+              <span className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
+                New to SpiceRoute?
+              </span>
+              <div className="h-px flex-1 bg-[#E5E7EB]" />
+            </div>
+
+            <Link
+              href="/register"
+              className="flex h-12 w-full items-center justify-center rounded-lg border border-[#D9DEE5] bg-white text-sm font-semibold text-[#374151] transition hover:border-[#59A653] hover:bg-[#59A653]/5 hover:text-[#438A3B]"
+            >
+              Create an account
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
           </div>
         </div>
+
+        <footer className="flex items-center justify-between border-t border-[#EEF0F2] pt-5 text-xs text-[#9CA3AF] lg:border-0 lg:pt-0">
+          <span>© {new Date().getFullYear()} SpiceRoute</span>
+          <Link href="/help" className="transition hover:text-[#59A653]">
+            Help center
+          </Link>
+        </footer>
       </section>
     </main>
-  );
-}
-
-function FeatureItem({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div
-        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
-        style={{
-          background: "var(--ds-elevated)",
-          color: "var(--ds-accent-text)",
-          border: "1px solid var(--ds-border)",
-        }}
-        aria-hidden="true"
-      >
-        {icon}
-      </div>
-
-      <div>
-        <p
-          className="text-xs font-semibold"
-          style={{ color: "var(--ds-text)" }}
-        >
-          {title}
-        </p>
-        <p className="text-xs mt-0.5" style={{ color: "var(--ds-text-3)" }}>
-          {description}
-        </p>
-      </div>
-    </div>
   );
 }

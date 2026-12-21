@@ -1,73 +1,174 @@
 
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AxiosError } from 'axios';
 import {
-  CheckCircle,
   AlertCircle,
+  CheckCircle,
   Loader2,
   X,
+  ArrowRight,
 } from 'lucide-react';
-import api from '@/lib/api';
 import { toast } from 'sonner';
+
+import api from '@/lib/api';
+import type { ApiError } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { ApiError } from '@/types';
 
 type VerifyState = 'loading' | 'success' | 'expired' | 'invalid' | 'error';
 
-export default function VerifyEmailPage() {
+function ResendForm() {
+  const [email, setEmail] = useState('');
+  const [isResending, setIsResending] = useState(false);
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    const normalizedEmail = email.trim();
+
+    if (!normalizedEmail || isResending) return;
+
+    setIsResending(true);
+
+    try {
+      await api.post('/api/auth/resend-verification', {
+        email: normalizedEmail,
+      });
+
+      toast.success('Verification email sent. Please check your inbox.');
+      setEmail('');
+    } catch (err) {
+      const axiosErr = err as AxiosError<ApiError>;
+      const status = axiosErr.response?.status;
+      const errorMessage = axiosErr.response?.data?.error;
+
+      if (status === 429) {
+        toast.error('Too many requests. Please wait before trying again.');
+      } else if (status === 400) {
+        toast.error(errorMessage || 'Unable to resend verification email.');
+      } else {
+        toast.error('Failed to resend email. Please try again.');
+      }
+    } finally {
+      setIsResending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="w-full space-y-3">
+      <div className="text-left">
+        <label
+          htmlFor="resend-email"
+          className="mb-2 block text-sm font-medium text-[#374151]"
+        >
+          Email address
+        </label>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Input
+            id="resend-email"
+            type="email"
+            placeholder="your@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isResending}
+            required
+            className="h-11 flex-1 border-[#D1D5DB] bg-white text-[#1F2937] placeholder:text-[#9CA3AF] focus-visible:border-[#53A548] focus-visible:ring-[#53A548]/20"
+          />
+
+          <Button
+            type="submit"
+            disabled={isResending || !email.trim()}
+            className="h-11 shrink-0 bg-[#53A548] px-5 text-white hover:bg-[#438A3B]"
+          >
+            {isResending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Sending...
+              </>
+            ) : (
+              'Resend email'
+            )}
+          </Button>
+        </div>
+      </div>
+
+      <p className="text-left text-xs leading-relaxed text-[#9CA3AF]">
+        Rate limited to 3 requests per hour. We don&apos;t reveal whether an
+        email is registered.
+      </p>
+    </form>
+  );
+}
+
+const stateContent: Record<
+  Exclude<VerifyState, 'loading'>,
+  {
+    title: string;
+    description: string;
+    icon: typeof CheckCircle;
+    color: string;
+    background: string;
+    border: string;
+    showResend?: boolean;
+  }
+> = {
+  success: {
+    title: 'Email verified successfully',
+    description:
+      'Your email address has been confirmed. You will be redirected to your dashboard shortly.',
+    icon: CheckCircle,
+    color: '#438A3B',
+    background: '#EFF8ED',
+    border: '#D5EBD0',
+  },
+  expired: {
+    title: 'Verification link expired',
+    description:
+      'This verification link has expired. Verification links are valid for 24 hours. Request a new link to continue.',
+    icon: AlertCircle,
+    color: '#C2410C',
+    background: '#FFF7ED',
+    border: '#FED7AA',
+    showResend: true,
+  },
+  invalid: {
+    title: 'Invalid verification link',
+    description:
+      'This verification link is invalid or has already been used. You can request a new verification email below.',
+    icon: X,
+    color: '#DC2626',
+    background: '#FEF2F2',
+    border: '#FECACA',
+    showResend: true,
+  },
+  error: {
+    title: 'Verification unsuccessful',
+    description:
+      "We couldn't verify your email address. Please try again or request a new verification link.",
+    icon: AlertCircle,
+    color: '#DC2626',
+    background: '#FEF2F2',
+    border: '#FECACA',
+    showResend: true,
+  },
+};
+
+function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
 
   const [state, setState] = useState<VerifyState>('loading');
-  const [resendEmail, setResendEmail] = useState('');
-  const [isResending, setIsResending] = useState(false);
 
-  // Prevent duplicate verification requests in React Strict Mode.
   const submittedToken = useRef<string | null>(null);
   const successToastShown = useRef(false);
 
-  const verifyToken = useCallback(async () => {
-    if (!token) {
-      setState('invalid');
-      return;
-    }
-
-    try {
-      await api.post('/api/auth/verify-email', { token });
-      setState('success');
-    } catch (err) {
-      const axiosErr = err as AxiosError<ApiError>;
-      const status = axiosErr.response?.status;
-      const errorMsg = axiosErr.response?.data?.error ?? '';
-      const normalizedError = errorMsg.toLowerCase();
-
-      // Some backends return 400 when a previously used token
-      // belongs to an account that is already verified.
-      if (
-        normalizedError.includes('already verified') ||
-        normalizedError.includes('already been verified')
-      ) {
-        setState('success');
-      } else if (status === 400) {
-        if (normalizedError.includes('expired')) {
-          setState('expired');
-        } else {
-          setState('invalid');
-        }
-      } else {
-        setState('error');
-      }
-    }
-  }, [token]);
-
-  // Submit once for each token.
   useEffect(() => {
     if (!token) {
       setState('invalid');
@@ -78,10 +179,36 @@ export default function VerifyEmailPage() {
 
     submittedToken.current = token;
     setState('loading');
-    void verifyToken();
-  }, [token, verifyToken]);
 
-  // Show success feedback and navigate using Next.js router.
+    async function verifyToken() {
+      try {
+        await api.post('/api/auth/verify-email', { token });
+        setState('success');
+      } catch (err) {
+        const axiosErr = err as AxiosError<ApiError>;
+        const status = axiosErr.response?.status;
+        const errorMessage = (
+          axiosErr.response?.data?.error ?? ''
+        ).toLowerCase();
+
+        if (
+          errorMessage.includes('already verified') ||
+          errorMessage.includes('already been verified')
+        ) {
+          setState('success');
+        } else if (status === 400) {
+          setState(
+            errorMessage.includes('expired') ? 'expired' : 'invalid'
+          );
+        } else {
+          setState('error');
+        }
+      }
+    }
+
+    void verifyToken();
+  }, [token]);
+
   useEffect(() => {
     if (state !== 'success') return;
 
@@ -92,363 +219,191 @@ export default function VerifyEmailPage() {
 
     const timeout = window.setTimeout(() => {
       router.replace('/dashboard');
-    }, 500);
+    }, 1500);
 
     return () => window.clearTimeout(timeout);
   }, [state, router]);
 
-  async function handleResend(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (!resendEmail.trim() || isResending) return;
-
-    setIsResending(true);
-
-    try {
-      await api.post('/api/auth/resend-verification', {
-        email: resendEmail.trim(),
-      });
-
-      toast.success('Verification email sent. Please check your inbox.');
-      setResendEmail('');
-    } catch (err) {
-      const axiosErr = err as AxiosError<ApiError>;
-      const status = axiosErr.response?.status;
-      const errorMsg = axiosErr.response?.data?.error;
-
-      if (status === 429) {
-        toast.error('Too many requests. Please wait before trying again.');
-      } else if (status === 400) {
-        toast.error(errorMsg || 'Unable to resend verification email.');
-      } else {
-        toast.error('Failed to resend email. Please try again.');
-      }
-    } finally {
-      setIsResending(false);
-    }
-  }
-
-  function ResendForm() {
-    return (
-      <form onSubmit={handleResend} className="w-full max-w-md space-y-3">
-        <p className="text-sm" style={{ color: 'var(--ds-text-3)' }}>
-          Request a new verification email:
-        </p>
-
-        <div className="flex gap-2">
-          <Input
-            type="email"
-            placeholder="your@email.com"
-            value={resendEmail}
-            onChange={(e) => setResendEmail(e.target.value)}
-            disabled={isResending}
-            aria-label="Email for resending verification"
-            className="h-11 flex-1"
-          />
-
-          <Button
-            type="submit"
-            disabled={isResending || !resendEmail.trim()}
-            className="h-11 transition-all duration-200"
-            style={{
-              background: 'var(--ds-accent)',
-              color: '#fff',
-              boxShadow: '0 0 0 0 var(--ds-accent)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.boxShadow =
-                '0 0 0 4px rgba(122, 14, 34, 0.3)';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.boxShadow = '0 0 0 0 var(--ds-accent)';
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
-          >
-            {isResending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                Sending…
-              </>
-            ) : (
-              'Resend email'
-            )}
-          </Button>
-        </div>
-
-        <p className="text-xs text-center" style={{ color: 'var(--ds-text-3)' }}>
-          Rate limited to 3 requests per hour. We don&apos;t reveal whether an
-          email is registered.
-        </p>
-      </form>
-    );
-  }
-
-  function renderState() {
-    switch (state) {
-      case 'loading':
-        return (
-          <div
-            className="flex flex-col items-center gap-4"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            <Loader2
-              className="h-12 w-12 animate-spin"
-              style={{ color: 'var(--ds-accent)' }}
-            />
-            <p className="text-center text-base">Verifying your email…</p>
-            <p
-              className="text-sm text-center"
-              style={{ color: 'var(--ds-text-3)' }}
-            >
-              Please wait while we confirm your account.
-            </p>
-          </div>
-        );
-
-      case 'success':
-        return (
-          <div
-            className="flex flex-col items-center gap-5 text-center"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-green-muted)',
-                border: '1px solid var(--ds-green)',
-              }}
-            >
-              <CheckCircle
-                className="h-8 w-8"
-                style={{ color: 'var(--ds-green)' }}
-              />
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold">Email verified</h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                Your email has been verified successfully. Redirecting to your
-                dashboard…
-              </p>
-            </div>
-
-            <Loader2
-              className="h-8 w-8 animate-spin"
-              style={{ color: 'var(--ds-accent)' }}
-            />
-          </div>
-        );
-
-      case 'expired':
-        return (
-          <div
-            className="flex flex-col items-center gap-5 text-center"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-orange-muted)',
-                border: '1px solid var(--ds-orange)',
-              }}
-            >
-              <AlertCircle
-                className="h-8 w-8"
-                style={{ color: 'var(--ds-orange)' }}
-              />
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold">
-                Verification link expired
-              </h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                This verification link has expired. Verification links are
-                valid for 24 hours.
-              </p>
-            </div>
-
-            <ResendForm />
-          </div>
-        );
-
-      case 'invalid':
-        return (
-          <div
-            className="flex flex-col items-center gap-5 text-center"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-red-muted)',
-                border: '1px solid var(--ds-red)',
-              }}
-            >
-              <X
-                className="h-8 w-8"
-                style={{ color: 'var(--ds-red)' }}
-              />
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold">
-                Invalid verification link
-              </h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                This verification link is not valid or has already been used.
-              </p>
-            </div>
-
-            <ResendForm />
-          </div>
-        );
-
-      case 'error':
-      default:
-        return (
-          <div
-            className="flex flex-col items-center gap-5 text-center"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-              style={{
-                background: 'var(--ds-red-muted)',
-                border: '1px solid var(--ds-red)',
-              }}
-            >
-              <AlertCircle
-                className="h-8 w-8"
-                style={{ color: 'var(--ds-red)' }}
-              />
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold">Something went wrong</h2>
-              <p className="mt-2" style={{ color: 'var(--ds-text-2)' }}>
-                We couldn&apos;t verify your email. Please try again or request
-                a new link.
-              </p>
-            </div>
-
-            <ResendForm />
-          </div>
-        );
-    }
-  }
+  const content = state === 'loading' ? null : stateContent[state];
+  const Icon = content?.icon;
 
   return (
-    <main className="min-h-screen flex" style={{ background: 'var(--ds-bg)' }}>
-      <aside
-        className="hidden lg:flex lg:w-[46%] xl:w-5/12 flex-col justify-between relative overflow-hidden p-10 xl:p-14"
-        style={{
-          background: 'var(--ds-sidebar)',
-          borderRight: '1px solid var(--ds-border)',
-        }}
-      >
-        <Link
-          href="/"
-          aria-label="SpiceRoute home"
-          className="logo-link relative z-10 inline-flex w-fit mb-10"
-        >
-          <Image
-            src="/spice-route-logo.webp"
-            alt="Spice Route"
-            width={140}
-            height={71}
-            priority
-            className="object-contain"
-            style={{ opacity: 0.95 }}
-          />
-        </Link>
+    <main className="flex min-h-screen bg-white">
+      {/* Desktop branding panel */}
+      <aside className="relative hidden overflow-hidden bg-[#F7FAF6] lg:flex lg:w-[47%] lg:flex-col lg:justify-between xl:w-5/12">
+        <div className="absolute inset-0 bg-gradient-to-br from-[#EDF5EA] via-[#F8FAF7] to-white" />
 
-        <div className="relative z-10 max-w-lg py-8">
-          <p
-            className="text-[11px] font-semibold tracking-widest uppercase mb-5"
-            style={{ color: 'var(--ds-accent-text)' }}
-          >
-            Email verification
-          </p>
+        <div className="absolute -left-32 top-1/3 h-96 w-96 rounded-full bg-[#53A548]/[0.06] blur-3xl" />
+        <div className="absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-[#53A548]/[0.05] blur-3xl" />
 
-          <h1
-            className="text-4xl xl:text-5xl font-bold leading-[1.15] tracking-tight"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            Verify your
-            <br />
-            email address
-            <br />
-            <span style={{ color: 'var(--ds-accent-text)' }}>
-              to get started.
-            </span>
-          </h1>
-
-          <div className="flex items-center gap-2 mt-3">
-            <Link
-              href="/"
-              className="flex items-center gap-1 text-sm font-medium transition-colors"
-              style={{ color: 'var(--ds-accent-text)' }}
-            >
-              <span className="text-xs">←</span> Back to Home
-            </Link>
-          </div>
-
-          <p
-            className="mt-4 text-sm xl:text-base leading-relaxed"
-            style={{ color: 'var(--ds-text-2)', maxWidth: '22rem' }}
-          >
-            We&apos;ve sent a verification link to your email. Click the link
-            or use this page to confirm your account and access your restaurant
-            dashboard.
-          </p>
+        <div className="relative z-10 p-12 xl:p-16">
+          <Link href="/" aria-label="SpiceRoute home">
+            <Image
+              src="/spice-route-logo.webp"
+              alt="Spice Route"
+              width={150}
+              height={76}
+              priority
+              className="h-auto w-[150px] object-contain"
+            />
+          </Link>
         </div>
 
-        <div
-          className="relative z-10 flex items-center justify-between text-xs"
-          style={{ color: 'var(--ds-text-3)' }}
-        >
-          <span>© {new Date().getFullYear()} SpiceRoute</span>
-          <span>Built for better dining experiences.</span>
+        <div className="relative z-10 max-w-xl px-12 pb-16 xl:px-16">
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#438A3B]">
+            Account security
+          </p>
+
+          <h1 className="text-4xl font-bold leading-[1.15] tracking-tight text-[#1F2937] xl:text-5xl">
+            One last step
+            <br />
+            <span className="text-[#438A3B]">before you begin.</span>
+          </h1>
+
+          <p className="mt-6 max-w-md text-base leading-relaxed text-[#6B7280]">
+            Verify your email address to activate your SpiceRoute account
+            and access the tools you need to manage your restaurant.
+          </p>
+
+          <div className="mt-10 flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white/80 p-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EFF8ED]">
+              <CheckCircle className="h-5 w-5 text-[#438A3B]" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[#1F2937]">
+                Secure account access
+              </p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">
+                Email verification helps protect your account.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 px-12 pb-8 text-xs text-[#9CA3AF] xl:px-16">
+          © {new Date().getFullYear()} Spice Route
         </div>
       </aside>
 
-      <section
-        className="flex flex-1 flex-col justify-center items-center px-6 py-10 sm:px-10 relative"
-        style={{ background: 'var(--ds-bg)' }}
-      >
+      {/* Verification content */}
+      <section className="relative flex min-h-screen flex-1 flex-col items-center justify-center bg-white px-5 py-10 sm:px-10 lg:px-12">
+        <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-[#F7FBF6] to-transparent lg:hidden" />
+
         <div className="relative z-10 w-full max-w-[420px]">
           <Link
             href="/"
-            className="logo-link lg:hidden flex items-center justify-center mb-8"
+            aria-label="SpiceRoute home"
+            className="mb-10 flex justify-center lg:hidden"
           >
             <Image
               src="/spice-route-logo.webp"
               alt="Spice Route"
-              width={120}
-              height={61}
+              width={130}
+              height={66}
               priority
-              className="object-contain"
+              className="h-auto w-[130px] object-contain"
             />
           </Link>
 
-          {renderState()}
+          <div className="mb-8">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#438A3B]">
+              Email verification
+            </p>
 
-          <div
-            className="mt-7 pt-6 text-center lg:hidden"
-            style={{ borderTop: '1px solid var(--ds-border)' }}
-          >
+            <h2 className="text-2xl font-bold tracking-tight text-[#1F2937] sm:text-[28px]">
+              Verify your email
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+              We&apos;re confirming your email address.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+            {state === 'loading' ? (
+              <div className="flex flex-col items-center gap-4 py-8 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#D5EBD0] bg-[#EFF8ED]">
+                  <Loader2 className="h-8 w-8 animate-spin text-[#53A548]" />
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-[#1F2937]">
+                    Verifying your email...
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+                    Please wait while we confirm your account.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <div className="flex flex-col items-center text-center">
+                  <div
+                    className="flex h-16 w-16 items-center justify-center rounded-full border"
+                    style={{
+                      backgroundColor: content?.background,
+                      borderColor: content?.border,
+                    }}
+                  >
+                    {Icon && (
+                      <Icon
+                        className="h-8 w-8"
+                        style={{ color: content?.color }}
+                      />
+                    )}
+                  </div>
+
+                  <h3 className="mt-5 text-lg font-bold text-[#1F2937]">
+                    {content?.title}
+                  </h3>
+
+                  <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+                    {content?.description}
+                  </p>
+
+                  {state === 'success' && (
+                    <div className="mt-5 flex items-center gap-2 text-sm font-medium text-[#438A3B]">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Redirecting to your dashboard...
+                    </div>
+                  )}
+                </div>
+
+                {content?.showResend && (
+                  <>
+                    <div className="border-t border-[#E5E7EB]" />
+                    <ResendForm />
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-7 text-center">
             <Link
               href="/"
-              className="flex items-center gap-1 text-sm font-medium transition-colors justify-center"
-              style={{ color: 'var(--ds-accent-text)' }}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#438A3B] transition-colors hover:text-[#326D2C]"
             >
-              <span className="text-xs">←</span> Back to Home
+              Back to Home
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
       </section>
     </main>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-white">
+          <Loader2 className="h-9 w-9 animate-spin text-[#53A548]" />
+        </main>
+      }
+    >
+      <VerifyEmailContent />
+    </Suspense>
   );
 }
