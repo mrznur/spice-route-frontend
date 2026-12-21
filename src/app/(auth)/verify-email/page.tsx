@@ -217,7 +217,21 @@ function VerifyEmailContent() {
       toast.success('Email verified successfully!');
     }
 
-    const timeout = window.setTimeout(() => {
+      const timeout = window.setTimeout(() => {
+      // Check for stored payment intent from registration flow
+      try {
+        const stored = localStorage.getItem('spiceroute:paymentIntent');
+        if (stored) {
+          const intent = JSON.parse(stored);
+          localStorage.removeItem('spiceroute:paymentIntent');
+          if (intent.plan === 'GROWTH' && intent.action === 'PAY') {
+            router.replace('/dashboard/subscription?intent=GROWTH_PAY');
+            return;
+          }
+        }
+      } catch {
+        // Ignore parse errors, fall through to default redirect
+      }
       router.replace('/dashboard');
     }, 1500);
 

@@ -14,14 +14,14 @@ const PAGE_PADDING_X = 53;
 const CONTENT_HEIGHT = 990;
 
 const BRAND = {
-  primary: '#7A0E22',
-  dark: '#232323',
-  muted: '#6E6E6E',
-  light: '#F5F5F5',
-  green: '#1E7D4B',
-  red: '#B42D2D',
-  amber: '#AF7314',
-  border: '#E1E1E1',
+  primary: '#53A548',
+  dark: '#26332B',
+  muted: '#68756C',
+  light: '#F2F8F0',
+  green: '#38864A',
+  red: '#C44B4B',
+  amber: '#B78332',
+  border: '#DFE9DC',
 };
 
 const FONT_FAMILY = 'Noto Sans Bengali';
@@ -319,8 +319,8 @@ async function waitForFonts(): Promise<void> {
   await document.fonts.ready;
 
   if (
-    !document.fonts.check(`400 14px "${FONT_FAMILY}"`) ||
-    !document.fonts.check(`700 14px "${FONT_FAMILY}"`)
+    regularLoaded.status !== 'loaded' ||
+    boldLoaded.status !== 'loaded'
   ) {
     throw new Error('Bengali fonts could not be loaded.');
   }
@@ -359,14 +359,7 @@ function addBlock(
   },
   block: HTMLElement,
 ): void {
-  state.content.appendChild(block);
-
-  if (
-    state.content.scrollHeight > state.content.clientHeight &&
-    state.content.children.length > 1
-  ) {
-    state.content.removeChild(block);
-
+  const addContinuationPage = () => {
     const next = createPage(state.host, state.pages.length + 1);
 
     state.pages.push(next.page);
@@ -379,8 +372,21 @@ function addBlock(
     );
 
     state.content.appendChild(continuation);
-    state.content.appendChild(block);
+  };
+
+  state.content.appendChild(block);
+
+  if (state.content.scrollHeight <= state.content.clientHeight) {
+    return;
   }
+
+  state.content.removeChild(block);
+
+  if (state.content.children.length > 0) {
+    addContinuationPage();
+  }
+
+  state.content.appendChild(block);
 }
 
 function createSectionTitle(
@@ -421,22 +427,6 @@ function createFindingCard(
 
   card.append(title, mentions);
 
-  if (finding.examples.length > 0) {
-    const examples = createElement('div', 'sr-pdf-examples');
-
-    examples.appendChild(
-      createElement('div', 'sr-pdf-example-label', 'CUSTOMER EXAMPLES'),
-    );
-
-    finding.examples.forEach((example) => {
-      examples.appendChild(
-        createElement('div', 'sr-pdf-quote', `“${example}”`),
-      );
-    });
-
-    card.appendChild(examples);
-  }
-
   return card;
 }
 
@@ -472,6 +462,8 @@ export async function generateAiReportPdf({
 
   try {
     await waitForFonts();
+
+    document.body.appendChild(host);
 
     const first = createPage(host, 1);
 
@@ -514,6 +506,14 @@ export async function generateAiReportPdf({
       ['Reporting period', `${formatDate(report.dateFrom)} – ${formatDate(report.dateTo)}`],
       ['Generated on', formatGeneratedAt(report.generatedAt)],
       ['Total comments', String(report.commentCount)],
+      [
+        'Analysed comments',
+        String(report.analysedCommentCount ?? report.commentCount),
+      ],
+      [
+        'Excluded comments',
+        String(report.excludedCommentCount ?? 0),
+      ],
       ['Report ID', report.summaryId],
     ];
 
@@ -551,7 +551,7 @@ export async function generateAiReportPdf({
       'div',
       'sr-pdf-sentiment-value',
       report.overallSentiment.charAt(0).toUpperCase() +
-        report.overallSentiment.slice(1),
+      report.overallSentiment.slice(1),
     );
 
     sentimentValue.style.color = sentimentColor;
@@ -571,6 +571,24 @@ export async function generateAiReportPdf({
 
       findings.forEach((finding) => {
         addBlock(state, createFindingCard(finding));
+
+        if (finding.examples.length > 0) {
+          addBlock(
+            state,
+            createElement(
+              'div',
+              'sr-pdf-example-label',
+              'CUSTOMER EXAMPLES',
+            ),
+          );
+
+          finding.examples.forEach((example) => {
+            addBlock(
+              state,
+              createElement('div', 'sr-pdf-quote', `“${example}”`),
+            );
+          });
+        }
       });
     };
 
@@ -609,8 +627,6 @@ export async function generateAiReportPdf({
         addBlock(state, createListItem(suggestion, index));
       });
     }
-
-    document.body.appendChild(host);
 
     // Update page numbers after pagination is complete.
     const totalPages = state.pages.length;

@@ -23,6 +23,15 @@ interface PaymentHistoryItem {
   billingPeriodEnd: string | null;
 }
 
+interface PaymentRecoveryResponse {
+  paymentId: string;
+  transactionId: string;
+  amountBdt: number;
+  currency: string;
+  status: string;
+  gatewayPageUrl: string | null;
+}
+
 interface PaymentHistoryPage {
   content: PaymentHistoryItem[];
   totalElements: number;
@@ -86,6 +95,8 @@ function statusStyle(status: PaymentHistoryItem['status']) {
 
 export function PaymentHistory() {
   const [page, setPage] = useState(0);
+  const [recoveringPaymentId, setRecoveringPaymentId] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   const historyQuery = useQuery({
     queryKey: ['payments', 'history', page],
@@ -105,6 +116,44 @@ export function PaymentHistory() {
   });
 
   const data = historyQuery.data;
+
+  const recoverPayment = async (paymentId: string) => {
+    setRecoveringPaymentId(paymentId);
+    setRecoveryError(null);
+
+    try {
+      const response = await api.post<PaymentRecoveryResponse>(
+        `/api/payments/${paymentId}/recover`,
+      );
+
+      const checkout = response.data;
+
+      if (checkout.gatewayPageUrl) {
+        window.location.assign(checkout.gatewayPageUrl);
+        return;
+      }
+
+      await historyQuery.refetch();
+    } catch (error: unknown) {
+      const message =
+        typeof error === 'object' &&
+        error !== null &&
+        'response' in error &&
+        typeof error.response === 'object' &&
+        error.response !== null &&
+        'data' in error.response &&
+        typeof error.response.data === 'object' &&
+        error.response.data !== null &&
+        'message' in error.response.data &&
+        typeof error.response.data.message === 'string'
+          ? error.response.data.message
+          : 'Unable to recover this payment. Please try again.';
+
+      setRecoveryError(message);
+    } finally {
+      setRecoveringPaymentId(null);
+    }
+  };
 
   return (
     <section
@@ -268,6 +317,34 @@ export function PaymentHistory() {
                     </p>
                   </div>
                 </div>
+
+                {payment.status === 'PENDING' && (
+                  <div className="space-y-2">
+                    <Button
+                      size="sm"
+                      onClick={() => recoverPayment(payment.paymentId)}
+                      disabled={recoveringPaymentId !== null}
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 mr-1.5 ${
+                          recoveringPaymentId === payment.paymentId ? 'animate-spin' : ''
+                        }`}
+                      />
+                      {recoveringPaymentId === payment.paymentId
+                        ? 'Recovering...'
+                        : 'Recover payment'}
+                    </Button>
+
+                    {recoveryError && recoveringPaymentId === null && (
+                      <p
+                        className="text-xs"
+                        style={{ color: 'var(--ds-red-text)' }}
+                      >
+                        {recoveryError}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {payment.status === 'REVIEW_REQUIRED' && (
                   <p

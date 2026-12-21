@@ -557,9 +557,11 @@ export default function AiInsightsPage() {
                 className="text-xs"
                 style={{ color: 'var(--ds-text-3)' }}
               >
-                Based on {result.commentCount} comment
-                {result.commentCount !== 1 ? 's' : ''} · {result.dateFrom} →{' '}
-                {result.dateTo}
+                {result.commentCount} total comments ·{' '}
+                {result.analysedCommentCount ?? result.commentCount} analysed ·{' '}
+                {result.excludedCommentCount ?? 0} excluded
+                {' · '}
+                {result.dateFrom} → {result.dateTo}
               </span>
             </div>
 

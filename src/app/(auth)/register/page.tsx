@@ -301,6 +301,22 @@ function RegisterPageContent() {
         }
       }
 
+      // Store payment intent for post-verification redirect
+      if (requiresPayment) {
+        localStorage.setItem(
+          "spiceroute:paymentIntent",
+          JSON.stringify({
+            plan: "GROWTH",
+            action: "PAY",
+            phone: values.phone ? `+880${values.phone}` : "",
+            address: values.address?.trim() || "",
+            city: values.city?.trim() || "",
+            postalCode: values.postalCode?.trim() || "",
+            country: values.country?.trim() || "",
+          })
+        );
+      }
+
       router.push(`/verify-pending?${redirectParams.toString()}`);
     } catch (error) {
       const apiError = (error as AxiosError<ApiError>).response?.data;

@@ -258,7 +258,7 @@ export default function PricingSection() {
                 {/* Growth payment link only */}
                 {plan.name === "Growth" && (
                   <Link
-                    href="/dashboard/subscription?intent=GROWTH_PAY"
+                    href="/register?plan=GROWTH&action=PAY"
                     className="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-[#333333] underline underline-offset-4 transition-colors hover:text-[#53A548]"
                   >
                     Pay Now — ৳999/month
