@@ -14,10 +14,13 @@ import {
 import { toast } from 'sonner';
 
 import {
+  useAdminAllPayments,
   useAdminPaymentDecision,
   useAdminPaymentDetails,
   useAdminPaymentReviewQueue,
+  useAdminRestaurants,
   type AdminPaymentReview,
+  type AdminPaymentStatus,
 } from '@/hooks/useAdminApi';
 
 import { Button } from '@/components/ui/button';
@@ -194,14 +197,25 @@ function PaymentDetails({
 
 export function AdminPaymentReviews() {
   const [page, setPage] = useState(0);
+  const [view, setView] = useState<'review' | 'all'>('review');
+  const [statusFilter, setStatusFilter] = useState<AdminPaymentStatus | ''>('');
+  const [restaurantFilter, setRestaurantFilter] = useState('');
+  const [transactionFilter, setTransactionFilter] = useState('');
   const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
 
   const queueQuery = useAdminPaymentReviewQueue(page, PAGE_SIZE);
+  const allPaymentsQuery = useAdminAllPayments(page, PAGE_SIZE, {
+    status: statusFilter || undefined,
+    restaurantId: restaurantFilter,
+    transactionId: transactionFilter.trim(),
+  });
+  const restaurantsQuery = useAdminRestaurants();
+  const activeQuery = view === 'review' ? queueQuery : allPaymentsQuery;
   const detailQuery = useAdminPaymentDetails(selectedPaymentId);
   const decisionMutation = useAdminPaymentDecision();
 
-  const payments = queueQuery.data?.items ?? [];
+  const payments = activeQuery.data?.items ?? [];
   const detail = detailQuery.data;
 
   const isSubmitting = decisionMutation.isPending;
@@ -245,39 +259,105 @@ export function AdminPaymentReviews() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2
-            className="text-sm font-semibold"
-            style={{ color: 'var(--ds-text)' }}
-          >
-            Payment Reviews
-            {queueQuery.data && (
-              <span
-                className="ml-2 text-xs font-normal"
-                style={{ color: 'var(--ds-text-3)' }}
-              >
-                ({queueQuery.data.totalElements} awaiting review)
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
+            {view === 'review' ? 'Payment Reviews' : 'All Payments'}
+            {activeQuery.data && (
+              <span className="ml-2 text-xs font-normal" style={{ color: 'var(--ds-text-3)' }}>
+                ({activeQuery.data.totalElements.toLocaleString()}
+                {view === 'review' ? ' awaiting review' : ' payments'})
               </span>
             )}
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--ds-text-3)' }}>
-            Inspect gateway evidence before approving or rejecting a payment.
+            {view === 'review'
+              ? 'Inspect gateway evidence before approving or rejecting a payment.'
+              : 'Browse payment history and filter by status, restaurant or transaction ID.'}
           </p>
         </div>
 
         <Button
           variant="outline"
           size="sm"
-          disabled={queueQuery.isFetching}
-          onClick={() => queueQuery.refetch()}
+          disabled={activeQuery.isFetching}
+          onClick={() => activeQuery.refetch()}
         >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${queueQuery.isFetching ? 'animate-spin' : ''}`}
-          />
+          <RefreshCw className={`h-3.5 w-3.5 ${activeQuery.isFetching ? 'animate-spin' : ''}`} />
           Refresh
         </Button>
       </div>
 
-      {queueQuery.isLoading && (
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant={view === 'review' ? 'default' : 'outline'}
+          onClick={() => { setView('review'); setPage(0); }}
+        >
+          Review Queue
+        </Button>
+        <Button
+          size="sm"
+          variant={view === 'all' ? 'default' : 'outline'}
+          onClick={() => { setView('all'); setPage(0); }}
+        >
+          All Payments
+        </Button>
+      </div>
+
+      {view === 'all' && (
+        <div
+          className="grid grid-cols-1 gap-3 rounded-md p-3 sm:grid-cols-3"
+          style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)' }}
+        >
+          <div className="space-y-1">
+            <label className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
+              Payment status
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(event) => { setStatusFilter(event.target.value as AdminPaymentStatus | ''); setPage(0); }}
+              className="h-9 w-full rounded-md border px-3 text-sm"
+              style={{ background: 'var(--ds-bg)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }}
+            >
+              <option value="">All statuses</option>
+              {['PENDING', 'VALID', 'FAILED', 'CANCELLED', 'REVIEW_REQUIRED', 'REVIEW_REJECTED'].map((status) => (
+                <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
+              Restaurant
+            </label>
+            <select
+              value={restaurantFilter}
+              onChange={(event) => { setRestaurantFilter(event.target.value); setPage(0); }}
+              className="h-9 w-full rounded-md border px-3 text-sm"
+              style={{ background: 'var(--ds-bg)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }}
+            >
+              <option value="">All restaurants</option>
+              {(restaurantsQuery.data ?? []).map((restaurant) => (
+                <option key={restaurant.id} value={restaurant.id}>{restaurant.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
+              Merchant transaction ID
+            </label>
+            <input
+              value={transactionFilter}
+              onChange={(event) => { setTransactionFilter(event.target.value); setPage(0); }}
+              placeholder="Enter exact transaction ID"
+              className="h-9 w-full rounded-md border px-3 text-sm"
+              style={{ background: 'var(--ds-bg)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }}
+            />
+          </div>
+        </div>
+      )}
+
+      {activeQuery.isLoading && (
         <div
           className="rounded-md p-4 space-y-3"
           style={{
@@ -295,7 +375,7 @@ export function AdminPaymentReviews() {
         </div>
       )}
 
-      {queueQuery.isError && (
+      {activeQuery.isError && (
         <div
           className="rounded-md p-5 space-y-3"
           style={{
@@ -309,16 +389,16 @@ export function AdminPaymentReviews() {
               style={{ color: 'var(--ds-red-text)' }}
             />
             <p className="text-sm" style={{ color: 'var(--ds-red-text)' }}>
-              Unable to load the payment review queue.
+              {view === 'review' ? 'Unable to load the payment review queue.' : 'Unable to load all payments.'}
             </p>
           </div>
-          <Button size="sm" variant="outline" onClick={() => queueQuery.refetch()}>
+          <Button size="sm" variant="outline" onClick={() => activeQuery.refetch()}>
             Try again
           </Button>
         </div>
       )}
 
-      {!queueQuery.isLoading && !queueQuery.isError && payments.length === 0 && (
+      {!activeQuery.isLoading && !activeQuery.isError && payments.length === 0 && (
         <div
           className="rounded-md py-12 px-4 text-center"
           style={{
@@ -331,10 +411,12 @@ export function AdminPaymentReviews() {
             style={{ color: 'var(--ds-green-text)' }}
           />
           <p className="text-sm font-medium" style={{ color: 'var(--ds-text)' }}>
-            No payments awaiting review
+            {view === 'review' ? 'No payments awaiting review' : 'No payments found'}
           </p>
           <p className="text-xs mt-1" style={{ color: 'var(--ds-text-3)' }}>
-            Payments requiring manual verification will appear here.
+            {view === 'review'
+              ? 'Payments requiring manual verification will appear here.'
+              : 'Try changing or clearing the filters.'}
           </p>
         </div>
       )}
@@ -356,7 +438,7 @@ export function AdminPaymentReviews() {
                 }}
               >
                 <tr>
-                  {['Restaurant / Customer', 'Transaction', 'Amount', 'Risk', 'Initiated', ''].map(
+                  {['Restaurant / Customer', 'Transaction', 'Amount', view === 'review' ? 'Risk' : 'Status', 'Initiated', ''].map(
                     (heading, index) => (
                       <th
                         key={heading || index}
@@ -413,11 +495,11 @@ export function AdminPaymentReviews() {
                       <span
                         className="inline-flex items-center rounded px-2 py-1 text-[10px] font-semibold"
                         style={{
-                          background: 'var(--ds-amber-muted)',
-                          color: 'var(--ds-amber-text)',
+                          background: view === 'review' ? 'var(--ds-amber-muted)' : 'var(--ds-hover)',
+                          color: view === 'review' ? 'var(--ds-amber-text)' : 'var(--ds-text-2)',
                         }}
                       >
-                        {payment.riskLevel || 'Review'}
+                        {view === 'review' ? (payment.riskLevel || 'Review') : payment.status.replaceAll('_', ' ')}
                       </span>
                     </td>
 
@@ -435,7 +517,7 @@ export function AdminPaymentReviews() {
                           setSelectedPaymentId(payment.paymentId);
                         }}
                       >
-                        Review
+                        {view === 'review' ? 'Review' : 'View'}
                         <ExternalLink className="h-3 w-3" />
                       </Button>
                     </td>
@@ -445,22 +527,22 @@ export function AdminPaymentReviews() {
             </table>
           </div>
 
-          {queueQuery.data && queueQuery.data.totalPages > 1 && (
+          {activeQuery.data && activeQuery.data.totalPages > 1 && (
             <div
               className="flex items-center justify-between gap-3 px-4 py-3"
               style={{ borderTop: '1px solid var(--ds-border)' }}
             >
               <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                Page {queueQuery.data.page + 1} of {queueQuery.data.totalPages}
+                Page {activeQuery.data.page + 1} of {activeQuery.data.totalPages}
                 {' · '}
-                {queueQuery.data.totalElements.toLocaleString()} total
+                {activeQuery.data.totalElements.toLocaleString()} total
               </p>
 
               <div className="flex gap-2">
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={page === 0 || queueQuery.isFetching}
+                  disabled={page === 0 || activeQuery.isFetching}
                   onClick={() => setPage((current) => Math.max(0, current - 1))}
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
@@ -470,8 +552,8 @@ export function AdminPaymentReviews() {
                   size="sm"
                   variant="outline"
                   disabled={
-                    page >= queueQuery.data.totalPages - 1 ||
-                    queueQuery.isFetching
+                    page >= activeQuery.data.totalPages - 1 ||
+                    activeQuery.isFetching
                   }
                   onClick={() => setPage((current) => current + 1)}
                 >
@@ -492,9 +574,11 @@ export function AdminPaymentReviews() {
       >
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Review payment</DialogTitle>
+            <DialogTitle>{detail?.status === 'REVIEW_REQUIRED' ? 'Review payment' : 'Payment details'}</DialogTitle>
             <DialogDescription>
-              Verify the payment and gateway evidence before making a decision.
+              {detail?.status === 'REVIEW_REQUIRED'
+                ? 'Verify the payment and gateway evidence before making a decision.'
+                : 'View payment, customer and gateway transaction details.'}
             </DialogDescription>
           </DialogHeader>
 

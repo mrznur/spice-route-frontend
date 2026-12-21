@@ -8,6 +8,8 @@ import {
   useAdminStats,
   useAdminUsers,
   useUpdateRestaurantStatus,
+  useUpdateAdminUserStatus,
+  useDeleteAdminUser,
 } from "@/hooks/useAdminApi";
 import { formatDate } from "@/lib/utils";
 import { toast } from "sonner";
@@ -117,6 +119,8 @@ export default function AdminPage() {
   const { data: restaurants, isLoading: restLoading } = useAdminRestaurants();
   const { data: users, isLoading: usersLoading } = useAdminUsers();
   const updateStatus = useUpdateRestaurantStatus();
+  const updateAdminUserStatus = useUpdateAdminUserStatus();
+  const deleteAdminUser = useDeleteAdminUser();
 
   if (authLoading || !user || !isSuperAdmin) return null;
 
@@ -139,6 +143,32 @@ export default function AdminPage() {
       toast.success(`${name} is now ${next.toLowerCase()}`);
     } catch {
       toast.error("Failed to update status");
+    }
+  }
+
+  async function handleUserStatusToggle(
+    id: string,
+    active: boolean,
+    name: string,
+  ) {
+    try {
+      await updateAdminUserStatus.mutateAsync({ id, active: !active });
+      toast.success(`${name} is now ${active ? "inactive" : "active"}`);
+    } catch {
+      toast.error("Failed to update user status");
+    }
+  }
+
+  async function handleUserDelete(id: string, name: string, email: string) {
+    if (!window.confirm(
+      `Permanently delete ${name} (${email})? This cannot be undone. Users referenced by payment records cannot be deleted.`,
+    )) return;
+
+    try {
+      await deleteAdminUser.mutateAsync(id);
+      toast.success(`${name} was deleted`);
+    } catch {
+      toast.error("Could not delete user. They may be referenced by payment records.");
     }
   }
 
@@ -847,12 +877,14 @@ export default function AdminPage() {
                             "Email",
                             "Role",
                             "Restaurant",
+                            "Plan",
                             "Status",
                             "Joined",
+                            "Actions",
                           ].map((h, i) => (
                             <th
                               key={i}
-                              className={`px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide ${i === 1 ? "hidden sm:table-cell" : ""} ${i === 3 ? "hidden lg:table-cell" : ""} ${i === 5 ? "hidden md:table-cell" : ""}`}
+                              className={`px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide ${i === 1 ? "hidden sm:table-cell" : ""} ${i === 3 ? "hidden lg:table-cell" : ""} ${i === 4 ? "hidden md:table-cell" : ""} ${i === 6 ? "text-right" : ""}`}
                               style={{ color: "var(--ds-text-3)" }}
                             >
                               {h}
@@ -934,6 +966,16 @@ export default function AdminPage() {
                             >
                               {u.restaurantName ?? "—"}
                             </td>
+                            <td className="px-4 py-3 hidden md:table-cell">
+                              <div className="text-xs">
+                                <p style={{ color: "var(--ds-text-2)" }}>
+                                  {u.planName ?? "No plan"}
+                                </p>
+                                <p style={{ color: "var(--ds-text-3)" }}>
+                                  {u.planCode ?? u.subscriptionStatus ?? "—"}
+                                </p>
+                              </div>
+                            </td>
                             <td className="px-4 py-3">
                               <span
                                 className="inline-flex items-center gap-1 text-[11px] rounded px-1.5 py-0.5"
@@ -957,6 +999,48 @@ export default function AdminPage() {
                               style={{ color: "var(--ds-text-3)" }}
                             >
                               {formatDate(u.createdAt)}
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUserStatusToggle(u.id, u.active, u.name)}
+                                  disabled={
+                                    u.id === user.id ||
+                                    updateAdminUserStatus.isPending ||
+                                    deleteAdminUser.isPending
+                                  }
+                                  className="rounded px-2.5 py-1.5 text-xs font-medium disabled:opacity-40"
+                                  style={{
+                                    border: "1px solid var(--ds-border-2)",
+                                    color: u.active ? "var(--ds-red-text)" : "var(--ds-green-text)",
+                                  }}
+                                  title={u.id === user.id ? "You cannot deactivate your own account" : undefined}
+                                >
+                                  {updateAdminUserStatus.isPending && updateAdminUserStatus.variables?.id === u.id
+                                    ? "Saving…"
+                                    : u.active ? "Deactivate" : "Reactivate"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUserDelete(u.id, u.name, u.email)}
+                                  disabled={
+                                    u.id === user.id ||
+                                    deleteAdminUser.isPending ||
+                                    updateAdminUserStatus.isPending
+                                  }
+                                  className="rounded px-2.5 py-1.5 text-xs font-medium disabled:opacity-40"
+                                  style={{
+                                    border: "1px solid var(--ds-border-2)",
+                                    color: "var(--ds-red-text)",
+                                  }}
+                                  title={u.id === user.id ? "You cannot delete your own account" : "Permanently delete user"}
+                                >
+                                  {deleteAdminUser.isPending && deleteAdminUser.variables === u.id
+                                    ? "Deleting…"
+                                    : "Delete"}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}

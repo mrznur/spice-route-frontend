@@ -28,6 +28,9 @@ export interface AdminUser {
   active: boolean;
   createdAt: string;
   restaurantName: string | null;
+  planName: string | null;
+  planCode: string | null;
+  subscriptionStatus: string | null;
 }
 
 export interface AdminPaymentReview {
@@ -66,6 +69,20 @@ export interface AdminPaymentReviewPage {
   size: number;
 }
 
+export type AdminPaymentStatus =
+  | 'PENDING'
+  | 'VALID'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'REVIEW_REQUIRED'
+  | 'REVIEW_REJECTED';
+
+export interface AdminPaymentFilters {
+  status?: AdminPaymentStatus;
+  restaurantId?: string;
+  transactionId?: string;
+}
+
 export interface AdminPaymentReviewDecision {
   reason: string;
 }
@@ -100,6 +117,28 @@ export function useAdminUsers() {
   });
 }
 
+export function useUpdateAdminUserStatus() {
+  const qc = useQueryClient();
+
+  return useMutation<void, Error, { id: string; active: boolean }>({
+    mutationFn: async ({ id, active }) => {
+      await api.patch(`/api/admin/users/${id}/status`, { active });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-users'] }),
+  });
+}
+
+export function useDeleteAdminUser() {
+  const qc = useQueryClient();
+
+  return useMutation<void, Error, string>({
+    mutationFn: async (id) => {
+      await api.delete(`/api/admin/users/${id}`);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-users'] }),
+  });
+}
+
 export function useUpdateRestaurantStatus() {
   const qc = useQueryClient();
 
@@ -127,6 +166,38 @@ export function useAdminPaymentReviewQueue(page: number, size = 10) {
       const { data } = await api.get<AdminPaymentReviewPage>(
         '/api/admin/payments/review',
         { params: { page, size } },
+      );
+      return data;
+    },
+  });
+}
+
+export function useAdminAllPayments(
+  page: number,
+  size = 10,
+  filters: AdminPaymentFilters = {},
+) {
+  return useQuery<AdminPaymentReviewPage>({
+    queryKey: [
+      'admin-all-payments',
+      page,
+      size,
+      filters.status ?? '',
+      filters.restaurantId ?? '',
+      filters.transactionId ?? '',
+    ],
+    queryFn: async () => {
+      const { data } = await api.get<AdminPaymentReviewPage>(
+        '/api/admin/payments',
+        {
+          params: {
+            page,
+            size,
+            ...(filters.status ? { status: filters.status } : {}),
+            ...(filters.restaurantId ? { restaurantId: filters.restaurantId } : {}),
+            ...(filters.transactionId ? { transactionId: filters.transactionId } : {}),
+          },
+        },
       );
       return data;
     },
@@ -164,6 +235,7 @@ export function useAdminPaymentDecision() {
     onSuccess: async (_data, variables) => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['admin-payment-reviews'] }),
+        qc.invalidateQueries({ queryKey: ['admin-all-payments'] }),
         qc.invalidateQueries({
           queryKey: ['admin-payment-review-detail', variables.paymentId],
         }),
