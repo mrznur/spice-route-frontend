@@ -28,7 +28,7 @@ export function SiteFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-[#D2D0D8] bg-[#F1F1F1]">
+    <footer className="border-t border-[#D2D0D8] bg-[#F2F2F2]">
       <div className="mx-auto max-w-[1360px] px-5 py-9 sm:px-8 sm:py-10">
         <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4 lg:grid-cols-5 lg:gap-10">
           {/* Brand */}
