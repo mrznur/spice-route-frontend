@@ -35,7 +35,7 @@ function ResendForm({ initialEmail }: { initialEmail: string }) {
         email: normalizedEmail,
       });
 
-      toast.success('Verification email sent. Please check your inbox.');
+      toast.success('If this address belongs to an unverified account, a verification email has been sent.');
     } catch (err) {
       const axiosErr = err as AxiosError<ApiError>;
       const status = axiosErr.response?.status;
