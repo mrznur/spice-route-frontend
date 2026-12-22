@@ -602,7 +602,7 @@ export function AnalyticsShowcase() {
   return (
     <section
       id="analytics"
-      className="relative overflow-hidden border-b border-[#AFAFAF] bg-[#F1F1F2] py-16 sm:py-20 lg:py-24"
+      className="relative overflow-hidden border-b border-[#AFAFAF] bg-[#F2F2F2] py-14 sm:py-16 lg:py-20"
     >
       
       <div className="mx-auto max-w-[1360px] px-5 sm:px-8">
@@ -612,7 +612,7 @@ export function AnalyticsShowcase() {
               Analytics & insights
             </p>
 
-            <h2 className="mt-3 text-3xl font-medium leading-[1.12] tracking-[-0.045em] text-[#000000] sm:text-4xl lg:text-[46px]">
+            <h2 className="mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.04em] text-[#111111] sm:text-4xl lg:text-[2.75rem]">
               Data. <span className="text-[#53A548]">That talks.</span>
             </h2>
 
