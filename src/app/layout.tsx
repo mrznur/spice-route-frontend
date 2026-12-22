@@ -79,12 +79,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const hasRefreshCookie = Boolean(cookies().get('refreshToken')?.value);
+  const cookieStore = await cookies();
+  const hasRefreshCookie = Boolean(cookieStore.get('refreshToken')?.value);
 
   return (
     <html
