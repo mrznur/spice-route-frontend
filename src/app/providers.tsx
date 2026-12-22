@@ -5,10 +5,16 @@ import { queryClient } from '@/lib/queryClient';
 import { AuthProvider } from '@/lib/auth';
 import { Toaster } from '@/components/ui/sonner';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  hasRefreshCookie,
+}: {
+  children: React.ReactNode;
+  hasRefreshCookie: boolean;
+}) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
+      <AuthProvider hasRefreshCookie={hasRefreshCookie}>
         {children}
         <Toaster richColors position="top-right" />
       </AuthProvider>
