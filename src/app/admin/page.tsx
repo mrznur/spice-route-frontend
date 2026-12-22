@@ -184,7 +184,7 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen flex" style={{ background: "var(--ds-bg)" }}>
+    <div className="flex h-screen w-full min-w-0 overflow-hidden" style={{ background: "var(--ds-bg)" }}>
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -318,7 +318,7 @@ export default function AdminPage() {
 
       {/* Desktop collapsible sidebar */}
       <aside
-        className={`hidden lg:flex flex-shrink-0 flex-col transition-[width] duration-200 ${
+        className={`hidden lg:flex h-full flex-shrink-0 flex-col transition-[width] duration-200 ${
           sidebarCollapsed ? "w-16" : "w-56"
         }`}
         style={{
@@ -530,7 +530,7 @@ export default function AdminPage() {
           </button>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 space-y-6">
           {tabTransitioning && (
             <div
               className="fixed inset-0 z-30 pointer-events-none"
