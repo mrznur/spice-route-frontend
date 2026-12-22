@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { useBulkCreateTables } from '@/hooks/useTables';
@@ -16,9 +17,9 @@ import { ApiError, BulkTablesResponse } from '@/types';
 export default function BulkTablesPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const { id: branchId } = params;
+  const { id: branchId } = use(params);
 
   const bulkCreate = useBulkCreateTables(branchId);
   const { data: branches } = useBranches();
