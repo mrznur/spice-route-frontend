@@ -33,15 +33,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function restoreSession() {
       try {
-        const { data } = await refreshSession<User>();
+        const response = await refreshSession<User>();
 
-        if (!cancelled) {
-          setUser(data);
+        if (!cancelled && response.status !== 204) {
+          setUser(response.data);
 
           try {
-            localStorage.setItem('user', JSON.stringify(data));
+            localStorage.setItem('user', JSON.stringify(response.data));
           } catch {
             // Session still works if local storage is unavailable.
+          }
+        } else if (!cancelled) {
+          setUser(null);
+
+          try {
+            localStorage.removeItem('user');
+          } catch {
+            // Ignore storage errors.
           }
         }
       } catch {
