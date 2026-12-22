@@ -24,11 +24,25 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({
+  children,
+  hasRefreshCookie,
+}: {
+  children: React.ReactNode;
+  hasRefreshCookie: boolean;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // A first-time public visitor has no HttpOnly refresh cookie, so there
+    // is no session to restore and no reason to call the auth API.
+    if (!hasRefreshCookie) {
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
+
     let cancelled = false;
 
     async function restoreSession() {
@@ -74,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hasRefreshCookie]);
 
   const login = useCallback((data: AuthResponse) => {
     // Prevent data from a previous user remaining in the cache.
