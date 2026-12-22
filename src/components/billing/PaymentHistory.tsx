@@ -15,7 +15,7 @@ interface PaymentHistoryItem {
   planCode: string;
   amountBdt: number;
   currency: string;
-  status: 'PENDING' | 'VALID' | 'FAILED' | 'CANCELLED' | 'REVIEW_REQUIRED';
+  status: 'PENDING' | 'VALID' | 'FAILED' | 'CANCELLED' | 'REVIEW_REQUIRED' | 'REVIEW_REJECTED';
   initiatedAt: string | null;
   verifiedAt: string | null;
   activatedAt: string | null;
@@ -28,7 +28,7 @@ interface PaymentRecoveryResponse {
   transactionId: string;
   amountBdt: number;
   currency: string;
-  status: string;
+  status: 'PENDING' | 'VALID' | 'FAILED' | 'REVIEW_REQUIRED' | 'REVIEW_REJECTED' | 'CANCELLED';
   gatewayPageUrl: string | null;
 }
 
@@ -72,6 +72,7 @@ function statusStyle(status: PaymentHistoryItem['status']) {
       };
 
     case 'REVIEW_REQUIRED':
+    case 'REVIEW_REJECTED':
       return {
         background: 'var(--ds-hover)',
         color: 'var(--ds-text-2)',
@@ -97,6 +98,7 @@ export function PaymentHistory() {
   const [page, setPage] = useState(0);
   const [recoveringPaymentId, setRecoveringPaymentId] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [recoveryErrorPaymentId, setRecoveryErrorPaymentId] = useState<string | null>(null);
 
   const historyQuery = useQuery({
     queryKey: ['payments', 'history', page],
@@ -120,6 +122,7 @@ export function PaymentHistory() {
   const recoverPayment = async (paymentId: string) => {
     setRecoveringPaymentId(paymentId);
     setRecoveryError(null);
+    setRecoveryErrorPaymentId(null);
 
     try {
       const response = await api.post<PaymentRecoveryResponse>(
@@ -128,7 +131,19 @@ export function PaymentHistory() {
 
       const checkout = response.data;
 
-      if (checkout.gatewayPageUrl) {
+      // Reconciliation may resolve the payment while the response still
+      // carries its previous gateway URL. The final status takes precedence.
+      if (checkout.status === 'VALID') {
+        window.location.assign('/dashboard?payment=success');
+        return;
+      }
+
+      if (checkout.status === 'REVIEW_REQUIRED') {
+        window.location.assign('/dashboard?payment=review');
+        return;
+      }
+
+      if (checkout.status === 'PENDING' && checkout.gatewayPageUrl) {
         window.location.assign(checkout.gatewayPageUrl);
         return;
       }
@@ -150,6 +165,7 @@ export function PaymentHistory() {
           : 'Unable to recover this payment. Please try again.';
 
       setRecoveryError(message);
+      setRecoveryErrorPaymentId(paymentId);
     } finally {
       setRecoveringPaymentId(null);
     }
@@ -335,7 +351,7 @@ export function PaymentHistory() {
                         : 'Recover payment'}
                     </Button>
 
-                    {recoveryError && recoveringPaymentId === null && (
+                    {recoveryError && recoveryErrorPaymentId === payment.paymentId && recoveringPaymentId === null && (
                       <p
                         className="text-xs"
                         style={{ color: 'var(--ds-red-text)' }}
@@ -343,6 +359,27 @@ export function PaymentHistory() {
                         {recoveryError}
                       </p>
                     )}
+                  </div>
+                )}
+
+                {payment.status === 'FAILED' && (
+                  <div className="space-y-2">
+                    <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>
+                      This payment was not completed. You can start a new payment
+                      attempt from the Growth checkout form.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        document.getElementById('growth-checkout')?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'start',
+                        })
+                      }
+                    >
+                      Try payment again
+                    </Button>
                   </div>
                 )}
 
@@ -354,8 +391,23 @@ export function PaymentHistory() {
                       color: 'var(--ds-text-2)',
                     }}
                   >
-                    This transaction requires additional verification.
-                    Please contact support if you need assistance.
+                    This transaction is awaiting additional verification. Do not
+                    start another payment while this review is pending. Please
+                    contact support if you need assistance.
+                  </p>
+                )}
+
+                {payment.status === 'REVIEW_REJECTED' && (
+                  <p
+                    className="text-xs rounded p-2"
+                    style={{
+                      background: 'var(--ds-hover)',
+                      color: 'var(--ds-text-2)',
+                    }}
+                  >
+                    The payment review is complete, but this transaction was not
+                    approved. Please contact support before attempting another
+                    payment.
                   </p>
                 )}
               </article>

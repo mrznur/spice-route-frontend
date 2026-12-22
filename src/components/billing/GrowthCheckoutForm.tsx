@@ -134,7 +134,7 @@ export function GrowthCheckoutForm() {
         localStorage.setItem(storageKey, JSON.stringify(stored));
       }
 
-      const response = await api.post<CheckoutResponse>(
+      let response = await api.post<CheckoutResponse>(
         "/api/payments/checkout/growth",
         values,
         {
@@ -143,6 +143,28 @@ export function GrowthCheckoutForm() {
           },
         },
       );
+
+      // A saved idempotency key can belong to an attempt that failed while
+      // the customer was away at the gateway. Retry once with a fresh key so
+      // the owner does not need to submit the form twice.
+      if (response.data.status === "FAILED") {
+        localStorage.removeItem(storageKey);
+        stored = {
+          key: crypto.randomUUID(),
+          fingerprint,
+        };
+        localStorage.setItem(storageKey, JSON.stringify(stored));
+
+        response = await api.post<CheckoutResponse>(
+          "/api/payments/checkout/growth",
+          values,
+          {
+            headers: {
+              "Idempotency-Key": stored.key,
+            },
+          },
+        );
+      }
 
       const checkout = response.data;
       // Save the backend payment ID so this attempt can be correlated
@@ -209,6 +231,7 @@ export function GrowthCheckoutForm() {
 
   return (
     <section
+      id="growth-checkout"
       className="rounded-md overflow-hidden"
       style={{
         background: "var(--ds-surface)",
