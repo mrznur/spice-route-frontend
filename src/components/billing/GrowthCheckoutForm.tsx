@@ -231,6 +231,7 @@ export function GrowthCheckoutForm() {
 
   return (
     <section
+      id="growth-checkout"
       className="rounded-md overflow-hidden"
       style={{
         background: "var(--ds-surface)",
