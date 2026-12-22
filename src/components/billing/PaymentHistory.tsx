@@ -15,7 +15,7 @@ interface PaymentHistoryItem {
   planCode: string;
   amountBdt: number;
   currency: string;
-  status: 'PENDING' | 'VALID' | 'FAILED' | 'CANCELLED' | 'REVIEW_REQUIRED';
+  status: 'PENDING' | 'VALID' | 'FAILED' | 'CANCELLED' | 'REVIEW_REQUIRED' | 'REVIEW_REJECTED';
   initiatedAt: string | null;
   verifiedAt: string | null;
   activatedAt: string | null;
@@ -72,6 +72,7 @@ function statusStyle(status: PaymentHistoryItem['status']) {
       };
 
     case 'REVIEW_REQUIRED':
+    case 'REVIEW_REJECTED':
       return {
         background: 'var(--ds-hover)',
         color: 'var(--ds-text-2)',
@@ -346,6 +347,27 @@ export function PaymentHistory() {
                   </div>
                 )}
 
+                {payment.status === 'FAILED' && (
+                  <div className="space-y-2">
+                    <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>
+                      This payment was not completed. You can start a new payment
+                      attempt from the Growth checkout form.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        document.getElementById('growth-checkout')?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'start',
+                        })
+                      }
+                    >
+                      Try payment again
+                    </Button>
+                  </div>
+                )}
+
                 {payment.status === 'REVIEW_REQUIRED' && (
                   <p
                     className="text-xs rounded p-2"
@@ -354,8 +376,23 @@ export function PaymentHistory() {
                       color: 'var(--ds-text-2)',
                     }}
                   >
-                    This transaction requires additional verification.
-                    Please contact support if you need assistance.
+                    This transaction is awaiting additional verification. Do not
+                    start another payment while this review is pending. Please
+                    contact support if you need assistance.
+                  </p>
+                )}
+
+                {payment.status === 'REVIEW_REJECTED' && (
+                  <p
+                    className="text-xs rounded p-2"
+                    style={{
+                      background: 'var(--ds-hover)',
+                      color: 'var(--ds-text-2)',
+                    }}
+                  >
+                    The payment review is complete, but this transaction was not
+                    approved. Please contact support before attempting another
+                    payment.
                   </p>
                 )}
               </article>
