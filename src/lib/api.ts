@@ -137,7 +137,11 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      await refreshSession();
+      const refreshResponse = await refreshSession();
+
+      if (refreshResponse.status === 204) {
+        throw new Error('No active refresh session');
+      }
 
       processQueue();
 
