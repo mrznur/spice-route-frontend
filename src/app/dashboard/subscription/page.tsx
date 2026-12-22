@@ -14,8 +14,8 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { GrowthCheckoutForm } from '@/components/billing/GrowthCheckoutForm';
-import { PaymentHistory } from '@/components/billing/PaymentHistory';
+import { GrowthCheckoutForm } from '@/features/billing/components/GrowthCheckoutForm';
+import { PaymentHistory } from '@/features/billing/components/PaymentHistory';
 import type { ApiError } from '@/types';
 import type {
   SubscriptionPlan,
