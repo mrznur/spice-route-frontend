@@ -16,13 +16,13 @@ const navLink =
   'inline-flex h-full shrink-0 items-center justify-center border-l border-[#AFAFAF] px-2.5 text-[11px] font-medium text-[#111111] transition-colors hover:bg-white hover:text-[#111111] focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#111111] lg:px-3 lg:text-[12px]';
 
 const mobileNavLink =
-  'block border-b border-[#AFAFAF] px-4 py-3 text-sm font-medium text-[#111111] transition-colors hover:bg-[#F1F1F1] last:border-b-0';
+  'block border-b border-[#AFAFAF] px-4 py-3 text-sm font-medium text-[#111111] transition-colors hover:bg-[#F2F2F2] last:border-b-0';
 
 function HeaderSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="absolute inset-0 z-20 bg-[#F1F1F1] transition-opacity duration-300 ease-out motion-reduce:transition-none"
+      className="absolute inset-0 z-20 bg-[#F2F2F2] transition-opacity duration-300 ease-out motion-reduce:transition-none"
     >
       <div className="flex h-7 items-center justify-center border-b border-[#AFAFAF]">
         <div className="h-2.5 w-52 animate-pulse rounded-full bg-[#E2E1E6]" />
@@ -67,10 +67,10 @@ function HeaderFrame() {
       <div className="absolute bottom-0 left-0 right-0 border-b border-[#AFAFAF]" />
 
       {/* Four circular corner markers */}
-      <div className="absolute left-3 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F1F1F1] sm:left-5" />
-      <div className="absolute right-3 top-0 h-2 w-2 translate-x-1/2 -translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F1F1F1] sm:right-5" />
-      <div className="absolute bottom-0 left-3 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F1F1F1] sm:left-5" />
-      <div className="absolute bottom-0 right-3 h-2 w-2 translate-x-1/2 translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F1F1F1] sm:right-5" />
+      <div className="absolute left-3 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:left-5" />
+      <div className="absolute right-3 top-0 h-2 w-2 translate-x-1/2 -translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:right-5" />
+      <div className="absolute bottom-0 left-3 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:left-5" />
+      <div className="absolute bottom-0 right-3 h-2 w-2 translate-x-1/2 translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:right-5" />
     </div>
   );
 }
@@ -87,7 +87,7 @@ export function SiteHeader() {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-[100] border-b border-[#AFAFAF] bg-[#F1F1F1]">
+    <header className="sticky top-0 z-[100] border-b border-[#AFAFAF] bg-[#F2F2F2]">
       {!ready && <HeaderSkeleton />}
 
       <div
