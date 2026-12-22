@@ -544,7 +544,7 @@ function DashboardPreview() {
       <div className="flex min-h-[560px]">
         <DashboardSidebar />
 
-        <main className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">
+        <div className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">
           <DashboardHeader />
 
           <div className="mt-5">
@@ -591,7 +591,7 @@ function DashboardPreview() {
               <RecentFeedback />
             </div>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );
