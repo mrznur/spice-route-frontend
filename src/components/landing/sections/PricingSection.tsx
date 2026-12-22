@@ -176,7 +176,7 @@ export default function PricingSection() {
   return (
     <section
       id="pricing"
-      className="relative isolate overflow-hidden border-b border-[#AFAFAF] bg-[#F2F2F2] py-16 sm:py-20 lg:py-24"
+      className="relative isolate overflow-hidden border-b border-[#AFAFAF] bg-[#F2F2F2] py-14 sm:py-16 lg:py-20"
     >
 
       {/* Content uses the same centered frame */}
@@ -187,7 +187,7 @@ export default function PricingSection() {
             [ SIMPLE, TRANSPARENT PRICING ]
           </p>
 
-          <h2 className="text-3xl font-semibold tracking-tight text-[#111111] sm:text-4xl lg:text-5xl">
+          <h2 className="text-3xl font-semibold leading-[1.12] tracking-[-0.04em] text-[#111111] sm:text-4xl lg:text-[2.75rem]">
             Choose a plan that
             <br className="hidden sm:block" /> grows with your restaurant.
           </h2>
