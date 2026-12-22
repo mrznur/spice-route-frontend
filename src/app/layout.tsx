@@ -4,22 +4,6 @@ import './globals.css';
 import { Providers } from './providers';
 import { cookies } from 'next/headers';
 
-const geist = localFont({
-  src: './fonts/GeistVF.woff',
-  display: 'swap',
-  variable: '--font-geist',
-  weight: '100 900',
-  preload: true,
-});
-
-const geistMono = localFont({
-  src: './fonts/GeistMonoVF.woff',
-  display: 'swap',
-  variable: '--font-geist-mono',
-  weight: '100 900',
-  preload: false,
-});
-
 const notoSansBengali = localFont({
   src: [
     {
@@ -90,9 +74,9 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${geistMono.variable} ${notoSansBengali.variable}`}
+      className={`${notoSansBengali.variable}`}
     >
-      <body className={geist.className}>
+      <body>
         <Providers hasRefreshCookie={hasRefreshCookie}>{children}</Providers>
       </body>
     </html>
