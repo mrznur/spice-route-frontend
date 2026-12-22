@@ -121,7 +121,7 @@ const stateContent: Record<
   success: {
     title: 'Email verified successfully',
     description:
-      'Your email address has been confirmed. You will be redirected to your dashboard shortly.',
+      'Your email address has been confirmed. Sign in with the email and password you used to create your account.',
     icon: CheckCircle,
     color: '#438A3B',
     background: '#EFF8ED',
@@ -218,21 +218,25 @@ function VerifyEmailContent() {
     }
 
       const timeout = window.setTimeout(() => {
-      // Check for stored payment intent from registration flow
+      // Verification does not create an authenticated session.
+      // Preserve any registration payment intent until the user signs in.
+      let loginUrl = '/login?verified=1';
+
       try {
         const stored = localStorage.getItem('spiceroute:paymentIntent');
         if (stored) {
           const intent = JSON.parse(stored);
           localStorage.removeItem('spiceroute:paymentIntent');
+
           if (intent.plan === 'GROWTH' && intent.action === 'PAY') {
-            router.replace('/dashboard/subscription?intent=GROWTH_PAY');
-            return;
+            loginUrl += '&plan=GROWTH&action=PAY';
           }
         }
       } catch {
-        // Ignore parse errors, fall through to default redirect
+        // Continue to sign-in if the stored intent is unavailable.
       }
-      router.replace('/dashboard');
+
+      router.replace(loginUrl);
     }, 1500);
 
     return () => window.clearTimeout(timeout);
@@ -378,7 +382,7 @@ function VerifyEmailContent() {
                   {state === 'success' && (
                     <div className="mt-5 flex items-center gap-2 text-sm font-medium text-[#438A3B]">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Redirecting to your dashboard...
+                      Redirecting you to sign in...
                     </div>
                   )}
                 </div>
