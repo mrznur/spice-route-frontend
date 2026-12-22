@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -11,8 +12,8 @@ import { TableForm, TableFormData } from '@/components/forms/TableForm';
 import { FormShell } from '@/components/ui/form-shell';
 import { ApiError } from '@/types';
 
-export default function NewTablePage({ params }: { params: { id: string } }) {
-  const { id: branchId } = params;
+export default function NewTablePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: branchId } = use(params);
   const router = useRouter();
   const { data: branches } = useBranches();
   const branch = branches?.find((b) => b.id === branchId);
