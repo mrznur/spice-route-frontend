@@ -33,7 +33,7 @@ export function TrustBar() {
   return (
     <section
       aria-label="SpiceRoute platform capabilities"
-      className="relative overflow-hidden bg-[#F1F1F1]"
+      className="relative overflow-hidden bg-[#F2F2F2]"
     >
 
       {/* Feature grid: now spans the complete section height */}
