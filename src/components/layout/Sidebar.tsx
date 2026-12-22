@@ -123,9 +123,9 @@ export function Sidebar({
     setPendingHref(null);
   }, [pathname]);
 
-  function handleLogout() {
-    logout();
-    router.push('/login');
+  async function handleLogout() {
+    await logout();
+    router.replace('/login');
   }
 
   function isActive(href: string) {
