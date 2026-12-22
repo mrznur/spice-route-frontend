@@ -8,10 +8,8 @@ import { SiteFooter } from "@/components/landing/sections/SiteFooter";
 
 import { FeatureShowcase } from "@/components/landing/sections/FeatureShowcase";
 import { AnalyticsShowcase } from "@/components/landing/sections/AnalyticsShowcase";
-import { GuestRatingTrendShowcase } from "@/components/landing/sections/GuestRatingTrendShowcase";
 import { AIInsightsShowcase } from "@/components/landing/sections/AIInsightsShowcase";
 import { BranchManagementShowcase } from "@/components/landing/sections/BranchManagementShowcase";
-import { FeedbackFlowSection } from "@/components/landing/sections/FeedbackFlowSection";
 import { SectionFrame } from "@/components/landing/SectionFrame";
 
 const Hero = lazy(() =>
@@ -53,11 +51,11 @@ function SectionFallback({ name, minHeight }: SectionFallbackProps) {
       role="status"
       aria-live="polite"
       aria-label={`Loading ${name}`}
-      className="flex w-full items-center justify-center bg-[#F1F1F1]"
+      className="flex w-full items-center justify-center bg-[#F2F2F2]"
       style={{ minHeight }}
     >
       <div className="flex flex-col items-center gap-3">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#D2D0D8] border-t-[#7A0E22]" />
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#D2D0D8] border-t-[#53A548]" />
         <span className="text-xs font-medium tracking-wide text-[#777587]">
           Loading {name}
         </span>
@@ -69,7 +67,7 @@ function SectionFallback({ name, minHeight }: SectionFallbackProps) {
 export default function LandingPage() {
   return (
     <PublicOnlyRoute>
-      <div className="min-h-screen bg-[#F1F1F1] text-[#111111]">
+      <div className="min-h-screen bg-[#F2F2F2] text-[#111111]">
         <SiteHeader />
 
         <main>
@@ -95,14 +93,6 @@ export default function LandingPage() {
 
           <SectionFrame>
             <AnalyticsShowcase />
-          </SectionFrame>
-
-          <SectionFrame>
-            <GuestRatingTrendShowcase />
-          </SectionFrame>
-
-          <SectionFrame>
-            <FeedbackFlowSection />
           </SectionFrame>
 
           <SectionFrame>
