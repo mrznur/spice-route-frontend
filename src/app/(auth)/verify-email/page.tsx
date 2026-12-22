@@ -40,7 +40,7 @@ function ResendForm() {
         email: normalizedEmail,
       });
 
-      toast.success('Verification email sent. Please check your inbox.');
+      toast.success('If this address belongs to an unverified account, a verification email has been sent.');
       setEmail('');
     } catch (err) {
       const axiosErr = err as AxiosError<ApiError>;
