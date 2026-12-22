@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,6 +52,13 @@ export default function LoginPage() {
   const [isUnverifiedOwner, setIsUnverifiedOwner] = useState(false);
   const [resendEmail, setResendEmail] = useState("");
   const [isResending, setIsResending] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+
+  useEffect(() => {
+    setEmailVerified(
+      new URLSearchParams(window.location.search).get("verified") === "1"
+    );
+  }, []);
 
   const {
     register,
@@ -229,6 +236,19 @@ export default function LoginPage() {
               </p>
             </div>
 
+            {emailVerified && (
+              <div
+                role="status"
+                className="mb-6 rounded-lg border border-[#D5EBD0] bg-[#EFF8ED] p-4 text-sm leading-6 text-[#326D2C]"
+              >
+                <p className="font-semibold">Your email has been verified.</p>
+                <p className="mt-1">
+                  Enter the email address and password you used to create your
+                  account to sign in to SpiceRoute.
+                </p>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium text-[#374151]">
@@ -383,7 +403,7 @@ export default function LoginPage() {
 
         <footer className="flex items-center justify-between border-t border-[#EEF0F2] pt-5 text-xs text-[#9CA3AF] lg:border-0 lg:pt-0">
           <span>© {new Date().getFullYear()} SpiceRoute</span>
-          <Link href="/help" className="transition hover:text-[#59A653]">
+          <Link href="/#faq" className="transition hover:text-[#59A653]">
             Help center
           </Link>
         </footer>
