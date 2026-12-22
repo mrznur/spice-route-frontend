@@ -1,5 +1,5 @@
 'use client';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useBranches, useUpdateBranch } from '@/hooks/useBranches';
 import { BranchForm, BranchFormData } from '@/components/forms/BranchForm';
@@ -8,8 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AxiosError } from 'axios';
 import { ApiError } from '@/types';
 
-export default function EditBranchPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+export default function EditBranchPage() {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: branches, isLoading } = useBranches();
   const branch = branches?.find((b) => b.id === id);

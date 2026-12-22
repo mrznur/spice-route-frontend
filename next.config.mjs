@@ -6,7 +6,6 @@ const backendUrl =
     : 'https://spice-route-backend.onrender.com';
 
 const nextConfig = {
-  swcMinify: true,
   async rewrites() {
     return [
       {
