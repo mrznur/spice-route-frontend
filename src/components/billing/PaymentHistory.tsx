@@ -28,7 +28,7 @@ interface PaymentRecoveryResponse {
   transactionId: string;
   amountBdt: number;
   currency: string;
-  status: string;
+  status: 'PENDING' | 'VALID' | 'FAILED' | 'REVIEW_REQUIRED' | 'REVIEW_REJECTED' | 'CANCELLED';
   gatewayPageUrl: string | null;
 }
 
@@ -98,6 +98,7 @@ export function PaymentHistory() {
   const [page, setPage] = useState(0);
   const [recoveringPaymentId, setRecoveringPaymentId] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [recoveryErrorPaymentId, setRecoveryErrorPaymentId] = useState<string | null>(null);
 
   const historyQuery = useQuery({
     queryKey: ['payments', 'history', page],
@@ -121,6 +122,7 @@ export function PaymentHistory() {
   const recoverPayment = async (paymentId: string) => {
     setRecoveringPaymentId(paymentId);
     setRecoveryError(null);
+    setRecoveryErrorPaymentId(null);
 
     try {
       const response = await api.post<PaymentRecoveryResponse>(
@@ -129,7 +131,19 @@ export function PaymentHistory() {
 
       const checkout = response.data;
 
-      if (checkout.gatewayPageUrl) {
+      // Reconciliation may resolve the payment while the response still
+      // carries its previous gateway URL. The final status takes precedence.
+      if (checkout.status === 'VALID') {
+        window.location.assign('/dashboard?payment=success');
+        return;
+      }
+
+      if (checkout.status === 'REVIEW_REQUIRED') {
+        window.location.assign('/dashboard?payment=review');
+        return;
+      }
+
+      if (checkout.status === 'PENDING' && checkout.gatewayPageUrl) {
         window.location.assign(checkout.gatewayPageUrl);
         return;
       }
@@ -151,6 +165,7 @@ export function PaymentHistory() {
           : 'Unable to recover this payment. Please try again.';
 
       setRecoveryError(message);
+      setRecoveryErrorPaymentId(paymentId);
     } finally {
       setRecoveringPaymentId(null);
     }
@@ -336,7 +351,7 @@ export function PaymentHistory() {
                         : 'Recover payment'}
                     </Button>
 
-                    {recoveryError && recoveringPaymentId === null && (
+                    {recoveryError && recoveryErrorPaymentId === payment.paymentId && recoveringPaymentId === null && (
                       <p
                         className="text-xs"
                         style={{ color: 'var(--ds-red-text)' }}
