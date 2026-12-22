@@ -55,9 +55,10 @@ export function Header({ onMenuClick }: HeaderProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function handleLogout() {
-    logout();
-    router.push("/login");
+  async function handleLogout() {
+    setMenuOpen(false);
+    await logout();
+    router.replace("/login");
   }
 
   const initials =
