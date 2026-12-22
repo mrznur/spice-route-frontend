@@ -10,7 +10,7 @@ import { FeatureCarousel } from '../hero/FeatureCarousel';
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden bg-[#F1F1F1]">
+    <section className="relative overflow-hidden bg-[#F2F2F2]">
 
       <div className="relative z-10 mx-auto grid max-w-[1360px] items-center gap-8 px-5 pb-12 pt-10 sm:gap-10 sm:px-8 sm:pb-16 sm:pt-16 lg:min-h-[520px] lg:grid-cols-[1fr_0.95fr] lg:gap-8 lg:pb-20 lg:pt-16">
         {/* Hero copy */}
