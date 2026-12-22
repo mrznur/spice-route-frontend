@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { Providers } from './providers';
+import { cookies } from 'next/headers';
 
 const geist = localFont({
   src: './fonts/GeistVF.woff',
@@ -83,13 +84,15 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const hasRefreshCookie = Boolean(cookies().get('refreshToken')?.value);
+
   return (
     <html
       lang="en"
       className={`${geist.variable} ${geistMono.variable} ${notoSansBengali.variable}`}
     >
       <body className={geist.className}>
-        <Providers>{children}</Providers>
+        <Providers hasRefreshCookie={hasRefreshCookie}>{children}</Providers>
       </body>
     </html>
   );
