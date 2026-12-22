@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { use, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useManagers, useUpdateManager } from '@/hooks/useManagers';
@@ -12,8 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AxiosError } from 'axios';
 import { ApiError } from '@/types';
 
-export default function EditManagerPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+export default function EditManagerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const router = useRouter();
   const { isOwner, isLoading: authLoading } = useAuth();
 
