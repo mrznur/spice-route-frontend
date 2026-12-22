@@ -37,7 +37,7 @@ export function TrustBar() {
     >
 
       {/* Feature grid: now spans the complete section height */}
-      <div className="relative z-10 mx-auto max-w-[1360px] px-8 sm:px-12">
+      <div className="relative z-10 mx-auto max-w-[1360px] px-5 sm:px-8">
         <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
 
           {/* Full-height vertical dividers */}
