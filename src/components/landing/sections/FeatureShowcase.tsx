@@ -338,12 +338,12 @@ export function FeatureShowcase() {
             Guest feedback
           </p>
 
-          <h2 className="text-3xl font-medium tracking-[-0.035em] text-[#111111] sm:text-[38px] sm:leading-[1.15]">
+          <h2 className="text-3xl font-semibold leading-[1.12] tracking-[-0.04em] text-[#111111] sm:text-4xl lg:text-[2.75rem]">
             Follow every guest response, <span className='text-[#53A548]'>from table to dashboard.</span>
           </h2>
 
           <p className="mt-4 max-w-2xl text-sm leading-7 text-[#333333] sm:text-base">
-            Guests share their experience. Use it to improve your business to provide better customer service.
+            Guests share their experience. Use those insights to improve service and make better decisions for your restaurant.
           </p>
         </header>
 
