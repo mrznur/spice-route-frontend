@@ -6,11 +6,10 @@ import { Menu, X } from 'lucide-react';
 import { NavLogo } from '@/components/landing/LandingMotion';
 
 const links = [
-  ['Product', '#features'],
-  ['How it works', '#how-it-works'],
+  ['Product', '#analytics'],
+  ['How it works', '#features'],
   ['Pricing', '#pricing'],
   ['FAQ', '#faq'],
-  ['Resources', '#resources'],
 ];
 
 const navLink =
