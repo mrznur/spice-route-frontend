@@ -33,7 +33,7 @@ export function BranchForm({ defaultValues, onSubmit, submitLabel = 'Save' }: Br
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<BranchFormData>({
+  } = useForm<z.input<typeof schema>, any, BranchFormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: defaultValues?.name ?? '',
