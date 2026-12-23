@@ -10,7 +10,7 @@ import {
   GitBranch,
   Users,
   QrCode,
-  Utensils,
+  Utensils,\n  ClipboardList,
   LogOut,
   X,
   ChevronLeft,
@@ -54,7 +54,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: '/dashboard/branches', label: 'Branches', icon: <GitBranch className="h-4 w-4" /> },
       { href: '/dashboard/qr', label: 'Tables & QR', icon: <QrCode className="h-4 w-4" /> },
-      { href: '/dashboard/menu', label: 'Menu', icon: <Utensils className="h-4 w-4" /> },
+      { href: '/dashboard/menu', label: 'Menu', icon: <Utensils className="h-4 w-4" /> },\n      { href: '/dashboard/orders', label: 'Orders', icon: <ClipboardList className="h-4 w-4" /> },
       { href: '/dashboard/managers', label: 'Team', icon: <Users className="h-4 w-4" />, ownerOnly: true },
     ],
   },
