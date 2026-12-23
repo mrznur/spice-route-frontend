@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock3, RefreshCw, Utensils, CheckCircle2 } from 'lucide-react';
-import api from '@/lib/api';
+import { api } from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
 import { PageHeader } from '@/components/ui/page-header';
 
