@@ -19,6 +19,9 @@ export interface BranchResponse {
   address: string | null;
   active: boolean;
   createdAt: string;
+  orderTimerEnabled: boolean;
+  orderTimerCustomerVisible: boolean;
+  defaultPreparationMinutes: number;
 }
 
 export interface BranchRequest {
@@ -26,6 +29,9 @@ export interface BranchRequest {
   address?: string;
   active?: boolean;
   restaurantId?: string;
+  orderTimerEnabled?: boolean;
+  orderTimerCustomerVisible?: boolean;
+  defaultPreparationMinutes?: number;
 }
 export interface ManagerBranchInfo {
   id: string;

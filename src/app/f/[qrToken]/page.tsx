@@ -1,338 +1,157 @@
-
 'use client';
 
-import { useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import type { AxiosError } from 'axios';
-import { AlertTriangle } from 'lucide-react';
-
-import type { PublicTableInfo } from '@/types';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { getLogoUrl } from '@/hooks/useRestaurant';
+import { AlertTriangle, CheckCircle2, Clock3, CreditCard, Minus, Plus, ShoppingBag, Utensils } from 'lucide-react';
 
-import FeedbackHeader from '@/components/public-feedback/FeedbackHeader';
-import FeedbackForm, {
-  type FeedbackFormValues,
-} from '@/components/public-feedback/FeedbackForm';
-import FeedbackSuccess from '@/components/public-feedback/FeedbackSuccess';
-import FeedbackFooter from '@/components/public-feedback/FeedbackFooter';
+type MenuItem = { id: string; name: string; description: string | null; price: number; imageUrl: string | null };
+type MenuCategory = { id: string; name: string; items: MenuItem[] };
+type Menu = { restaurantName: string; branchName: string; tableLabel: string; logoUrl: string | null; primaryColor: string | null; categories: MenuCategory[] };
+type Session = { sessionToken: string; status: string; openedAt: string; restaurantName: string; branchName: string; tableLabel: string };
+type Order = { orderNumber: string; status: string; createdAt: string; items: { menuItemId: string; name: string; unitPrice: number; quantity: number; lineTotal: number; specialInstructions: string | null }[]; timerVisible: boolean; preparationMinutes: number | null; estimatedReadyAt: string | null; bill: { id: string; billNumber: string; status: string; currency: string; subtotal: number; total: number; generatedAt: string; paymentStatus: string; checkoutUrl: string | null } };
 
-const DEFAULT_BRAND_COLOR = '#53A548';
+const money = (amount: number) => new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 2 }).format(amount);
+const stages = ['Menu', 'Order', 'Bill', 'Payment'];
 
-const schema = z.object({
-  rating: z.number().min(1).max(5),
-  comment: z.string().optional(),
-  foodRating: z.number().min(1).max(5).optional(),
-  foodComment: z.string().optional(),
-  serviceRating: z.number().min(1).max(5).optional(),
-  serviceComment: z.string().optional(),
-  ambienceRating: z.number().min(1).max(5).optional(),
-  ambienceComment: z.string().optional(),
-  customerName: z.string().optional(),
-  phone: z.string().optional(),
-  language: z.enum(['en', 'bn', 'banglish']),
-  anonymous: z.boolean(),
-});
+function isHttpStatus(error: unknown, status: number): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const response = (error as { response?: unknown }).response;
+  if (typeof response !== 'object' || response === null) return false;
+  return (response as { status?: unknown }).status === status;
+}
 
-const translations = {
-  en: {
-    loading: 'Loading...',
-    qrNotFound: 'QR Code Not Found',
-    invalidQr: 'This QR code is invalid or no longer active.',
-    thankYou: 'Thank you!',
-    feedbackReceived: 'Your feedback for',
-    receivedEnd: 'has been received.',
-    poweredBy: 'Powered by Spice Route',
-    experience: 'How was your experience?',
-    rating: 'Your rating',
-    poor: 'Poor',
-    fair: 'Fair',
-    good: 'Good',
-    veryGood: 'Very Good',
-    excellent: 'Excellent',
-    selectRating: 'Please select a rating',
-    comments: 'Comments',
-    food: 'Food',
-    service: 'Service',
-    ambience: 'Ambience',
-    commentPlaceholder:
-      'Tell us what you loved or how we can improve...',
-    anonymous: 'Submit anonymously',
-    anonymousDescription:
-      'Do not include my name or phone number with this feedback.',
-    name: 'Name',
-    namePlaceholder: 'Your name',
-    phone: 'Phone',
-    language: 'Language',
-    english: 'English',
-    bengali: 'বাংলা (Bengali)',
-    banglish: 'Banglish',
-    submit: 'Submit Feedback',
-    submitting: 'Submitting…',
-    feedbackNotice:
-      'Your feedback may be shared with restaurant staff to improve service.',
-    submitError: 'Something went wrong. Please try again.',
-    rateStars: 'Rate',
-  },
-  bn: {
-    loading: 'লোড হচ্ছে...',
-    qrNotFound: 'কিউআর কোড পাওয়া যায়নি',
-    invalidQr: 'এই কিউআর কোডটি সঠিক নয় অথবা আর সক্রিয় নেই।',
-    thankYou: 'ধন্যবাদ!',
-    feedbackReceived: 'আপনার',
-    receivedEnd: 'টেবিলের জন্য দেওয়া মতামতটি গ্রহণ করা হয়েছে।',
-    poweredBy: 'স্পাইস রুট দ্বারা পরিচালিত',
-    experience: 'আপনার অভিজ্ঞতা কেমন ছিল?',
-    rating: 'আপনার মূল্যায়ন',
-    poor: 'খারাপ',
-    fair: 'মোটামুটি',
-    good: 'ভালো',
-    veryGood: 'খুব ভালো',
-    excellent: 'চমৎকার',
-    selectRating: 'অনুগ্রহ করে একটি রেটিং দিন',
-    comments: 'আপনার মতামত',
-    food: 'খাবার',
-    service: 'সেবা',
-    ambience: 'পরিবেশ',
-    commentPlaceholder:
-      'আপনার ভালো লাগার বিষয়গুলো বা আমাদের উন্নতির পরামর্শ লিখুন...',
-    anonymous: 'নাম প্রকাশ না করে মতামত দিন',
-    anonymousDescription:
-      'এই মতামতের সঙ্গে আমার নাম বা ফোন নম্বর যুক্ত করবেন না।',
-    name: 'নাম',
-    namePlaceholder: 'আপনার নাম',
-    phone: 'ফোন নম্বর',
-    language: 'ভাষা',
-    english: 'English',
-    bengali: 'বাংলা',
-    banglish: 'Banglish',
-    submit: 'মতামত জমা দিন',
-    submitting: 'জমা হচ্ছে…',
-    feedbackNotice:
-      'সেবার মান উন্নত করতে আপনার মতামত রেস্টুরেন্টের কর্মীদের সঙ্গে শেয়ার করা হতে পারে।',
-    submitError: 'সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
-    rateStars: 'স্টার রেটিং',
-  },
-};
-
-export default function FeedbackPage() {
+export default function CustomerDiningPage() {
   const { qrToken } = useParams<{ qrToken: string }>();
+  const search = useSearchParams();
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [instructions, setInstructions] = useState<Record<string, string>>({});
+  const [customerNote, setCustomerNote] = useState('');
+  const [customer, setCustomer] = useState({ name: '', email: '', phone: '', address: '', city: 'Dhaka', postalCode: '1205' });
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedbackLanguage, setFeedbackLanguage] = useState<'en' | 'bn' | 'banglish'>('en');
+  const [anonymous, setAnonymous] = useState(true);
+  const [feedbackName, setFeedbackName] = useState('');
+  const [now, setNow] = useState(Date.now());
+  const [error, setError] = useState('');
 
-  const [submitted, setSubmitted] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [logoFailed, setLogoFailed] = useState(false);
-
-  const {
-    data: tableInfo,
-    isLoading,
-    isError,
-  } = useQuery<PublicTableInfo>({
-    queryKey: ['public-table', qrToken],
-    queryFn: async () => {
-      const { data } = await api.get(
-        `/api/public/tables/${encodeURIComponent(qrToken)}`
-      );
-
-      if (data.slug && !data.logoUrl) {
-        data.logoUrl = getLogoUrl(data.slug);
-      }
-
-      return data;
-    },
-    retry: false,
-    enabled: Boolean(qrToken),
+  const menuQuery = useQuery<Menu>({
+    queryKey: ['qr-menu', qrToken],
+    queryFn: async () => (await api.get(`/api/public/tables/${encodeURIComponent(qrToken)}/menu`)).data,
+    enabled: Boolean(qrToken), retry: false,
+  });
+  const sessionQuery = useQuery<Session>({
+    queryKey: ['qr-session', qrToken],
+    queryFn: async () => (await api.post(`/api/public/tables/${encodeURIComponent(qrToken)}/sessions`)).data,
+    enabled: Boolean(qrToken) && menuQuery.isSuccess, retry: false, staleTime: Infinity,
+  });
+  const sessionToken = sessionQuery.data?.sessionToken;
+  const sessionStatusQuery = useQuery<{ status: string }>({
+    queryKey: ['qr-session-status', sessionToken],
+    queryFn: async () => (await api.get(`/api/public/sessions/${encodeURIComponent(sessionToken!)}/status`)).data,
+    enabled: Boolean(sessionToken), retry: false, refetchInterval: 5000,
+  });
+  const sessionOpen = sessionStatusQuery.data?.status === 'OPEN' && !sessionStatusQuery.isLoading && !sessionStatusQuery.isError;
+  const orderQuery = useQuery<Order>({
+    queryKey: ['qr-order', sessionToken],
+    queryFn: async () => (await api.get(`/api/public/sessions/${encodeURIComponent(sessionToken!)}/order`)).data,
+    enabled: Boolean(sessionToken), retry: false, refetchInterval: 5000,
   });
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<FeedbackFormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      rating: 0,
-      foodRating: undefined,
-      serviceRating: undefined,
-      ambienceRating: undefined,
-      language: 'en',
-      anonymous: false,
-    },
+  const placeOrder = useMutation({
+    mutationFn: async () => (await api.post(`/api/public/sessions/${encodeURIComponent(sessionToken!)}/orders`, {
+      items: Object.entries(cart).filter(([, quantity]) => quantity > 0).map(([menuItemId, quantity]) => ({ menuItemId, quantity, specialInstructions: instructions[menuItemId] || undefined })),
+      customerNote: customerNote || undefined,
+    })).data as Order,
+    onSuccess: async () => { setCart({}); await orderQuery.refetch(); },
+    onError: () => setError('We could not place your order. Please check availability and try again.'),
+  });
+  const checkout = useMutation({
+    mutationFn: async () => (await api.post(`/api/public/sessions/${encodeURIComponent(sessionToken!)}/checkout`, {
+      customerName: customer.name, customerEmail: customer.email, customerPhone: customer.phone,
+      customerAddress: customer.address, customerCity: customer.city, customerPostalCode: customer.postalCode,
+    }, { headers: { 'Idempotency-Key': crypto.randomUUID() } })).data as { checkoutUrl: string },
+    onSuccess: (result) => { if (result.checkoutUrl) window.location.assign(result.checkoutUrl); else setError('Payment checkout is not available yet.'); },
+    onError: () => setError('Could not start secure payment. Your bill remains unpaid; please try again.'),
+  });
+  const feedback = useMutation({
+    mutationFn: async () => api.post('/api/public/feedback', { qrToken, rating, comment: comment.trim() || undefined, anonymous, customerName: anonymous ? undefined : (feedbackName.trim() || undefined), language: feedbackLanguage }),
+    onSuccess: () => setFeedbackSent(true),
+    onError: () => setError('Feedback could not be submitted. Please try again.'),
   });
 
-  const rating = watch('rating');
-  const foodRating = watch('foodRating') ?? 0;
-  const serviceRating = watch('serviceRating') ?? 0;
-  const ambienceRating = watch('ambienceRating') ?? 0;
-  const anonymous = watch('anonymous');
-  const language = watch('language');
+  const menu = menuQuery.data;
+  const order = orderQuery.data;
+  useEffect(() => {
+    if (!order?.timerVisible || !order.estimatedReadyAt) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [order?.timerVisible, order?.estimatedReadyAt]);
+  const remainingMs = order?.estimatedReadyAt ? Math.max(0, new Date(order.estimatedReadyAt).getTime() - now) : 0;
+  const remainingMinutes = Math.floor(remainingMs / 60000);
+  const remainingSeconds = Math.floor((remainingMs % 60000) / 1000);
+  const color = menu?.primaryColor && /^#[0-9a-f]{6}$/i.test(menu.primaryColor) ? menu.primaryColor : '#53A548';
+  const count = Object.values(cart).reduce((a, b) => a + b, 0);
+  const cartTotal = useMemo(() => (menu?.categories ?? []).flatMap(c => c.items).reduce((sum, item) => sum + item.price * (cart[item.id] || 0), 0), [menu, cart]);
+  const paymentResult = search.get('payment');
 
-  const isBengali = language === 'bn';
-  const t = isBengali ? translations.bn : translations.en;
-
-  const bengaliFont = isBengali
-    ? {
-        fontFamily:
-          "'Noto Sans Bengali Variable', 'Inter', sans-serif",
-      }
-    : undefined;
-
-  const brandColor =
-    tableInfo?.primaryColor &&
-    /^#[0-9a-fA-F]{6}$/.test(tableInfo.primaryColor)
-      ? tableInfo.primaryColor
-      : DEFAULT_BRAND_COLOR;
-
-  async function onSubmit(values: FeedbackFormValues) {
-    setSubmitError(null);
-
-    try {
-      await api.post('/api/public/feedback', {
-        qrToken,
-        rating: values.rating,
-        comment: values.comment || undefined,
-        foodRating: values.foodRating || undefined,
-        foodComment: values.foodComment?.trim() || undefined,
-        serviceRating: values.serviceRating || undefined,
-        serviceComment: values.serviceComment?.trim() || undefined,
-        ambienceRating: values.ambienceRating || undefined,
-        ambienceComment: values.ambienceComment?.trim() || undefined,
-        customerName: values.anonymous
-          ? undefined
-          : values.customerName || undefined,
-        customerPhone: values.anonymous
-          ? undefined
-          : values.phone || undefined,
-        language: values.language,
-        anonymous: values.anonymous,
-      });
-
-      setSubmitted(true);
-    } catch (err) {
-      const e = err as AxiosError<{ error?: string }>;
-
-      setSubmitError(
-        e.response?.data?.error ?? t.submitError
-      );
-    }
+  function changeQuantity(id: string, delta: number) {
+    setCart(current => ({ ...current, [id]: Math.max(0, Math.min(50, (current[id] || 0) + delta)) }));
+  }
+  function submitOrder(event: FormEvent) {
+    event.preventDefault(); setError('');
+    if (!count) { setError('Add at least one item to your order.'); return; }
+    placeOrder.mutate();
+  }
+  function startPayment(event: FormEvent) {
+    event.preventDefault(); setError('');
+    if (!Object.values(customer).every(value => value.trim())) { setError('Complete all billing details to continue to SSLCommerz.'); return; }
+    checkout.mutate();
   }
 
-  // Loading state
-  if (isLoading) {
-    return (
-      <main
-        lang={isBengali ? 'bn' : 'en'}
-        className="flex min-h-screen items-center justify-center bg-[var(--ds-bg)] px-4"
-        style={bengaliFont}
-      >
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--ds-border)] bg-white px-10 py-9 shadow-sm">
-          <div
-            className="h-10 w-10 animate-spin rounded-full border-[3px] border-t-transparent"
-            style={{
-              borderColor: brandColor,
-              borderTopColor: 'transparent',
-            }}
-            role="status"
-            aria-label={t.loading}
-          />
+  if (menuQuery.isLoading || sessionQuery.isLoading) return <main className="grid min-h-screen place-items-center bg-slate-50 p-6"><div className="text-center"><div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-4 border-slate-200 border-t-green-600" /><p className="text-sm text-slate-600">Preparing your table menu…</p></div></main>;
+  if (menuQuery.isError || !menu || sessionQuery.isError || !sessionQuery.data) return <main className="grid min-h-screen place-items-center bg-slate-50 p-6"><section className="max-w-sm rounded-2xl border bg-white p-8 text-center shadow-sm"><AlertTriangle className="mx-auto mb-3 h-9 w-9 text-amber-600"/><h1 className="font-semibold text-slate-900">QR code unavailable</h1><p className="mt-2 text-sm text-slate-600">This table QR may be inactive. Please ask restaurant staff for assistance.</p></section></main>;
 
-          <p className="text-sm font-medium text-[var(--ds-text-2)]">
-            {t.loading}
-          </p>
-        </div>
-      </main>
-    );
-  }
+  const activeStage = !order ? 0 : order.bill.status === 'PAID' ? 3 : 2;
+  const statusLabels: Record<string,string> = { RECEIVED: 'Order received', PREPARING: 'Being prepared', READY: 'Ready to serve', COMPLETED: 'Completed', CANCELLED: 'Cancelled' };
 
-  // Invalid QR state
-  if (isError || !tableInfo) {
-    return (
-      <main
-        lang={isBengali ? 'bn' : 'en'}
-        className="flex min-h-screen items-center justify-center bg-[var(--ds-bg)] px-4 py-8"
-        style={bengaliFont}
-      >
-        <section className="w-full max-w-sm rounded-2xl border border-[var(--ds-border)] bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--ds-red-muted)]">
-            <AlertTriangle
-              className="h-8 w-8 text-[var(--ds-red-text)]"
-              aria-hidden="true"
-            />
-          </div>
-
-          <h1 className="mb-2 text-xl font-semibold text-[var(--ds-text)]">
-            {t.qrNotFound}
-          </h1>
-
-          <p className="text-sm leading-6 text-[var(--ds-text-2)]">
-            {t.invalidQr}
-          </p>
-        </section>
-      </main>
-    );
-  }
-
-  // Feedback submission success
-  if (submitted) {
-    return (
-      <main
-        lang={isBengali ? 'bn' : 'en'}
-        className="flex min-h-screen items-center justify-center bg-[var(--ds-bg)] px-4 py-8"
-        style={bengaliFont}
-      >
-        <FeedbackSuccess
-          tableLabel={tableInfo.tableLabel}
-          isBengali={isBengali}
-          thankYouText={t.thankYou}
-          feedbackReceivedText={t.feedbackReceived}
-          receivedEndText={t.receivedEnd}
-          poweredByText={t.poweredBy}
-        />
-      </main>
-    );
-  }
-
-  // Main feedback page
-  return (
-    <main
-      lang={isBengali ? 'bn' : 'en'}
-      className="min-h-screen bg-[var(--ds-bg)] px-4 py-8"
-      style={bengaliFont}
-    >
-      <div className="mx-auto w-full max-w-md space-y-5">
-        <FeedbackHeader
-          restaurantName={tableInfo.restaurantName}
-          branchName={tableInfo.branchName}
-          tableLabel={tableInfo.tableLabel}
-          logoUrl={tableInfo.logoUrl}
-          brandColor={brandColor}
-          logoFailed={logoFailed}
-          onLogoError={() => setLogoFailed(true)}
-        />
-
-        <FeedbackForm
-          register={register}
-          setValue={setValue}
-          errors={errors}
-          handleFormSubmit={handleSubmit(onSubmit)}
-          rating={rating}
-          foodRating={foodRating}
-          serviceRating={serviceRating}
-          ambienceRating={ambienceRating}
-          anonymous={anonymous}
-          isSubmitting={isSubmitting}
-          submitError={submitError}
-          brandColor={brandColor}
-          texts={t}
-        />
-
-        <FeedbackFooter poweredByText={t.poweredBy} />
+  return <main className="min-h-screen bg-[#f6f8f6] pb-28 text-slate-900">
+    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">{menu.logoUrl ? <img src={menu.logoUrl} alt="" className="h-11 w-11 rounded-xl object-cover"/> : <div className="grid h-11 w-11 place-items-center rounded-xl text-white" style={{backgroundColor:color}}><Utensils className="h-5 w-5"/></div>}<div className="min-w-0"><h1 className="truncate font-semibold">{menu.restaurantName}</h1><p className="truncate text-xs text-slate-500">{menu.branchName} · {menu.tableLabel}</p></div></div>
+        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${sessionOpen ? 'bg-green-50 text-green-800' : 'bg-slate-100 text-slate-600'}`}>{sessionOpen ? 'Table session active' : 'Read-only session'}</span>
       </div>
-    </main>
-  );
+      <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pb-3">{stages.map((stage,index)=><div key={stage} className="flex flex-1 items-center gap-2"><div className={`h-1.5 flex-1 rounded-full ${index<=activeStage?'bg-green-600':'bg-slate-200'}`}/><span className={`hidden text-[11px] sm:block ${index<=activeStage?'font-semibold text-green-800':'text-slate-400'}`}>{stage}</span></div>)}</div>
+    </header>
+    <div className="mx-auto max-w-3xl space-y-5 px-4 py-5">
+      {paymentResult && <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{paymentResult === 'success' ? 'Payment is being verified. Your bill status will update automatically.' : paymentResult === 'review' ? 'Your payment was received and is under review. Please wait for the restaurant to confirm it.' : 'Payment was not confirmed. You can retry from the bill below.'}</div>}
+      <section className="rounded-2xl bg-gradient-to-r from-green-900 to-green-700 p-5 text-white"><p className="text-sm text-green-100">Welcome to your table</p><h2 className="mt-1 text-2xl font-semibold">Good food, easy ordering.</h2><p className="mt-2 max-w-lg text-sm text-green-100">Browse the menu, send your order and follow its progress right here. No app or account needed.</p></section>
+
+      {sessionStatusQuery.data?.status === 'CLOSED' && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This dining session has been closed by the restaurant. This page is now read-only. Please ask staff if you need anything else.</div>}
+      {sessionStatusQuery.isError && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">We could not confirm whether this table session is still open. Ordering and payment are paused for safety. <button type="button" onClick={() => void sessionStatusQuery.refetch()} className="font-semibold underline">Check again</button></div>}
+      {orderQuery.isError && !isHttpStatus(orderQuery.error, 404) !== 404 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">We could not refresh your order status. <button type="button" onClick={() => void orderQuery.refetch()} className="ml-1 font-semibold underline">Try again</button></div>}
+      {orderQuery.isLoading && <div className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-500">Checking for an existing order…</div>}
+      {!order && <form onSubmit={submitOrder} className="space-y-5">
+        <div className="flex items-end justify-between"><div><h2 className="text-lg font-semibold">Explore the menu</h2><p className="text-sm text-slate-500">Choose your favourites.</p></div><span className="text-xs text-slate-500">{menu.categories.reduce((n,c)=>n+c.items.length,0)} items</span></div>
+        {menu.categories.length === 0 && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">The menu is being updated. Please ask restaurant staff for assistance.</div>}
+        {menu.categories.map(category=><section key={category.id} className="space-y-3"><h3 className="sticky top-[93px] z-10 rounded-lg bg-[#f6f8f6]/95 py-2 text-sm font-semibold text-slate-700 backdrop-blur">{category.name}</h3>{category.items.map(item=><article key={item.id} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl object-cover"/> : <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl bg-green-50 text-green-700"><Utensils className="h-7 w-7"/></div>}<div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div><h4 className="font-semibold">{item.name}</h4>{item.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{item.description}</p>}</div><strong className="whitespace-nowrap text-sm">{money(item.price)}</strong></div><div className="mt-3 flex items-center justify-end gap-3">{(cart[item.id]||0)>0 && <><button type="button" disabled={!sessionOpen} onClick={()=>changeQuantity(item.id,-1)} className="grid h-8 w-8 place-items-center rounded-full border border-slate-300 disabled:opacity-40" aria-label={`Remove ${item.name}`}><Minus className="h-4 w-4"/></button><span className="w-4 text-center text-sm font-semibold">{cart[item.id]}</span></>}<button type="button" disabled={!sessionOpen} onClick={()=>changeQuantity(item.id,1)} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-semibold text-white disabled:opacity-50" style={{backgroundColor:color}}><Plus className="h-4 w-4"/>{(cart[item.id]||0)>0?'Add more':'Add'}</button></div>{(cart[item.id]||0)>0 && <input disabled={!sessionOpen} value={instructions[item.id]||''} onChange={e=>setInstructions(s=>({...s,[item.id]:e.target.value}))} maxLength={300} placeholder="Special instructions (optional)" className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-green-600"/>}</div></article>)}</section>)}
+        <label className="block text-sm font-medium">Order note (optional)<textarea disabled={!sessionOpen} value={customerNote} onChange={e=>setCustomerNote(e.target.value)} maxLength={500} rows={2} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-green-600" placeholder="Anything else the kitchen should know?"/></label>
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        <button disabled={!sessionOpen||!count||placeOrder.isPending||orderQuery.isLoading||(orderQuery.isError&&!isHttpStatus(orderQuery.error, 404)!==404)} className="w-full rounded-xl py-3.5 font-semibold text-white shadow-sm disabled:opacity-50" style={{backgroundColor:color}}>{placeOrder.isPending?'Sending your order…':`Place order · ${money(cartTotal)}`}</button>
+      </form>}
+
+      {order && <><section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Order number</p><h2 className="mt-1 text-xl font-bold">{order.orderNumber}</h2><p className="mt-1 text-sm text-slate-500">Placed {new Date(order.createdAt).toLocaleString()}</p></div><span className="rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">{statusLabels[order.status]||order.status}</span></div><div className="mt-5 grid grid-cols-4 gap-2">{['RECEIVED','PREPARING','READY','COMPLETED'].map((status,index)=>{const orderStates=['RECEIVED','PREPARING','READY','COMPLETED'];const current=orderStates.indexOf(order.status);return <div key={status} className="space-y-2 text-center"><div className={`mx-auto grid h-8 w-8 place-items-center rounded-full ${index<=current?'bg-green-600 text-white':'bg-slate-100 text-slate-400'}`}>{index<=current?<CheckCircle2 className="h-4 w-4"/>:<Clock3 className="h-4 w-4"/>}</div><p className="text-[10px] text-slate-500">{['Received','Preparing','Ready','Completed'][index]}</p></div>})}</div><p className="mt-3 text-xs text-slate-500">This status refreshes automatically. Please ask staff if you need assistance.</p>{order.status === 'CANCELLED' && <p className="mt-3 rounded-lg bg-red-50 p-2 text-xs text-red-800">This order was cancelled by the restaurant.</p>}</section>
+      {order.timerVisible && order.estimatedReadyAt && <section className="rounded-2xl border border-green-200 bg-green-50 p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-green-950">Preparation time</h3><p className="mt-1 text-sm text-green-800">Your order is being prepared. Estimated ready time: {new Date(order.estimatedReadyAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p></div><div className="min-w-[88px] rounded-xl bg-white px-3 py-2 text-center"><p className="text-2xl font-bold tabular-nums text-green-900">{remainingMinutes}:{String(remainingSeconds).padStart(2, '0')}</p><p className="text-[10px] font-medium uppercase tracking-wide text-green-700">remaining</p></div></div>{remainingMs === 0 && <p className="mt-2 text-xs text-green-800">The estimated preparation time has passed. Please check with restaurant staff for an update.</p>}</section>}
+      {order.preparationMinutes && order.status === 'RECEIVED' && <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">Estimated preparation time: about {order.preparationMinutes} minutes after the kitchen starts preparing your order.</p>}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">Your order</h3><div className="mt-3 divide-y divide-slate-100">{order.items.map((item,index)=><div key={index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-medium">{item.quantity} × {item.name}</p>{item.specialInstructions&&<p className="mt-1 text-xs text-slate-500">{item.specialInstructions}</p>}</div><span className="font-medium">{money(item.lineTotal)}</span></div>)}</div></section>
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center justify-between"><h3 className="font-semibold">Combined bill</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${order.bill.status==='PAID'?'bg-green-50 text-green-800':order.bill.status==='VOID'?'bg-slate-100 text-slate-700':'bg-amber-50 text-amber-800'}`}>{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':'Payment due'}</span></div><p className="mt-1 text-xs text-slate-500">{order.bill.billNumber} · One bill for your full order</p><div className="mt-4 flex justify-between text-sm text-slate-600"><span>Subtotal</span><span>{money(order.bill.subtotal)}</span></div><div className="mt-3 flex justify-between border-t border-slate-100 pt-3 text-lg font-bold"><span>Total</span><span>{money(order.bill.total)}</span></div>{order.bill.status==='PAID'&&<div className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800"><CheckCircle2 className="mr-2 inline h-4 w-4"/>Payment received. Thank you!</div>}{order.bill.paymentStatus==='REVIEW_REQUIRED'&&<div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Your payment has been received and is awaiting verification by the restaurant. Please do not pay again.</div>}{(order.bill.paymentStatus==='FAILED'||order.bill.paymentStatus==='CANCELLED')&&<div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The previous payment attempt did not complete. You can safely try again.</div>}{order.bill.status==='UNPAID'&&order.bill.paymentStatus!=='REVIEW_REQUIRED'&&!sessionOpen&&sessionStatusQuery.data?.status==='CLOSED'&&<div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This session is closed. Payment actions are disabled on this read-only page. Please contact restaurant staff.</div>}{order.status==='CANCELLED'&&<div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">This order was cancelled. Please contact restaurant staff.</div>}{order.bill.status==='UNPAID'&&order.bill.paymentStatus!=='REVIEW_REQUIRED'&&order.status!=='CANCELLED'&&sessionOpen&&<form onSubmit={startPayment} className="mt-4 space-y-3"><p className="text-sm text-slate-600">Pay the full amount securely through SSLCommerz.</p>{([['name','Full name','text'],['email','Email address','email'],['phone','Phone number','tel'],['address','Billing address','text'],['city','City','text'],['postalCode','Postal code','text']] as const).map(([key,label,type])=><label key={key} className="block text-xs font-medium text-slate-600">{label}<input required type={type} value={customer[key]} onChange={e=>setCustomer(s=>({...s,[key]:e.target.value}))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 outline-none focus:border-green-600"/></label>)}<button disabled={checkout.isPending} className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-semibold text-white disabled:opacity-50" style={{backgroundColor:color}}><CreditCard className="h-4 w-4"/>{checkout.isPending?'Connecting to SSLCommerz…':`Pay full bill · ${money(order.bill.total)}`}</button></form>}</section>
+      {(order.bill.status==='PAID'||order.status==='COMPLETED') && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">How was your experience?</h3>{feedbackSent?<p className="mt-2 text-sm text-green-700">Thank you. Your feedback has been received.</p>:<form onSubmit={e=>{e.preventDefault();if(!rating)return;if(!anonymous&&!feedbackName.trim()){setError('Please enter your name or submit anonymously.');return;}setError('');feedback.mutate();}} className="mt-3 space-y-3"><div className="flex gap-2">{[1,2,3,4,5].map(n=><button type="button" key={n} onClick={()=>setRating(n)} aria-label={`${n} stars`} className={`text-2xl ${n<=rating?'text-amber-400':'text-slate-300'}`}>★</button>)}</div><label className="block text-xs font-medium text-slate-600">Feedback language<select value={feedbackLanguage} onChange={e=>setFeedbackLanguage(e.target.value as 'en'|'bn'|'banglish')} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"><option value="en">English</option><option value="bn">বাংলা</option><option value="banglish">Banglish</option></select></label><textarea value={comment} onChange={e=>setComment(e.target.value)} maxLength={1000} rows={3} placeholder="Share what went well or what we could improve…" className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-green-600"/><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={anonymous} onChange={e=>setAnonymous(e.target.checked)} className="h-4 w-4 accent-green-700"/>Submit anonymously</label>{!anonymous&&<label className="block text-xs font-medium text-slate-600">Your name<input required value={feedbackName} onChange={e=>setFeedbackName(e.target.value)} maxLength={150} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"/></label>}<button disabled={!rating||feedback.isPending} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50">{feedback.isPending?'Sending…':'Send feedback'}</button>{feedback.isError&&<p role="alert" className="text-sm text-red-600">Feedback could not be submitted. Please try again.</p>}</form>}</section>}</>}
+      {error && order && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      <footer className="pb-6 text-center text-xs text-slate-400">Powered by SpiceRoute · Secure table ordering</footer>
+    </div>
+    {count>0&&!order&&<div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 backdrop-blur"><div className="mx-auto flex max-w-3xl items-center justify-between"><div><p className="text-xs text-slate-500">{count} item{count===1?'':'s'} in cart</p><p className="font-bold">{money(cartTotal)}</p></div><button disabled={!sessionOpen||orderQuery.isLoading||(orderQuery.isError&&!isHttpStatus(orderQuery.error, 404)!==404)} onClick={()=>document.querySelector('form')?.requestSubmit()} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white disabled:opacity-50" style={{backgroundColor:color}}><ShoppingBag className="h-4 w-4"/> Review & place order</button></div></div>}
+  </main>;
 }
