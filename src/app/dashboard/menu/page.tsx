@@ -53,6 +53,7 @@ export default function MenuPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [branchId, setBranchId] = useState('');
   const [categoryName, setCategoryName] = useState('');
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -77,10 +78,28 @@ export default function MenuPage() {
     qc.invalidateQueries({ queryKey: ['menu', 'branch-overrides'] }),
   ]);
 
-  const addCategory = useMutation({
-    mutationFn: async (value: string) => (await api.post('/api/menu/categories', { name: value, sortOrder: categoryList.length, active: true })).data,
-    onSuccess: async () => { setCategoryName(''); await refresh(); toast.success('Category created'); },
-    onError: () => toast.error('Could not create category'),
+  const saveCategory = useMutation({
+    mutationFn: async () => {
+      const current = categoryList.find(category => category.id === editingCategoryId);
+      const payload = { name: categoryName.trim(), sortOrder: current?.sortOrder ?? categoryList.length, active: current?.active ?? true };
+      return editingCategoryId
+        ? (await api.put(`/api/menu/categories/${editingCategoryId}`, payload)).data
+        : (await api.post('/api/menu/categories', payload)).data;
+    },
+    onSuccess: async () => {
+      const wasEditing = Boolean(editingCategoryId);
+      setCategoryName(''); setEditingCategoryId(null);
+      await refresh(); toast.success(wasEditing ? 'Category updated' : 'Category created');
+    },
+    onError: () => toast.error('Could not save category. Check whether its name is already in use.'),
+  });
+
+  const toggleCategory = useMutation({
+    mutationFn: async (category: Category) => (await api.put(`/api/menu/categories/${category.id}`, {
+      name: category.name, sortOrder: category.sortOrder, active: !category.active,
+    })).data,
+    onSuccess: async () => { await refresh(); toast.success('Category status updated'); },
+    onError: () => toast.error('Could not update category status'),
   });
 
   const saveItem = useMutation({
@@ -147,8 +166,11 @@ export default function MenuPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function submitCategory(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (categoryName.trim()) addCategory.mutate(categoryName.trim());
+    event.preventDefault();
+    if (categoryName.trim()) saveCategory.mutate();
   }
+  function editCategory(category: Category) { setEditingCategoryId(category.id); setCategoryName(category.name); }
+  function cancelCategoryEdit() { setEditingCategoryId(null); setCategoryName(''); }
   function submitItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!categoryId || !name.trim() || price === '' || !Number.isFinite(Number(price)) || Number(price) < 0 ||
@@ -218,11 +240,12 @@ export default function MenuPage() {
         <section className="space-y-4 rounded-xl p-4 sm:p-5" style={panel}>
           <div><h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Categories</h2><p className="mt-1 text-xs" style={{ color: 'var(--ds-text-2)' }}>Organize your shared restaurant catalog.</p></div>
           <form onSubmit={submitCategory} className="flex gap-2">
-            <input value={categoryName} onChange={e => setCategoryName(e.target.value)} maxLength={80} required placeholder="New category name" className="h-10 min-w-0 flex-1 rounded-md border px-3 text-sm" style={field} />
-            <button disabled={addCategory.isPending} className="inline-flex h-10 items-center gap-1 rounded-md px-3 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--ds-accent)' }}><Plus className="h-4 w-4" />Add</button>
+            <input value={categoryName} onChange={e => setCategoryName(e.target.value)} maxLength={80} required placeholder={editingCategoryId ? 'Rename category' : 'New category name'} className="h-10 min-w-0 flex-1 rounded-md border px-3 text-sm" style={field} />
+            <button disabled={saveCategory.isPending} className="inline-flex h-10 items-center gap-1 rounded-md px-3 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--ds-accent)' }}>{editingCategoryId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{saveCategory.isPending ? 'Saving...' : editingCategoryId ? 'Save' : 'Add'}</button>
+            {editingCategoryId && <button type="button" onClick={cancelCategoryEdit} className="inline-flex h-10 items-center rounded-md border px-3 text-sm" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}>Cancel</button>}
           </form>
           {categories.isLoading ? <Skeleton className="h-14 w-full" /> : categories.isError ? <p className="text-sm" style={{ color: 'var(--ds-red-text)' }}>Unable to load categories.</p> : categoryList.length === 0 ? <p className="rounded-md p-3 text-sm" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }}>Create your first category to get started.</p> :
-            <ul className="divide-y" style={{ borderColor: 'var(--ds-border)' }}>{categoryList.map(c => <li key={c.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-sm font-medium" style={{ color: 'var(--ds-text)' }}>{c.name}</p><p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>{itemList.filter(i => i.categoryId === c.id).length} items</p></div><span className="rounded-full px-2.5 py-1 text-[11px]" style={{ background: c.active ? 'var(--ds-accent-soft)' : 'var(--ds-elevated)', color: c.active ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{c.active ? 'Active' : 'Inactive'}</span></li>)}</ul>}
+            <ul className="divide-y" style={{ borderColor: 'var(--ds-border)' }}>{categoryList.map(c => <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-sm font-medium" style={{ color: 'var(--ds-text)' }}>{c.name}</p><p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>{itemList.filter(i => i.categoryId === c.id).length} items</p></div><div className="flex items-center gap-2"><span className="rounded-full px-2.5 py-1 text-[11px]" style={{ background: c.active ? 'var(--ds-accent-soft)' : 'var(--ds-elevated)', color: c.active ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{c.active ? 'Active' : 'Inactive'}</span><button type="button" onClick={() => editCategory(c)} className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><Pencil className="h-3 w-3" />Edit</button><button type="button" disabled={toggleCategory.isPending} onClick={() => toggleCategory.mutate(c)} className="h-8 rounded-md border px-2.5 text-xs disabled:opacity-50" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}>{c.active ? 'Deactivate' : 'Activate'}</button></div></li>)}</ul>}
         </section>
       </div>
 
