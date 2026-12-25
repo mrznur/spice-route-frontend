@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
@@ -12,9 +13,11 @@ import {
   QrCode,
   Pencil,
   Layers,
+  LockKeyhole,
 } from 'lucide-react';
 
-import { useTables, downloadQrPng, downloadBranchQrPdf } from '@/hooks/useTables';
+import { useTables, downloadQrPng, downloadBranchQrPdf, tablesKey } from '@/hooks/useTables';
+import api from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
 import { useSubscription } from '@/features/billing/hooks/useSubscription';
 import { Input } from '@/components/ui/input';
@@ -55,6 +58,16 @@ export default function TablesPage({
 
   const { data: branches } = useBranches();
   const { data: subscription } = useSubscription();
+  const queryClient = useQueryClient();
+  const closeSession = useMutation({
+    mutationFn: async (sessionId: string) =>
+      api.post(`/api/branches/${branchId}/dining-sessions/${sessionId}/close`),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: tablesKey(branchId) });
+      toast.success('Dining session closed. The next QR scan will start a new session.');
+    },
+    onError: () => toast.error('Could not close this dining session.'),
+  });
 
   const branch = branches?.find((item) => item.id === branchId);
   const branchName = branch?.name ?? 'Branch';
@@ -489,6 +502,22 @@ export default function TablesPage({
                         : 'QR PNG'}
                     </button>
 
+                    {table.activeSessionId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Close the dining session for ${table.label}? Its current QR page becomes read-only; the next scan starts a new session.`)) {
+                            closeSession.mutate(table.activeSessionId!);
+                          }
+                        }}
+                        disabled={closeSession.isPending}
+                        className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
+                        style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}
+                      >
+                        <LockKeyhole className="h-3.5 w-3.5" />
+                        Close session
+                      </button>
+                    )}
                     <Link
                       href={`/dashboard/branches/${branchId}/tables/${table.id}/edit`}
                       className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium"
