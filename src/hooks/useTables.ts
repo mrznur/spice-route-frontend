@@ -11,7 +11,7 @@ import { subscriptionQueryKey } from '@/features/billing/hooks/useSubscription';
 
 export const tablesKey = (branchId: string) => ['tables', branchId];
 
-export function useTables(branchId: string) {
+export function useTables(branchId: string, refetchInterval?: number | false) {
   return useQuery<TableResponse[]>({
     queryKey: tablesKey(branchId),
     queryFn: async () => {
@@ -19,6 +19,7 @@ export function useTables(branchId: string) {
       return data;
     },
     enabled: !!branchId,
+    refetchInterval,
   });
 }
 
