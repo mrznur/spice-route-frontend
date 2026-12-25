@@ -51,7 +51,7 @@ export default function TablesPage({
     isError,
     refetch,
     isFetching,
-  } = useTables(branchId);
+  } = useTables(branchId, 10000);
 
   const { data: branches } = useBranches();
   const { data: subscription } = useSubscription();
@@ -86,6 +86,8 @@ export default function TablesPage({
 
   const activeCount = tables.filter((table) => table.active).length;
   const inactiveCount = tables.length - activeCount;
+  const occupiedCount = tables.filter((table) => table.active && table.activeSessionId).length;
+  const availableCount = activeCount - occupiedCount;
 
   async function handleDownloadQr(table: TableResponse) {
     setDownloadingTableId(table.id);
@@ -248,10 +250,11 @@ export default function TablesPage({
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard label="Total tables" value={tables.length} />
         <SummaryCard label="Active" value={activeCount} />
-        <SummaryCard label="Inactive" value={inactiveCount} />
+        <SummaryCard label="Available now" value={availableCount} />
+        <SummaryCard label="Occupied" value={occupiedCount} />
       </div>
 
       {/* Search and filters */}
@@ -391,7 +394,8 @@ export default function TablesPage({
           <DsThead>
             <tr>
               <DsTh>Table</DsTh>
-              <DsTh>Status</DsTh>
+              <DsTh>Table status</DsTh>
+              <DsTh>Dining session</DsTh>
               <DsTh>Created</DsTh>
               <DsTh right>Actions</DsTh>
             </tr>
@@ -426,6 +430,31 @@ export default function TablesPage({
                   >
                     {table.active ? 'Active' : 'Inactive'}
                   </span>
+                </DsTd>
+
+                <DsTd>
+                  <div className="space-y-1">
+                    <span
+                      className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
+                      style={
+                        !table.active
+                          ? { background: 'var(--ds-surface-2)', color: 'var(--ds-text-2)' }
+                          : table.activeSessionId
+                            ? { background: 'var(--ds-amber-muted, #fff4d6)', color: 'var(--ds-amber-text, #8a5a00)' }
+                            : { background: 'var(--ds-green-muted)', color: 'var(--ds-green-text)' }
+                      }
+                    >
+                      {!table.active ? 'Unavailable' : table.activeSessionId ? 'Occupied' : 'Available'}
+                    </span>
+                    {table.orderStatus && (
+                      <p className="text-xs" style={{ color: 'var(--ds-text-2)' }}>
+                        {table.orderNumber} · {table.orderStatus.replace('_', ' ')}
+                      </p>
+                    )}
+                    {table.activeSessionId && !table.orderStatus && (
+                      <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>Session open · awaiting order</p>
+                    )}
+                  </div>
                 </DsTd>
 
                 <DsTd muted>
@@ -487,7 +516,7 @@ export default function TablesPage({
           Showing {filteredTables.length} of {tables.length} tables
         </span>
         <span>
-          {activeCount} active · {inactiveCount} inactive
+          {availableCount} available · {occupiedCount} occupied · {inactiveCount} unavailable
         </span>
       </div>
     </div>
