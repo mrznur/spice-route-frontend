@@ -80,7 +80,7 @@ export default function CustomerDiningPage() {
       customerName: customer.name, customerEmail: customer.email, customerPhone: customer.phone,
       customerAddress: customer.address, customerCity: customer.city, customerPostalCode: customer.postalCode,
     }, { headers: { 'Idempotency-Key': crypto.randomUUID() } })).data as { checkoutUrl: string },
-    onSuccess: (result) => { if (result.checkoutUrl) window.location.assign(result.checkoutUrl); else setError('Payment checkout is not available yet.'); },
+    onSuccess: async (result) => { if (result.checkoutUrl) window.location.assign(result.checkoutUrl); else { await orderQuery.refetch(); setError('Payment checkout is not available yet. Your bill status has been refreshed.'); } },
     onError: () => setError('Could not start secure payment. Your bill remains unpaid; please try again.'),
   });
   const feedback = useMutation({
@@ -169,7 +169,7 @@ export default function CustomerDiningPage() {
       {order.preparationMinutes && order.status === 'RECEIVED' && <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">Estimated preparation time: about {order.preparationMinutes} minutes after the kitchen starts preparing your order.</p>}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">Your order</h3><div className="mt-3 divide-y divide-slate-100">{order.items.map((item,index)=><div key={index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-medium">{item.quantity} × {item.name}</p>{item.specialInstructions&&<p className="mt-1 text-xs text-slate-500">{item.specialInstructions}</p>}</div><span className="font-medium">{money(item.lineTotal)}</span></div>)}</div></section>
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Your bill & receipt</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${order.bill.status==='PAID'?'bg-green-50 text-green-800':order.bill.status==='VOID'?'bg-slate-100 text-slate-700':'bg-amber-50 text-amber-800'}`}>{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':'Payment due'}</span></div>
+        <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Your bill & receipt</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${order.bill.status==='PAID'?'bg-green-50 text-green-800':order.bill.status==='VOID'?'bg-slate-100 text-slate-700':'bg-amber-50 text-amber-800'}`}>{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':order.bill.paymentStatus==='REVIEW_REQUIRED'?'Under review':order.bill.paymentStatus==='PENDING'?'Payment processing':'Payment due'}</span></div>
         <div ref={billReceiptRef} className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900">
           <div className="border-b border-dashed border-slate-300 pb-3 text-center">
             <h4 className="text-lg font-bold">{menu.restaurantName}</h4>
@@ -181,7 +181,7 @@ export default function CustomerDiningPage() {
             <div><p className="text-slate-500">Order number</p><p className="mt-1 font-semibold">{order.orderNumber}</p></div>
             <div><p className="text-slate-500">Date</p><p className="mt-1 font-semibold">{new Date(order.createdAt).toLocaleString()}</p></div>
             <div><p className="text-slate-500">Bill generated</p><p className="mt-1 font-semibold">{new Date(order.bill.generatedAt).toLocaleString()}</p></div>
-            <div><p className="text-slate-500">Payment status</p><p className="mt-1 font-semibold">{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':order.bill.paymentStatus==='REVIEW_REQUIRED'?'Under review':'Unpaid'}</p></div>
+            <div><p className="text-slate-500">Payment status</p><p className="mt-1 font-semibold">{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':order.bill.paymentStatus==='REVIEW_REQUIRED'?'Under review':order.bill.paymentStatus==='PENDING'?'Processing':'Unpaid'}</p></div>
           </div>
           <div className="py-3">
             <div className="mb-2 grid grid-cols-[1fr_auto_auto] gap-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><span>Item</span><span>Qty</span><span className="text-right">Amount</span></div>
