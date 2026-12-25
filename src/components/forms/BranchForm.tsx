@@ -18,7 +18,7 @@ const schema = z.object({
   defaultPreparationMinutes: z.coerce.number().int().min(1).max(240),
 });
 
-export type BranchFormData = z.infer<typeof schema>;
+export type BranchFormData = z.output<typeof schema>;
 
 interface BranchFormProps {
   defaultValues?: Partial<BranchResponse>;
@@ -33,7 +33,7 @@ export function BranchForm({ defaultValues, onSubmit, submitLabel = 'Save' }: Br
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<BranchFormData>({
+  } = useForm<z.input<typeof schema>, any, BranchFormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: defaultValues?.name ?? '',
