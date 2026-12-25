@@ -67,6 +67,10 @@ export interface TableResponse {
   qrToken: string;
   active: boolean;
   createdAt: string;
+  activeSessionId: string | null;
+  sessionOpenedAt: string | null;
+  orderStatus: string | null;
+  orderNumber: string | null;
 }
 
 export interface TableRequest {
