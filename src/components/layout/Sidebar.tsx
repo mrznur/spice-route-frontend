@@ -305,9 +305,12 @@ export function Sidebar({
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
         {navGroups.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.ownerOnly || isOwner,
-          );
+          const visibleItems = group.items.filter((item) => {
+            if (item.ownerOnly && !isOwner) return false;
+            if (user?.role === 'WAITER') return item.href === '/dashboard/waiter';
+            if (user?.role === 'KITCHEN_STAFF') return item.href === '/dashboard/kitchen';
+            return true;
+          });
 
           if (visibleItems.length === 0) return null;
 
