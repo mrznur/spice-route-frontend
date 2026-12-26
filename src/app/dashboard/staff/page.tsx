@@ -79,7 +79,7 @@ export default function StaffPage() {
         <fieldset>
           <legend className="mb-2 text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>Assigned branches</legend>
           <div className="flex flex-wrap gap-2">
-            {(branches.data ?? []).map(branch => (
+            {(branches.data ?? []).filter(branch => branch.active).map(branch => (
               <label key={branch.id} className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm" style={{ borderColor: branchIds.includes(branch.id) ? 'var(--ds-accent)' : 'var(--ds-border)', background: branchIds.includes(branch.id) ? 'var(--ds-accent-muted)' : 'var(--ds-elevated)', color: 'var(--ds-text)' }}>
                 <input type="checkbox" checked={branchIds.includes(branch.id)} onChange={() => toggleBranch(branch.id)} />
                 {branch.name}
