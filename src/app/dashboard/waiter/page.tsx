@@ -85,7 +85,7 @@ export default function WaiterPage() {
                   <p className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>{order.orderNumber}</p>
                   <h2 className="mt-1 text-2xl font-bold" style={{ color: 'var(--ds-text)' }}>{order.tableLabel}</h2>
                   <p className="mt-1 flex items-center gap-1 text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                    <Clock3 className="h-3 w-3" /> Ready since {new Date(order.createdAt).toLocaleTimeString()}
+                    <Clock3 className="h-3 w-3" /> Order placed {new Date(order.createdAt).toLocaleTimeString()}
                   </p>
                 </div>
                 <span className="rounded-md px-2 py-1 text-xs font-semibold" style={{ background: 'var(--ds-accent-muted)', color: 'var(--ds-accent-text)' }}>READY</span>
