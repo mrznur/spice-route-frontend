@@ -26,7 +26,7 @@ export default function DashboardLayout({
     } else if (!isLoading && user?.role === 'SUPER_ADMIN') {
       router.replace('/admin');
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, pathname]);
 
   if (isLoading) {
     return (
