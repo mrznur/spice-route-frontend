@@ -36,14 +36,14 @@ export default function KitchenPage() {
 
   const orders = useQuery<KitchenOrder[]>({
     queryKey: ['kitchen-orders', branchId],
-    queryFn: async () => (await api.get(`/api/branches/${branchId}/orders`)).data,
+    queryFn: async () => (await api.get(`/api/branches/${branchId}/kitchen-orders`)).data,
     enabled: !!branchId,
     refetchInterval: 5000,
   });
 
   const update = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) =>
-      (await api.patch(`/api/branches/${branchId}/orders/${id}/status`, { status })).data,
+      (await api.patch(`/api/branches/${branchId}/kitchen-orders/${id}/status`, { status })).data,
     onSuccess: async () => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['kitchen-orders', branchId] }),
