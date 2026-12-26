@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChefHat, Clock3, RefreshCw, Utensils, CheckCircle2 } from 'lucide-react';
+import { ChefHat, Clock3, RefreshCw, Utensils } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
@@ -151,28 +151,32 @@ export default function KitchenPage() {
                   <Clock3 className="h-3.5 w-3.5" /> Waiting {elapsedLabel}
                 </p>
                 <div className="my-4 space-y-3 border-y py-3" style={{ borderColor: 'var(--ds-border)' }}>
-                  {order.items.map((item, index) => (
-                    <div key={index}>
-                      <p className="text-base font-semibold" style={{ color: 'var(--ds-text)' }}>
-                        <span className="mr-2 inline-flex min-w-7 justify-center rounded px-2 py-0.5 text-sm" style={{ background: 'var(--ds-elevated)' }}>{item.quantity}×</span>
-                        {item.name}
-                      </p>
-                      {item.specialInstructions && (
-                        <p className="mt-1 ml-9 whitespace-pre-wrap break-words text-sm font-medium" style={{ color: 'var(--ds-amber-text, #8a5a00)' }}>Note: {item.specialInstructions}</p>
-                      )}
+                  {order.items.map((item) => (
+                    <div key={item.id} className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-base font-semibold" style={{ color: 'var(--ds-text)' }}>
+                          <span className="mr-2 inline-flex min-w-7 justify-center rounded px-2 py-0.5 text-sm" style={{ background: 'var(--ds-elevated)' }}>{item.quantity}×</span>
+                          {item.name}
+                        </p>
+                        {item.specialInstructions && (
+                          <p className="mt-1 ml-9 whitespace-pre-wrap break-words text-sm font-medium" style={{ color: 'var(--ds-amber-text, #8a5a00)' }}>Note: {item.specialInstructions}</p>
+                        )}
+                      </div>
+                      {order.status === 'PREPARING' && (item.preparationStatus === 'READY' ? (
+                        <span className="shrink-0 rounded px-2 py-1 text-xs font-semibold" style={{ background: 'var(--ds-accent-muted)', color: 'var(--ds-accent-text)' }}>Ready</span>
+                      ) : (
+                        <button type="button" disabled={readyItem.isPending} onClick={() => readyItem.mutate({ orderId: order.id, itemId: item.id })} className="shrink-0 rounded-md border px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50" style={{ borderColor: 'var(--ds-accent)', color: 'var(--ds-accent-text)' }}>Mark ready</button>
+                      ))}
                     </div>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  disabled={update.isPending}
-                  onClick={() => update.mutate({ id: order.id, status: action.status })}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-white disabled:opacity-50"
-                  style={{ background: 'var(--ds-accent)' }}
-                >
-                  {order.status === 'RECEIVED' ? <Utensils className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                  {action.label}
-                </button>
+                {action ? (
+                  <button type="button" disabled={update.isPending} onClick={() => update.mutate({ id: order.id, status: action.status })} className="flex h-11 w-full items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-white disabled:opacity-50" style={{ background: 'var(--ds-accent)' }}>
+                    <Utensils className="h-4 w-4" /> {action.label}
+                  </button>
+                ) : (
+                  <p className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>Mark each dish ready individually. The waiter queue opens when all dishes are ready.</p>
+                )}       </button>
               </article>
             );
           })}
