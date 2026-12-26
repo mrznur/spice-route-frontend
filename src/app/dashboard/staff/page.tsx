@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';\nimport type { FormEvent } from 'react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserPlus, Users, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
