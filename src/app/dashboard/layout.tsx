@@ -25,6 +25,10 @@ export default function DashboardLayout({
       router.replace('/login');
     } else if (!isLoading && user?.role === 'SUPER_ADMIN') {
       router.replace('/admin');
+    } else if (!isLoading && user?.role === 'WAITER' && pathname === '/dashboard') {
+      router.replace('/dashboard/waiter');
+    } else if (!isLoading && user?.role === 'KITCHEN_STAFF' && pathname === '/dashboard') {
+      router.replace('/dashboard/kitchen');
     }
   }, [user, isLoading, router, pathname]);
 
