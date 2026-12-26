@@ -14,12 +14,11 @@ type KitchenOrder = {
   status: string;
   tableLabel: string;
   createdAt: string;
-  items: { name: string; quantity: number; specialInstructions: string | null }[];
+  items: { id: string; name: string; quantity: number; specialInstructions: string | null; preparationStatus: string }[];
 };
 
 const nextStatus: Record<string, { label: string; status: string }> = {
   RECEIVED: { label: 'Start cooking', status: 'PREPARING' },
-  PREPARING: { label: 'Mark ready', status: 'READY' },
 };
 
 export default function KitchenPage() {
@@ -51,6 +50,17 @@ export default function KitchenPage() {
       toast.success('Order status updated.');
     },
     onError: () => toast.error('Could not update order status.'),
+  });
+
+  const readyItem = useMutation({
+    mutationFn: async ({ orderId, itemId }: { orderId: string; itemId: string }) =>
+      (await api.patch(`/api/branches/${branchId}/kitchen-orders/${orderId}/items/${itemId}/ready`)).data,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['kitchen-orders', branchId] });
+      await qc.invalidateQueries({ queryKey: ['orders', branchId] });
+      toast.success('Item marked ready.');
+    },
+    onError: () => toast.error('Could not update item readiness.'),
   });
 
   const activeOrders = (orders.data ?? [])
