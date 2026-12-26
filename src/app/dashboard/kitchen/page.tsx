@@ -176,7 +176,7 @@ export default function KitchenPage() {
                   </button>
                 ) : (
                   <p className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>Mark each dish ready individually. The waiter queue opens when all dishes are ready.</p>
-                )}       </button>
+                )}
               </article>
             );
           })}
