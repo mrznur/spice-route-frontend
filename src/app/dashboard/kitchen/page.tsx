@@ -14,7 +14,6 @@ type KitchenOrder = {
   status: string;
   tableLabel: string;
   createdAt: string;
-  customerNote: string | null;
   items: { name: string; quantity: number; specialInstructions: string | null }[];
 };
 
@@ -154,12 +153,6 @@ export default function KitchenPage() {
                     </div>
                   ))}
                 </div>
-                {order.customerNote && (
-                  <div className="mb-4 rounded-md px-3 py-2 text-sm" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }}>
-                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide">Customer note</p>
-                    <p className="whitespace-pre-wrap break-words">{order.customerNote}</p>
-                  </div>
-                )}
                 <button
                   type="button"
                   disabled={update.isPending}
