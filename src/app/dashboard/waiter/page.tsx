@@ -108,7 +108,7 @@ export default function WaiterPage() {
                 <p className="rounded-md px-3 py-2 text-xs font-medium" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }}>
                   {order.status === 'PREPARING' ? 'Kitchen is preparing this order.' : 'Waiting for the kitchen to start this order.'}
                 </p>
-              )}     </button>
+              )}
             </article>
           ))}
         </div>
