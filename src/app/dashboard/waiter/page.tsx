@@ -88,7 +88,7 @@ export default function WaiterPage() {
                     <Clock3 className="h-3 w-3" /> Order placed {new Date(order.createdAt).toLocaleTimeString()}
                   </p>
                 </div>
-                <span className="rounded-md px-2 py-1 text-xs font-semibold" style={{ background: 'var(--ds-accent-muted)', color: 'var(--ds-accent-text)' }}>READY</span>
+                <span className="rounded-md px-2 py-1 text-xs font-semibold" style={{ background: order.status === 'READY' ? 'var(--ds-accent-muted)' : 'var(--ds-elevated)', color: order.status === 'READY' ? 'var(--ds-accent-text)' : 'var(--ds-text-2)' }}>{order.status === 'READY' ? 'READY' : order.status === 'PREPARING' ? 'IN KITCHEN' : 'NEW'}</span>
               </div>
               <div className="my-4 space-y-2 border-y py-3" style={{ borderColor: 'var(--ds-border)' }}>
                 {order.items.map((item, index) => (
@@ -98,11 +98,17 @@ export default function WaiterPage() {
                   </p>
                 ))}
               </div>
-              <button type="button" disabled={served.isPending} onClick={() => served.mutate(order.id)}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-white disabled:opacity-50"
-                style={{ background: 'var(--ds-accent)' }}>
-                <CheckCircle2 className="h-4 w-4" /> Mark served
-              </button>
+              {order.status === 'READY' ? (
+                <button type="button" disabled={served.isPending} onClick={() => served.mutate(order.id)}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-white disabled:opacity-50"
+                  style={{ background: 'var(--ds-accent)' }}>
+                  <CheckCircle2 className="h-4 w-4" /> Mark served
+                </button>
+              ) : (
+                <p className="rounded-md px-3 py-2 text-xs font-medium" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }}>
+                  {order.status === 'PREPARING' ? 'Kitchen is preparing this order.' : 'Waiting for the kitchen to start this order.'}
+                </p>
+              )}     </button>
             </article>
           ))}
         </div>
