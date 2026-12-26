@@ -1,5 +1,5 @@
 
-export type Role = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER';
+export type Role = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER' | 'WAITER' | 'KITCHEN_STAFF';
 
 export interface User {
   id: string;
@@ -36,6 +36,24 @@ export interface BranchRequest {
 export interface ManagerBranchInfo {
   id: string;
   name: string;
+}
+
+export interface StaffResponse {
+  id: string;
+  name: string;
+  email: string;
+  role: 'WAITER' | 'KITCHEN_STAFF';
+  active: boolean;
+  createdAt: string;
+  branches: ManagerBranchInfo[];
+}
+
+export interface CreateStaffRequest {
+  name: string;
+  email: string;
+  password: string;
+  role: 'WAITER' | 'KITCHEN_STAFF';
+  branchIds: string[];
 }
 
 export interface ManagerResponse {
