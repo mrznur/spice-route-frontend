@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
 import { PageHeader } from '@/components/ui/page-header';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CreateStaffRequest, StaffResponse } from '@/types';
 
 export default function StaffPage() {
@@ -70,12 +71,20 @@ export default function StaffPage() {
           <label className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>Temporary password
             <input required type="password" minLength={8} maxLength={72} value={password} onChange={e => setPassword(e.target.value)} className="mt-1.5 h-10 w-full rounded-md border px-3 text-sm" style={{ background: 'var(--ds-elevated)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }} />
           </label>
-          <label className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>Role
-            <select value={role} onChange={e => setRole(e.target.value as typeof role)} className="mt-1.5 h-10 w-full rounded-md border px-3 text-sm" style={{ background: 'var(--ds-elevated)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }}>
-              <option value="WAITER">Waiter</option>
-              <option value="KITCHEN_STAFF">Kitchen staff</option>
-            </select>
-          </label>
+          <div className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
+            <label htmlFor="staff-role-select" className="mb-1.5 block">Role</label>
+            <Select value={role} onValueChange={(value) => {
+              if (value === 'WAITER' || value === 'KITCHEN_STAFF') setRole(value);
+            }}>
+              <SelectTrigger id="staff-role-select" className="w-full border-[var(--ds-border)] bg-[var(--ds-elevated)] text-[var(--ds-text)]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" side="bottom" align="start" sideOffset={6} collisionPadding={12}>
+                <SelectItem value="WAITER">Waiter</SelectItem>
+                <SelectItem value="KITCHEN_STAFF">Kitchen staff</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <fieldset>
           <legend className="mb-2 text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>Assigned branches</legend>

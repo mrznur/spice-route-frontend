@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
 import { PageHeader } from '@/components/ui/page-header';
+import { BranchSelect } from '@/components/ui/branch-select';
 
 type KitchenOrder = {
   id: string;
@@ -86,20 +87,7 @@ export default function KitchenPage() {
       />
 
       <section className="ops-panel rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
-        <label className="block text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
-          Kitchen branch
-          <select
-            value={branchId}
-            onChange={(event) => setBranchId(event.target.value)}
-            className="mt-2 h-10 w-full max-w-sm rounded-md border px-3 text-sm"
-            style={{ background: 'var(--ds-elevated)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }}
-          >
-            <option value="">Choose a branch</option>
-            {(branches.data ?? []).map((branch) => (
-              <option key={branch.id} value={branch.id}>{branch.name}</option>
-            ))}
-          </select>
-        </label>
+        <BranchSelect label="Kitchen branch" value={branchId} branches={branches.data ?? []} onValueChange={setBranchId} />
       </section>
 
       {branchId && (

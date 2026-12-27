@@ -88,7 +88,7 @@ const SelectContent = React.forwardRef<
         className={cn(
           "max-h-[var(--radix-select-content-available-height)] overflow-y-auto overscroll-contain p-1",
           position === "popper" &&
-            "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
+            "w-full min-w-[var(--radix-select-trigger-width)]"
         )}
       >
         {children}
