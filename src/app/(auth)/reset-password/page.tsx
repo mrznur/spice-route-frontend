@@ -62,7 +62,8 @@ const primaryButtonClass =
 
 function ResetPasswordContent() {
   const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  const [tokenInput, setTokenInput] = useState(searchParams.get('token') ?? '');
+  const token = tokenInput.trim();
 
   const [state, setState] = useState<ResetState>('loading');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,13 +81,8 @@ function ResetPasswordContent() {
   });
 
   useEffect(() => {
-    if (!token) {
-      setState('missing');
-      return;
-    }
-
     setState('ready');
-  }, [token]);
+  }, []);
 
   async function onSubmit(values: FormValues) {
     if (!token) {
@@ -257,6 +253,23 @@ function ResetPasswordContent() {
             className="space-y-5"
             noValidate
           >
+            <div className="space-y-2">
+              <Label htmlFor="reset-code" className="text-sm font-medium text-[#171717]">
+                Reset code from your email
+              </Label>
+              <Input
+                id="reset-code"
+                value={tokenInput}
+                onChange={(event) => setTokenInput(event.target.value)}
+                autoComplete="one-time-code"
+                placeholder="Paste your one-time reset code"
+                disabled={isSubmitting}
+                required
+                className="h-11 border-[#D1D5DB] bg-white text-[#171717]"
+              />
+              <p className="text-xs text-[#666666]">The code is not included in the email link. Copy it from the email and paste it here.</p>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="password" className="text-sm font-medium text-[#374151]">
                 New password

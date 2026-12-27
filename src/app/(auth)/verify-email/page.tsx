@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -20,7 +20,7 @@ import type { ApiError } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-type VerifyState = 'loading' | 'success' | 'expired' | 'invalid' | 'error';
+type VerifyState = 'loading' | 'ready' | 'success' | 'expired' | 'invalid' | 'error';
 
 function ResendForm() {
   const [email, setEmail] = useState('');
@@ -118,6 +118,14 @@ const stateContent: Record<
     showResend?: boolean;
   }
 > = {
+  ready: {
+    title: 'Enter your verification code',
+    description: 'Paste the one-time code from your email to verify your SpiceRoute account.',
+    icon: AlertCircle,
+    color: '#438A3B',
+    background: '#EFF8ED',
+    border: '#D5EBD0',
+  },
   success: {
     title: 'Email verified successfully',
     description:
@@ -164,50 +172,57 @@ function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
 
+  const [manualToken, setManualToken] = useState('');
   const [state, setState] = useState<VerifyState>('loading');
 
   const submittedToken = useRef<string | null>(null);
   const successToastShown = useRef(false);
 
-  useEffect(() => {
-    if (!token) {
+  const verifyToken = useCallback(async (value: string) => {
+    const normalizedToken = value.trim();
+    if (!normalizedToken) {
       setState('invalid');
       return;
     }
 
-    if (submittedToken.current === token) return;
-
-    submittedToken.current = token;
     setState('loading');
+    try {
+      await api.post('/api/auth/verify-email', { token: normalizedToken });
+      setState('success');
+    } catch (err) {
+      const axiosErr = err as AxiosError<ApiError>;
+      const status = axiosErr.response?.status;
+      const errorMessage = (axiosErr.response?.data?.error ?? '').toLowerCase();
 
-    async function verifyToken() {
-      try {
-        await api.post('/api/auth/verify-email', { token });
+      if (errorMessage.includes('already verified') || errorMessage.includes('already been verified')) {
         setState('success');
-      } catch (err) {
-        const axiosErr = err as AxiosError<ApiError>;
-        const status = axiosErr.response?.status;
-        const errorMessage = (
-          axiosErr.response?.data?.error ?? ''
-        ).toLowerCase();
-
-        if (
-          errorMessage.includes('already verified') ||
-          errorMessage.includes('already been verified')
-        ) {
-          setState('success');
-        } else if (status === 400) {
-          setState(
-            errorMessage.includes('expired') ? 'expired' : 'invalid'
-          );
-        } else {
-          setState('error');
-        }
+      } else if (status === 400) {
+        setState(errorMessage.includes('expired') ? 'expired' : 'invalid');
+      } else {
+        setState('error');
       }
     }
+  }, []);
 
-    void verifyToken();
-  }, [token]);
+  useEffect(() => {
+    if (!token) {
+      setState('ready');
+      return;
+    }
+
+    if (submittedToken.current === token) return;
+    submittedToken.current = token;
+    void verifyToken(token);
+  }, [token, verifyToken]);
+
+  function handleManualVerification(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!manualToken.trim()) {
+      toast.error('Enter the verification code from your email.');
+      return;
+    }
+    void verifyToken(manualToken);
+  }
 
   useEffect(() => {
     if (state !== 'success') return;
@@ -386,6 +401,27 @@ function VerifyEmailContent() {
                     </div>
                   )}
                 </div>
+
+                {state === 'ready' && (
+                  <form onSubmit={handleManualVerification} className="space-y-3 text-left">
+                    <label htmlFor="verification-code" className="block text-sm font-semibold text-[#171717]">
+                      Verification code
+                    </label>
+                    <Input
+                      id="verification-code"
+                      value={manualToken}
+                      onChange={(event) => setManualToken(event.target.value)}
+                      autoComplete="one-time-code"
+                      placeholder="Paste the code from your email"
+                      required
+                      className="h-11 border-[#CFCFCF] bg-white text-[#171717]"
+                    />
+                    <Button type="submit" disabled={!manualToken.trim()} className="h-11 w-full bg-[#53A548] font-semibold text-white hover:bg-[#438A3B]">
+                      Verify email address
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </form>
+                )}
 
                 {content?.showResend && (
                   <>

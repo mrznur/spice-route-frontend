@@ -1075,3 +1075,22 @@ button[aria-label*="password" i]:hover:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .dashboard-ops-page button:not(:disabled) { transition: none; }
 }
+
+
+/* Dashboard-wide action button feedback, including refresh and data exports. */
+.dashboard-shell button:not(:disabled) {
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+.dashboard-shell button:not(:disabled):hover {
+  filter: brightness(0.97);
+  box-shadow: 0 3px 10px rgba(17, 24, 39, 0.10);
+  transform: translateY(-1px);
+}
+.dashboard-shell button:not(:disabled):active {
+  filter: brightness(0.93);
+  box-shadow: none;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell button:not(:disabled) { transition: none; }
+}

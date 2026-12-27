@@ -97,7 +97,7 @@ export default function DashboardLayout({
 
   return (
     <div
-      className="flex h-screen overflow-hidden"
+      className="dashboard-shell flex h-screen overflow-hidden"
       style={{ background: 'var(--ds-bg)' }}
     >
       {sidebarOpen && (
