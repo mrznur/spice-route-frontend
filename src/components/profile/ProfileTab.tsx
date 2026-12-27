@@ -47,12 +47,13 @@ export default function ProfileTab({
           id="email"
           type="email"
           {...register('email')}
+          readOnly
           aria-invalid={!!errors.email}
-          className={errors.email ? 'border-[var(--ds-red)]' : ''}
+          className="bg-[var(--ds-elevated)]"
           disabled={isSaving}
         />
         {errors.email && <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>{errors.email.message}</p>}
-        <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>Email changes require re-verification</p>
+        <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>Email address cannot be changed here; a verified email-change flow is not available yet.</p>
       </div>
 
       <div className="space-y-1.5">
@@ -85,12 +86,14 @@ export default function ProfileTab({
         <Label>Account status</Label>
         <div className="flex items-center gap-2">
           <Badge
-            variant={user.active ? 'default' : 'destructive'}
-            style={user.active
-              ? { background: 'var(--ds-green-muted)', color: 'var(--ds-green-text)' }
-              : { background: 'var(--ds-red-muted)', color: 'var(--ds-red-text)' }}
+            variant={user.active === undefined ? 'outline' : user.active ? 'default' : 'destructive'}
+            style={user.active === undefined
+              ? { background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }
+              : user.active
+                ? { background: 'var(--ds-green-muted)', color: 'var(--ds-green-text)' }
+                : { background: 'var(--ds-red-muted)', color: 'var(--ds-red-text)' }}
           >
-            {user.active ? 'Active' : 'Inactive'}
+            {user.active === undefined ? 'Unavailable' : user.active ? 'Active' : 'Inactive'}
           </Badge>
         </div>
       </div>

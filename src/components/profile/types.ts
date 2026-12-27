@@ -11,6 +11,11 @@ export interface ExtendedUser extends UserType {
   trialEndsAt?: string;
   active?: boolean;
   createdAt?: string;
+  hasAvatar?: boolean;
+  emailNotifications?: boolean;
+  pushNotifications?: boolean;
+  weeklyReports?: boolean;
+  marketingEmails?: boolean;
 }
 
 export const profileSchema = z.object({

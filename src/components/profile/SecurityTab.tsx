@@ -315,11 +315,13 @@ export default function SecurityTab() {
       </div>
 
       <Button
+        type="button"
         variant="outline"
         className="w-full sm:w-auto"
-        style={{ borderColor: 'var(--ds-border-2)', color: 'var(--ds-text)' }}
+        disabled
+        aria-disabled="true"
       >
-        Enable 2FA
+        Two-factor authentication is not available yet
       </Button>
 
       <Separator className="my-4" />

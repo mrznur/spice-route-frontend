@@ -79,6 +79,8 @@ const BillingTab = dynamic(
 export default function ProfilePage() {
   const { user: baseUser, isSuperAdmin, isOwner, logout, isLoading: authLoading } = useAuth();
   const user = baseUser as ExtendedUser;
+  const [profile, setProfile] = useState<ExtendedUser | null>(null);
+  const displayUser = user ? { ...user, ...profile } : null;
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<'profile' | 'notifications' | 'security' | 'billing'>('profile');
@@ -105,6 +107,8 @@ export default function ProfilePage() {
     register: registerNotif,
     handleSubmit: handleSubmitNotif,
     watch,
+    setValue: setNotificationValue,
+    reset: resetNotifications,
     formState: { isSubmitting: isSubmittingNotif },
   } = useForm<NotificationFormData>({
     resolver: zodResolver(notificationSchema),
@@ -123,14 +127,51 @@ export default function ProfilePage() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !baseUser) return;
 
-    reset({
-      name: user.name || '',
-      email: user.email || '',
-      phone: user.phone || '',
-    });
-  }, [authLoading, user, reset]);
+    let cancelled = false;
+    let loadedAvatarUrl: string | null = null;
+
+    async function loadProfile() {
+      try {
+        const response = await api.get<ExtendedUser>('/api/users/me');
+        const data = response.data;
+        if (cancelled) return;
+
+        setProfile(data);
+        reset({
+          name: data.name || '',
+          email: data.email || '',
+          phone: data.phone || '',
+        });
+        resetNotifications({
+          emailNotifications: data.emailNotifications ?? true,
+          pushNotifications: data.pushNotifications ?? true,
+          weeklyReports: data.weeklyReports ?? true,
+          marketingEmails: data.marketingEmails ?? false,
+        });
+
+        if (data.hasAvatar) {
+          const image = await api.get('/api/users/me/avatar', { responseType: 'blob' });
+          loadedAvatarUrl = URL.createObjectURL(image.data);
+          if (!cancelled) setAvatarPreview(loadedAvatarUrl);
+          else URL.revokeObjectURL(loadedAvatarUrl);
+        } else {
+          setAvatarPreview(null);
+        }
+      } catch (error) {
+        const axiosError = error as AxiosError<ApiError>;
+        toast.error(axiosError.response?.data?.error || 'Unable to load your profile.');
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      cancelled = true;
+      if (loadedAvatarUrl) URL.revokeObjectURL(loadedAvatarUrl);
+    };
+  }, [authLoading, baseUser?.id, reset, resetNotifications]);
 
   if (authLoading || !user) {
     return (
@@ -168,19 +209,29 @@ export default function ProfilePage() {
     );
   }
 
-  const roleLabel = isSuperAdmin ? 'Super Admin' : isOwner ? 'Owner' : 'Manager';
+  const profileUser = displayUser ?? user;
+  const roleLabel = isSuperAdmin ? 'Super Admin' : isOwner ? 'Owner' : profileUser.role;
   const roleColor = isSuperAdmin
     ? { bg: 'var(--ds-accent-muted)', text: 'var(--ds-accent-text)' }
     : isOwner
     ? { bg: 'var(--ds-amber-muted)', text: 'var(--ds-amber-text)' }
     : { bg: 'var(--ds-elevated)', text: 'var(--ds-text-2)' };
 
-  const initials = user.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() ?? '?';
+  const initials = profileUser.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() ?? '?';
 
   async function onSubmitProfile(values: ProfileFormData) {
     setIsSaving(true);
     try {
-      await api.put('/api/users/profile', values);
+      const response = await api.put<ExtendedUser>('/api/users/me', {
+        name: values.name,
+        phone: values.phone,
+      });
+      setProfile(response.data);
+      reset({
+        name: response.data.name,
+        email: response.data.email,
+        phone: response.data.phone || '',
+      });
       toast.success('Profile updated successfully');
     } catch (err) {
       const axiosErr = err as AxiosError<ApiError>;
@@ -193,7 +244,8 @@ export default function ProfilePage() {
   async function onSubmitNotifications(values: NotificationFormData) {
     setIsSaving(true);
     try {
-      await api.put('/api/users/notifications', values);
+      const response = await api.put<ExtendedUser>('/api/users/me/notifications', values);
+      setProfile(response.data);
       toast.success('Notification preferences saved');
     } catch (err) {
       const axiosErr = err as AxiosError<ApiError>;
@@ -217,25 +269,23 @@ export default function ProfilePage() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => setAvatarPreview(reader.result as string);
-    reader.readAsDataURL(file);
-
     const formData = new FormData();
-    formData.append('avatar', file);
+    formData.append('file', file);
 
     setIsUploadingAvatar(true);
 
     try {
-      await api.post('/api/users/avatar', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      toast.success('Avatar updated');
-    } catch {
-      toast.error('Failed to upload avatar');
-      setAvatarPreview(null);
+      await api.post('/api/users/me/avatar', formData);
+      const image = await api.get('/api/users/me/avatar', { responseType: 'blob' });
+      setAvatarPreview(URL.createObjectURL(image.data));
+      setProfile((current) => current ? { ...current, hasAvatar: true } : current);
+      toast.success('Profile picture updated');
+    } catch (error) {
+      const axiosError = error as AxiosError<ApiError>;
+      toast.error(axiosError.response?.data?.error || 'Failed to upload profile picture');
     } finally {
       setIsUploadingAvatar(false);
+      e.target.value = '';
     }
   }
 
@@ -296,8 +346,8 @@ export default function ProfilePage() {
               <div className="relative">
                 <Avatar className="size-24">
                   <AvatarImage
-                    src={avatarPreview || user.avatar}
-                    alt={user.name}
+                    src={avatarPreview || profileUser.avatar}
+                    alt={profileUser.name}
                     className="object-[50%_15%]"
                   />
                   <AvatarFallback className="text-2xl">
@@ -307,7 +357,7 @@ export default function ProfilePage() {
                 <label className="absolute bottom-0 right-0 cursor-pointer">
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg"
                     onChange={handleAvatarChange}
                     disabled={isUploadingAvatar}
                     className="sr-only"
@@ -333,22 +383,22 @@ export default function ProfilePage() {
               </div>
               <div className="flex-1 text-center sm:text-left">
                 <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
-                  <h2 className="text-xl font-bold" style={{ color: 'var(--ds-text)' }}>{user.name}</h2>
+                  <h2 className="text-xl font-bold" style={{ color: 'var(--ds-text)' }}>{profileUser.name}</h2>
                   <Badge variant="outline" style={{ background: roleColor.bg, color: roleColor.text }}>
                     {roleLabel}
                   </Badge>
                 </div>
-                <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>{user.email}</p>
-                {user.restaurantName && (
+                <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>{profileUser.email}</p>
+                {profileUser.restaurantName && (
                   <p className="text-sm mt-1 flex items-center justify-center sm:justify-start gap-1" style={{ color: 'var(--ds-text-3)' }}>
                     <Building2 className="h-3.5 w-3.5" />
-                    {user.restaurantName}
+                    {profileUser.restaurantName}
                   </p>
                 )}
-                {user.branchName && !isSuperAdmin && (
+                {profileUser.branchName && !isSuperAdmin && (
                   <p className="text-sm mt-1 flex items-center justify-center sm:justify-start gap-1" style={{ color: 'var(--ds-text-3)' }}>
                     <MapPin className="h-3.5 w-3.5" />
-                    {user.branchName}
+                    {profileUser.branchName}
                   </p>
                 )}
               </div>
@@ -379,7 +429,7 @@ export default function ProfilePage() {
           <CardContent className="p-6">
             {activeTab === 'profile' && (
               <ProfileTab
-                user={user}
+                user={profileUser}
                 register={register}
                 handleSubmit={handleSubmit(onSubmitProfile)}
                 errors={errors}
@@ -389,7 +439,7 @@ export default function ProfilePage() {
             )}
             {activeTab === 'notifications' && (
               <NotificationsTab
-                register={registerNotif}
+                setValue={setNotificationValue}
                 handleSubmit={handleSubmitNotif(onSubmitNotifications)}
                 isSubmitting={isSubmittingNotif || isSaving}
                 isSaving={isSaving}

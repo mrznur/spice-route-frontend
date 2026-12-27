@@ -10,13 +10,13 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 
 export default function NotificationsTab({
-  register,
+  setValue,
   handleSubmit,
   isSubmitting,
   isSaving,
   watch,
 }: {
-  register: ReturnType<typeof useForm<NotificationFormData>>['register'];
+  setValue: ReturnType<typeof useForm<NotificationFormData>>['setValue'];
   handleSubmit: (e: React.BaseSyntheticEvent) => Promise<void>;
   isSubmitting: boolean;
   isSaving: boolean;
@@ -34,7 +34,7 @@ export default function NotificationsTab({
         </div>
         <Switch
           checked={emailNotifications}
-          onCheckedChange={(checked) => register('emailNotifications').onChange({ target: { checked } })}
+          onCheckedChange={(checked) => setValue('emailNotifications', checked, { shouldDirty: true })}
           disabled={isSaving}
         />
       </div>
@@ -46,7 +46,7 @@ export default function NotificationsTab({
         </div>
         <Switch
           checked={pushNotifications}
-          onCheckedChange={(checked) => register('pushNotifications').onChange({ target: { checked } })}
+          onCheckedChange={(checked) => setValue('pushNotifications', checked, { shouldDirty: true })}
           disabled={isSaving}
         />
       </div>
@@ -60,7 +60,7 @@ export default function NotificationsTab({
         </div>
         <Switch
           checked={watch('weeklyReports')}
-          onCheckedChange={(checked) => register('weeklyReports').onChange({ target: { checked } })}
+          onCheckedChange={(checked) => setValue('weeklyReports', checked, { shouldDirty: true })}
           disabled={isSaving}
         />
       </div>
@@ -72,7 +72,7 @@ export default function NotificationsTab({
         </div>
         <Switch
           checked={watch('marketingEmails')}
-          onCheckedChange={(checked) => register('marketingEmails').onChange({ target: { checked } })}
+          onCheckedChange={(checked) => setValue('marketingEmails', checked, { shouldDirty: true })}
           disabled={isSaving}
         />
       </div>
