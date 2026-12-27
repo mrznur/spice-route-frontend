@@ -1,8 +1,8 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import html2canvas from 'html2canvas';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -41,7 +41,6 @@ export default function CustomerDiningPage() {
   const [feedbackPhone, setFeedbackPhone] = useState('');
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState('');
-  const billReceiptRef = useRef<HTMLDivElement>(null);
   const [billPdfLoading, setBillPdfLoading] = useState(false);
 
   const menuQuery = useQuery<Menu>({
@@ -171,7 +170,7 @@ export default function CustomerDiningPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">Your order</h3><div className="mt-3 divide-y divide-slate-100">{order.items.map((item,index)=><div key={index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-medium">{item.quantity} × {item.name}</p>{item.specialInstructions&&<p className="mt-1 text-xs text-slate-500">{item.specialInstructions}</p>}</div><span className="font-medium">{money(item.lineTotal)}</span></div>)}</div></section>
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Your bill & receipt</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${order.bill.status==='PAID'?'bg-green-50 text-green-800':order.bill.status==='VOID'?'bg-slate-100 text-slate-700':'bg-amber-50 text-amber-800'}`}>{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':order.bill.paymentStatus==='REVIEW_REQUIRED'?'Under review':order.bill.paymentStatus==='PENDING'?'Payment processing':'Payment due'}</span></div>
-        <div ref={billReceiptRef} className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900">
+        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900">
           <div className="border-b border-dashed border-slate-300 pb-3 text-center">
             <h4 className="text-lg font-bold">{menu.restaurantName}</h4>
             <p className="mt-1 text-xs text-slate-600">{menu.branchName} · Table {menu.tableLabel}</p>
@@ -193,7 +192,120 @@ export default function CustomerDiningPage() {
           {order.bill.paymentStatus==='REVIEW_REQUIRED'&&<p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Payment received and awaiting restaurant verification. Please do not pay again.</p>}
           <p className="mt-4 text-center text-[10px] text-slate-400">Thank you for dining with us · Powered by SpiceRoute</p>
         </div>
-        <button type="button" disabled={billPdfLoading} onClick={async()=>{if(!billReceiptRef.current)return;setBillPdfLoading(true);try{const canvas=await html2canvas(billReceiptRef.current,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});const image=canvas.toDataURL('image/png');const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});const pageWidth=190;const pageHeight=277;const imageHeight=canvas.height*pageWidth/canvas.width;let remaining=imageHeight;let position=0;pdf.addImage(image,'PNG',10,10,pageWidth,imageHeight,undefined,'FAST');remaining-=pageHeight;while(remaining>0){position-=pageHeight;pdf.addPage();pdf.addImage(image,'PNG',10,10+position,pageWidth,imageHeight,undefined,'FAST');remaining-=pageHeight;}pdf.save(`spiceroute-bill-${order.bill.billNumber}.pdf`);canvas.width=0;canvas.height=0;}catch{setError('The bill PDF could not be generated. Please try again.');}finally{setBillPdfLoading(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-800 disabled:opacity-50"><span aria-hidden="true">↓</span>{billPdfLoading?'Preparing PDF…':'Download bill PDF'}</button>
+        <button
+          type="button"
+          disabled={billPdfLoading}
+          onClick={() => {
+            setBillPdfLoading(true);
+            try {
+              const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+              const pageWidth = pdf.internal.pageSize.getWidth();
+              const margin = 16;
+              const pdfMoney = (amount: number) => `BDT ${amount.toFixed(2)}`;
+
+              pdf.setFont('helvetica', 'bold');
+              pdf.setFontSize(18);
+              pdf.text(menu.restaurantName, pageWidth / 2, 20, {
+                align: 'center',
+                maxWidth: pageWidth - margin * 2,
+              });
+              pdf.setFont('helvetica', 'normal');
+              pdf.setFontSize(10);
+              pdf.text(`${menu.branchName} · Table ${menu.tableLabel}`, pageWidth / 2, 27, {
+                align: 'center',
+                maxWidth: pageWidth - margin * 2,
+              });
+              pdf.setFont('helvetica', 'bold');
+              pdf.setFontSize(13);
+              pdf.text('ORDER BILL', pageWidth / 2, 38, { align: 'center' });
+
+              pdf.setFont('helvetica', 'normal');
+              pdf.setFontSize(9);
+              pdf.text(`Bill: ${order.bill.billNumber}`, margin, 48);
+              pdf.text(`Order: ${order.orderNumber}`, margin, 54);
+              pdf.text(`Created: ${new Date(order.createdAt).toLocaleString()}`, pageWidth - margin, 48, {
+                align: 'right',
+              });
+              const paymentLabel = order.bill.status === 'PAID'
+                ? 'Paid'
+                : order.bill.paymentStatus === 'REVIEW_REQUIRED'
+                  ? 'Under review'
+                  : order.bill.paymentStatus === 'PENDING'
+                    ? 'Processing'
+                    : 'Unpaid';
+              pdf.text(`Payment status: ${paymentLabel}`, pageWidth - margin, 54, {
+                align: 'right',
+              });
+
+              autoTable(pdf, {
+                startY: 62,
+                margin: { left: margin, right: margin },
+                head: [['Item', 'Qty', 'Unit price', 'Amount']],
+                body: order.items.map((item) => [
+                  item.name,
+                  String(item.quantity),
+                  pdfMoney(Number(item.unitPrice)),
+                  pdfMoney(Number(item.lineTotal)),
+                ]),
+                theme: 'grid',
+                styles: {
+                  font: 'helvetica',
+                  fontSize: 9,
+                  cellPadding: 3,
+                  overflow: 'linebreak',
+                },
+                headStyles: {
+                  fillColor: [67, 138, 59],
+                  textColor: 255,
+                  fontStyle: 'bold',
+                },
+                columnStyles: {
+                  1: { halign: 'center', cellWidth: 16 },
+                  2: { halign: 'right', cellWidth: 34 },
+                  3: { halign: 'right', cellWidth: 34 },
+                },
+              });
+
+              const finalY = (pdf as jsPDF & { lastAutoTable?: { finalY: number } })
+                .lastAutoTable?.finalY ?? 70;
+              let totalsY = finalY + 12;
+              if (totalsY > pdf.internal.pageSize.getHeight() - 30) {
+                pdf.addPage();
+                totalsY = 20;
+              }
+
+              pdf.setFont('helvetica', 'normal');
+              pdf.setFontSize(10);
+              pdf.text('Subtotal', pageWidth - margin - 68, totalsY);
+              pdf.text(pdfMoney(Number(order.bill.subtotal)), pageWidth - margin, totalsY, {
+                align: 'right',
+              });
+              pdf.setFont('helvetica', 'bold');
+              pdf.setFontSize(12);
+              pdf.text('Total', pageWidth - margin - 68, totalsY + 8);
+              pdf.text(pdfMoney(Number(order.bill.total)), pageWidth - margin, totalsY + 8, {
+                align: 'right',
+              });
+
+              pdf.setFont('helvetica', 'normal');
+              pdf.setFontSize(8);
+              pdf.setTextColor(110);
+              pdf.text('Thank you for dining with us · Powered by SpiceRoute', pageWidth / 2,
+                pdf.internal.pageSize.getHeight() - 10, { align: 'center' });
+
+              const safeBillNumber = order.bill.billNumber.replace(/[^A-Za-z0-9_-]/g, '_');
+              pdf.save(`spiceroute-bill-${safeBillNumber}.pdf`);
+              setError('');
+            } catch {
+              setError('The bill PDF could not be generated. Please try again.');
+            } finally {
+              setBillPdfLoading(false);
+            }
+          }}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-800 disabled:opacity-50"
+        >
+          ↓ {billPdfLoading ? 'Preparing PDF…' : 'Download bill PDF'}
+        </button>
         {order.bill.status==='UNPAID'&&order.bill.paymentStatus!=='REVIEW_REQUIRED'&&!sessionOpen&&sessionStatusQuery.data?.status==='CLOSED'&&<div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This session is closed. Payment actions are disabled on this read-only page. Please contact restaurant staff.</div>}
         {order.status==='CANCELLED'&&<div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">This order was cancelled. Please contact restaurant staff.</div>}
         {order.bill.status==='UNPAID'&&order.bill.paymentStatus!=='REVIEW_REQUIRED'&&order.status!=='CANCELLED'&&sessionOpen&&<form onSubmit={startPayment} className="mt-4 space-y-3"><p className="text-sm text-slate-600">Pay the full amount securely through SSLCommerz.</p>{([['name','Full name','text'],['email','Email address','email'],['phone','Phone number','tel'],['address','Billing address','text'],['city','City','text'],['postalCode','Postal code','text']] as const).map(([key,label,type])=><label key={key} className="block text-xs font-medium text-slate-600">{label}<input required type={type} value={customer[key]} onChange={e=>setCustomer(s=>({...s,[key]:e.target.value}))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 outline-none focus:border-green-600"/></label>)}<button disabled={checkout.isPending} className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-semibold text-white disabled:opacity-50" style={{backgroundColor:color}}><CreditCard className="h-4 w-4"/>{checkout.isPending?'Connecting to SSLCommerz…':`Pay full bill · ${money(order.bill.total)}`}</button></form>}
