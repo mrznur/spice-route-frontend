@@ -136,9 +136,9 @@ const stateContent: Record<
     border: '#D5EBD0',
   },
   expired: {
-    title: 'Verification link expired',
+    title: 'Verification code expired',
     description:
-      'This verification link has expired. Verification links are valid for 24 hours. Request a new link to continue.',
+      'This verification code has expired. Codes are valid for 24 hours. Request a new code to continue.',
     icon: AlertCircle,
     color: '#C2410C',
     background: '#FFF7ED',
@@ -146,9 +146,9 @@ const stateContent: Record<
     showResend: true,
   },
   invalid: {
-    title: 'Invalid verification link',
+    title: 'Invalid verification code',
     description:
-      'This verification link is invalid or has already been used. You can request a new verification email below.',
+      'This verification code is invalid or has already been used. Request a new verification email below.',
     icon: X,
     color: '#DC2626',
     background: '#FEF2F2',
@@ -158,7 +158,7 @@ const stateContent: Record<
   error: {
     title: 'Verification unsuccessful',
     description:
-      "We couldn't verify your email address. Please try again or request a new verification link.",
+      "We couldn't verify your email address. Please try again or request a new verification code.",
     icon: AlertCircle,
     color: '#DC2626',
     background: '#FEF2F2',

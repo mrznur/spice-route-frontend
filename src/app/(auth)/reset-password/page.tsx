@@ -113,7 +113,7 @@ function ResetPasswordContent() {
         ) {
           setError('confirmPassword', {
             message:
-              'This reset link has expired. Please request a new one.',
+              'This reset code has expired. Please request a new one.',
           });
           setState('expired');
         } else if (
@@ -122,7 +122,7 @@ function ResetPasswordContent() {
         ) {
           setError('confirmPassword', {
             message:
-              'This reset link is invalid or has already been used.',
+              'This reset code is invalid or has already been used.',
           });
           setState('invalid');
         } else {
@@ -231,7 +231,7 @@ function ResetPasswordContent() {
 
             <div>
               <h3 className="text-xl font-bold text-[#1F2937]">
-                Missing reset token
+                Missing reset code
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
                 This reset link is missing the required token. Please request
@@ -240,7 +240,7 @@ function ResetPasswordContent() {
             </div>
 
             <StateAction href="/forgot-password">
-              Request new reset link
+              Request new reset code
               <ArrowRight className="h-4 w-4" />
             </StateAction>
           </div>
@@ -413,7 +413,7 @@ function ResetPasswordContent() {
 
             <div>
               <h3 className="text-xl font-bold text-[#1F2937]">
-                Reset link expired
+                Reset code expired
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
                 This password reset link has expired. Reset links are valid
@@ -435,10 +435,10 @@ function ResetPasswordContent() {
 
             <div>
               <h3 className="text-xl font-bold text-[#1F2937]">
-                Invalid reset link
+                Invalid reset code
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
-                This password reset link is not valid or has already been used.
+                This password reset code is not valid or has already been used.
               </p>
             </div>
 
@@ -461,7 +461,7 @@ function ResetPasswordContent() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
                 We couldn&apos;t reset your password. Please try again or
-                request a new reset link.
+                request a new reset code.
               </p>
             </div>
 
