@@ -310,7 +310,7 @@ export function Sidebar({
         {navGroups.map((group) => {
           const visibleItems = group.items.filter((item) => {
             if (item.ownerOnly && !isOwner) return false;
-            if (item.staffRole && user?.role !== item.staffRole) return false;
+            if (item.staffRole && (user?.role === 'WAITER' || user?.role === 'KITCHEN_STAFF') && user.role !== item.staffRole) return false;
             if (user?.role === 'WAITER') return item.href === '/dashboard/waiter';
             if (user?.role === 'KITCHEN_STAFF') return item.href === '/dashboard/kitchen';
             return true;

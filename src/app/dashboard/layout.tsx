@@ -46,9 +46,9 @@ export default function DashboardLayout({
         : user.role === 'KITCHEN_STAFF'
           ? requiredStaffRole === 'KITCHEN_STAFF'
           : user.role === 'MANAGER'
-            ? !isOwnerOnlyPath && !requiredStaffRole
+            ? !isOwnerOnlyPath
             : user.role === 'OWNER'
-              ? !requiredStaffRole
+              ? true
               : true;
 
   useEffect(() => {

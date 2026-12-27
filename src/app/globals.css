@@ -16,19 +16,19 @@
 
     /* Shadcn theme tokens */
     --background: 0 0% 100%;
-    --foreground: 240 10% 25%;
+    --foreground: 0 0% 9%;
 
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 25%;
+    --card-foreground: 0 0% 9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 25%;
+    --popover-foreground: 0 0% 9%;
 
     --primary: 110 38% 46%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 8% 95%;
-    --secondary-foreground: 240 10% 25%;
+    --secondary-foreground: 0 0% 9%;
 
     --muted: 240 8% 95%;
     --muted-foreground: 240 5% 48%;
@@ -61,9 +61,9 @@
 
     /* Typography */
 
-    --ds-text: #414052;
-    --ds-text-2: #696879;
-    --ds-text-3: #898897;
+    --ds-text: #171717;
+    --ds-text-2: #404040;
+    --ds-text-3: #666666;
     --ds-text-disabled: #B8B7C0;
 
     /* Borders */
@@ -134,7 +134,7 @@
 
   ::selection {
     background: rgba(83, 165, 72, 0.18);
-    color: #414052;
+    color: #171717;
   }
 
   ::-webkit-scrollbar {
@@ -175,7 +175,7 @@ select {
 
 input::placeholder,
 textarea::placeholder {
-  color: #898897;
+  color: #666666;
   opacity: 1;
 }
 
@@ -208,8 +208,8 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-text-fill-color: #414052;
-  caret-color: #414052;
+  -webkit-text-fill-color: #171717;
+  caret-color: #171717;
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset;
   transition: background-color 9999s ease-in-out 0s;
 }
@@ -1054,4 +1054,24 @@ button[aria-label*="password" i]:hover:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .dashboard-ops-page button,
   .dashboard-ops-page .ops-card { transition: none; }
+}
+
+
+/* Consistent dashboard action feedback: clear hover, press and focus states. */
+.dashboard-ops-page button:not(:disabled) {
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease,
+    border-color 150ms ease, background-color 150ms ease;
+}
+.dashboard-ops-page button:not(:disabled):hover {
+  filter: brightness(0.96);
+  box-shadow: 0 3px 10px rgba(20, 20, 20, 0.10);
+  transform: translateY(-1px);
+}
+.dashboard-ops-page button:not(:disabled):active {
+  filter: brightness(0.92);
+  box-shadow: none;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-ops-page button:not(:disabled) { transition: none; }
 }
