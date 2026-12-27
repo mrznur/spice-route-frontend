@@ -10,20 +10,20 @@ interface PageHeaderProps {
 export function PageHeader({ title, subtitle, actions, className }: PageHeaderProps) {
   return (
     <div
-      className={cn('flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-5', className)}
-      style={{ borderBottom: '1px solid var(--ds-border)' }}
+      className={cn('flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-center sm:justify-between', className)}
+      style={{ borderColor: 'var(--ds-border)' }}
     >
       <div>
-        <h1 className="text-lg font-semibold tracking-tight" style={{ color: 'var(--ds-text)' }}>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]" style={{ color: 'var(--ds-text)' }}>
           {title}
         </h1>
         {subtitle && (
-          <p className="text-sm mt-0.5" style={{ color: 'var(--ds-text-2)' }}>
+          <p className="text-sm mt-1 leading-6" style={{ color: 'var(--ds-text-2)' }}>
             {subtitle}
           </p>
         )}
       </div>
-      {actions && <div className="flex items-center gap-2 flex-shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">{actions}</div>}
     </div>
   );
 }

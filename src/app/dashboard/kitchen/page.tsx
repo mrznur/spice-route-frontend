@@ -68,7 +68,7 @@ export default function KitchenPage() {
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="dashboard-ops-page mx-auto w-full max-w-[1440px] space-y-6">
       <PageHeader
         title="Kitchen display"
         subtitle="A focused live queue for new orders and food preparation."

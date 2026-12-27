@@ -53,7 +53,7 @@ export default function StaffPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="dashboard-ops-page mx-auto w-full max-w-[1280px] space-y-6">
       <PageHeader title="Staff" subtitle="Create and manage waiter and kitchen staff accounts for your restaurant branches." />
       <form onSubmit={submit} className="space-y-4 rounded-md border p-4" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
         <div className="flex items-center gap-2">

@@ -938,3 +938,46 @@ button[aria-label*="password" i]:hover:not(:disabled) {
     transition: none;
   }
 }
+
+
+/* ================================================================
+   OPERATIONAL DASHBOARD PAGES
+   Shared layout polish for orders, kitchen, serving, staff, QR and bills.
+================================================================ */
+.dashboard-ops-page { width: 100%; color: var(--ds-text); }
+.dashboard-ops-page > section,
+.dashboard-ops-page > form {
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 2px rgba(36, 36, 48, 0.025);
+}
+.dashboard-ops-page article {
+  min-width: 0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 2px rgba(36, 36, 48, 0.025);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.dashboard-ops-page article:hover {
+  border-color: var(--ds-border-2);
+  box-shadow: 0 5px 18px rgba(36, 36, 48, 0.045);
+}
+.dashboard-ops-page select,
+.dashboard-ops-page input:not([type="checkbox"]),
+.dashboard-ops-page textarea { min-height: 42px; border-radius: 8px; }
+.dashboard-ops-page button {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.dashboard-ops-page button:focus-visible,
+.dashboard-ops-page a:focus-visible,
+.dashboard-ops-page select:focus-visible,
+.dashboard-ops-page input:focus-visible {
+  outline: 3px solid rgba(83, 165, 72, 0.22);
+  outline-offset: 2px;
+}
+.dashboard-ops-page button:disabled { cursor: not-allowed; }
+@media (max-width: 640px) {
+  .dashboard-ops-page > section,
+  .dashboard-ops-page > form,
+  .dashboard-ops-page article { padding: 1rem; }
+}

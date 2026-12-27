@@ -151,7 +151,7 @@ export default function QrPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="dashboard-ops-page w-full max-w-[1280px] mx-auto space-y-6">
       <PageHeader
         title="Tables & QR Codes"
         subtitle="Preview and download QR codes for individual tables or the full branch as a PDF."

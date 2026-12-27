@@ -45,7 +45,7 @@ export default function WaiterPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="dashboard-ops-page mx-auto w-full max-w-[1440px] space-y-6">
       <PageHeader title="Serving queue" subtitle="Ready orders waiting to be delivered to their tables." actions={
         <button type="button" onClick={() => void orders.refetch()} disabled={!branchId || orders.isFetching}
           className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm disabled:opacity-50"
