@@ -41,7 +41,7 @@ const inputClassName =
   "h-12 w-full border-[#D9DEE5] bg-white pl-10 text-[#111827] placeholder:text-[#9CA3AF] focus-visible:border-[#59A653] focus-visible:ring-[#59A653]/20";
 
 const primaryButtonClassName =
-  "h-12 w-full bg-[#59A653] text-white hover:bg-[#438A3B] focus-visible:ring-[#59A653]/30";
+  "h-12 w-full bg-[#59A653] text-white transition-colors hover:bg-[#438A3B] active:bg-[#367A35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#59A653]/30 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -308,7 +308,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition hover:text-[#374151]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#9CA3AF] transition hover:bg-[#59A653]/5 hover:text-[#438A3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#59A653]/30"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
