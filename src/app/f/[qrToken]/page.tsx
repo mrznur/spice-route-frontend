@@ -63,13 +63,21 @@ export default function CustomerDiningPage() {
   const sessionStatusQuery = useQuery<{ status: string }>({
     queryKey: ['qr-session-status', sessionToken],
     queryFn: async () => (await api.get(`/api/public/sessions/${encodeURIComponent(sessionToken!)}/status`)).data,
-    enabled: Boolean(sessionToken), retry: false, refetchInterval: 5000,
+    enabled: Boolean(sessionToken),
+    retry: false,
+    refetchInterval: (query) => query.state.data?.status === 'CLOSED' ? false : 15000,
   });
   const sessionOpen = sessionStatusQuery.data?.status === 'OPEN' && !sessionStatusQuery.isLoading && !sessionStatusQuery.isError;
   const orderQuery = useQuery<Order>({
     queryKey: ['qr-order', sessionToken],
     queryFn: async () => (await api.get(`/api/public/sessions/${encodeURIComponent(sessionToken!)}/order`)).data,
-    enabled: Boolean(sessionToken), retry: false, refetchInterval: 5000,
+    enabled: Boolean(sessionToken),
+    retry: false,
+    refetchInterval: (query) => {
+      if (isHttpStatus(query.state.error, 404)) return false;
+      if (query.state.data?.bill.status === 'PAID') return false;
+      return query.state.data ? 10000 : 15000;
+    },
   });
 
   const placeOrder = useMutation({
