@@ -71,6 +71,9 @@ export default function StaffPage() {
           <label className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>Temporary password
             <input required type="password" minLength={8} maxLength={72} value={password} onChange={e => setPassword(e.target.value)} className="mt-1.5 h-10 w-full rounded-md border px-3 text-sm" style={{ background: 'var(--ds-elevated)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }} />
           </label>
+          <p className="text-xs leading-5" style={{ color: 'var(--ds-text-3)' }}>
+            Share the staff member's email and temporary password securely. They must choose a new password at first sign-in.
+          </p>
           <div className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
             <label htmlFor="staff-role-select" className="mb-1.5 block">Role</label>
             <Select value={role} onValueChange={(value) => {
