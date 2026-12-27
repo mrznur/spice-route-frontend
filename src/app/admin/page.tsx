@@ -499,12 +499,10 @@ export default function AdminPage() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  logout();
-                  router.push("/login");
-                }}
-                title="Sign out"
-                aria-label="Sign out"
+                onClick={() => void handleLogout()}
+                title={isLoggingOut ? "Signing out…" : "Sign out"}
+                aria-label={isLoggingOut ? "Signing out" : "Sign out"}
+                disabled={isLoggingOut}
                 className="flex h-7 w-7 items-center justify-center rounded opacity-100 transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
                 style={{ color: "var(--ds-text-3)" }}
               >
