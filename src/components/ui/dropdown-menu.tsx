@@ -36,10 +36,9 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, side = "right", sideOffset = 4, collisionPadding = 12, avoidCollisions = true, ...props }, ref) => (
+>(({ className, sideOffset = 4, collisionPadding = 12, avoidCollisions = true, ...props }, ref) => (
   <DropdownMenuPrimitive.SubContent
     ref={ref}
-    side={side}
     sideOffset={sideOffset}
     collisionPadding={collisionPadding}
     avoidCollisions={avoidCollisions}
