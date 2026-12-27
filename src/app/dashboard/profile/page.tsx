@@ -79,6 +79,7 @@ const BillingTab = dynamic(
 export default function ProfilePage() {
   const { user: baseUser, isSuperAdmin, isOwner, logout, updateUser, isLoading: authLoading } = useAuth();
   const user = baseUser as ExtendedUser;
+  const userId = baseUser?.id;
   const [profile, setProfile] = useState<ExtendedUser | null>(null);
   const displayUser = user ? { ...user, ...profile } : null;
   const router = useRouter();
@@ -132,7 +133,7 @@ export default function ProfilePage() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    if (authLoading || !baseUser) return;
+    if (authLoading || !userId) return;
 
     let cancelled = false;
     let loadedAvatarUrl: string | null = null;
@@ -176,7 +177,7 @@ export default function ProfilePage() {
       cancelled = true;
       if (loadedAvatarUrl) URL.revokeObjectURL(loadedAvatarUrl);
     };
-  }, [authLoading, baseUser?.id, reset, resetNotifications]);
+  }, [authLoading, userId, reset, resetNotifications]);
 
   if (authLoading || !user) {
     return (
