@@ -59,6 +59,8 @@ const navGroups: NavGroup[] = [
       { href: '/dashboard/menu', label: 'Menu', icon: <Utensils className="h-4 w-4" /> },
       { href: '/dashboard/orders', label: 'Orders', icon: <ClipboardList className="h-4 w-4" /> },
       { href: '/dashboard/kitchen', label: 'Kitchen display', icon: <ChefHat className="h-4 w-4" /> },
+      { href: '/dashboard/waiter', label: 'Serving queue', icon: <ClipboardList className="h-4 w-4" /> },
+      { href: '/dashboard/staff', label: 'Staff', icon: <Users className="h-4 w-4" />, ownerOnly: true },
       { href: '/dashboard/managers', label: 'Team', icon: <Users className="h-4 w-4" />, ownerOnly: true },
     ],
   },
@@ -152,6 +154,8 @@ export function Sidebar({
     OWNER: 'Owner',
     MANAGER: 'Manager',
     SUPER_ADMIN: 'Super Admin',
+    WAITER: 'Waiter',
+    KITCHEN_STAFF: 'Kitchen Staff',
   };
 
   // Shared restaurant logo presentation.
@@ -301,9 +305,12 @@ export function Sidebar({
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
         {navGroups.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.ownerOnly || isOwner,
-          );
+          const visibleItems = group.items.filter((item) => {
+            if (item.ownerOnly && !isOwner) return false;
+            if (user?.role === 'WAITER') return item.href === '/dashboard/waiter';
+            if (user?.role === 'KITCHEN_STAFF') return item.href === '/dashboard/kitchen';
+            return true;
+          });
 
           if (visibleItems.length === 0) return null;
 
