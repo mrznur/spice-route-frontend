@@ -1,0 +1,44 @@
+name: Frontend quality and QR journey
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Frontend quality and QR E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install the pinned browser-test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.57.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run ESLint
+        run: npm run lint
+      - name: Run TypeScript checks
+        run: npm run typecheck
+      - name: Build production application
+        run: npm run build
+      - name: Run QR ordering end-to-end tests
+        run: npm run test:e2e
