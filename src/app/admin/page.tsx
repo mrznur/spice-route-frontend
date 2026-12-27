@@ -223,7 +223,7 @@ export default function AdminPage() {
   const searchStyle = { ...selectStyle, minHeight: "2.25rem" };
 
   return (
-    <div className="flex h-screen w-full min-w-0 overflow-hidden" style={{ background: "var(--ds-bg)" }}>
+    <div className="admin-shell flex h-screen w-full min-w-0 overflow-hidden" style={{ background: "var(--ds-bg)" }}>
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
