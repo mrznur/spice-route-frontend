@@ -1082,13 +1082,13 @@ button[aria-label*="password" i]:hover:not(:disabled) {
 .admin-shell button:not(:disabled) {
   transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
 }
-.dashboard-shell button:not(:disabled),
+.dashboard-shell button:not(:disabled):hover,
 .admin-shell button:not(:disabled):hover {
   filter: brightness(0.97);
   box-shadow: 0 3px 10px rgba(17, 24, 39, 0.10);
   transform: translateY(-1px);
 }
-.dashboard-shell button:not(:disabled),
+.dashboard-shell button:not(:disabled):active,
 .admin-shell button:not(:disabled):active {
   filter: brightness(0.93);
   box-shadow: none;
@@ -1096,5 +1096,5 @@ button[aria-label*="password" i]:hover:not(:disabled) {
 }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-shell button:not(:disabled),
-.admin-shell button:not(:disabled) { transition: none; }
+  .admin-shell button:not(:disabled) { transition: none; }
 }
