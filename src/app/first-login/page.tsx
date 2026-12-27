@@ -29,7 +29,7 @@ export default function FirstLoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    if (!temporaryPassword) return setError('Enter the temporary password provided by your restaurant owner.');
+    if (!temporaryPassword) return setError('Enter the current password provided by your restaurant owner or already in use on your account.');
     if (newPassword.length < 8 || newPassword.length > 72) return setError('Choose a password between 8 and 72 characters.');
     if (!/^[\\x20-\\x7E]+$/.test(newPassword)) return setError('Use printable English/ASCII characters only.');
     if (newPassword !== confirmPassword) return setError('The new passwords do not match.');
@@ -57,10 +57,10 @@ export default function FirstLoginPage() {
       <section className="w-full max-w-md rounded-xl border border-[#E3E9E1] bg-white p-6 shadow-sm sm:p-8">
         <p className="text-xs font-semibold tracking-[0.16em] text-[#438A3B]">SPICEROUTE / ACCOUNT SECURITY</p>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-[#17211A]">Set your new password</h1>
-        <p className="mt-2 text-sm leading-6 text-[#667085]">Your account was created with a temporary password. Choose a private password before continuing to your {user.role.replace('_', ' ').toLowerCase()} workspace.</p>
+        <p className="mt-2 text-sm leading-6 text-[#667085]">Your account requires a password update before you can continue to your {user.role.replace('_', ' ').toLowerCase()} workspace. Choose a private password that only you know.</p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="temporary-password">Temporary password</Label>
+            <Label htmlFor="temporary-password">Current password</Label>
             <Input id="temporary-password" type="password" autoComplete="current-password" value={temporaryPassword} onChange={e => setTemporaryPassword(e.target.value)} required />
           </div>
           <div className="space-y-2">
