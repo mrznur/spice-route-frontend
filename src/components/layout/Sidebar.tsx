@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard,
   GitBranch,
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '@/lib/auth';
+import api from '@/lib/api';
 import { useMyRestaurant, getLogoUrl } from '@/hooks/useRestaurant';
 import { cn } from '@/lib/utils';
 
@@ -92,6 +94,18 @@ export function Sidebar({
 
   const { user, logout, isOwner } = useAuth();
 
+  // Managers cannot access /api/restaurants/me. Their authenticated profile
+  // already includes the tenant restaurant name, so use that scoped endpoint.
+  const { data: managerProfile, isLoading: managerProfileLoading } = useQuery<{ restaurantName?: string }>({
+    queryKey: ['manager-restaurant-branding', user?.id],
+    queryFn: async () => {
+      const { data } = await api.get('/api/users/me');
+      return data;
+    },
+    enabled: !!user && user.role === 'MANAGER',
+    staleTime: 5 * 60 * 1000,
+  });
+
   // Restaurant branding
   const {
     data: restaurant,
@@ -100,6 +114,13 @@ export function Sidebar({
     !!user && (user.role === 'OWNER' || user.role === 'MANAGER'),
   );
 
+  const restaurantName = user?.role === 'MANAGER'
+    ? managerProfile?.restaurantName
+    : restaurant?.name;
+  const brandingLoading = user?.role === 'MANAGER'
+    ? managerProfileLoading
+    : restaurantLoading;
+
   const restaurantLogo = restaurant
     ? restaurant.hasLogo
       ? getLogoUrl(restaurant.slug)
@@ -107,7 +128,7 @@ export function Sidebar({
     : null;
 
   const restaurantInitials =
-    restaurant?.name
+    restaurantName
       ?.trim()
       .split(/\s+/)
       .filter(Boolean)
@@ -163,7 +184,7 @@ export function Sidebar({
 
   // Shared restaurant logo presentation.
   function RestaurantLogo({ size = 36 }: { size?: number }) {
-    const showSkeleton = restaurantLoading || isLogoLoading;
+    const showSkeleton = brandingLoading || isLogoLoading;
 
     return (
       <div
@@ -174,7 +195,7 @@ export function Sidebar({
           <Image
             key={restaurantLogo}
             src={restaurantLogo}
-            alt={`${restaurant?.name ?? 'Restaurant'} logo`}
+            alt={`${restaurantName ?? 'Restaurant'} logo`}
             fill
             unoptimized
             sizes={`${size}px`}
@@ -195,7 +216,7 @@ export function Sidebar({
           />
         )}
 
-        {!restaurantLoading &&
+        {!brandingLoading &&
           !isLogoLoading &&
           (!restaurantLogo || failedLogoSrc === restaurantLogo) && (
             <span
@@ -239,7 +260,7 @@ export function Sidebar({
             <RestaurantLogo />
 
             <div className="min-w-0 flex-1">
-              {restaurantLoading ? (
+              {brandingLoading ? (
                 <>
                   <div
                     className="h-3.5 w-28 animate-pulse rounded"
@@ -256,7 +277,7 @@ export function Sidebar({
                     className="truncate text-sm font-semibold"
                     style={{ color: 'var(--ds-text)' }}
                   >
-                    {restaurant?.name ?? 'Restaurant'}
+                    {restaurantName ?? 'Restaurant'}
                   </p>
                   <p
                     className="text-[10px]"
@@ -271,7 +292,7 @@ export function Sidebar({
         ) : (
           <Link
             href="/dashboard"
-            title={restaurant?.name ?? 'Restaurant'}
+            title={restaurantName ?? 'Restaurant'}
             className="flex items-center justify-center"
           >
             <RestaurantLogo />
