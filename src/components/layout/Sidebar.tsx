@@ -35,6 +35,7 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   ownerOnly?: boolean;
+  staffRole?: 'WAITER' | 'KITCHEN_STAFF';
 }
 
 interface NavGroup {
@@ -60,8 +61,8 @@ const navGroups: NavGroup[] = [
       { href: '/dashboard/menu', label: 'Menu', icon: <Utensils className="h-4 w-4" /> },
       { href: '/dashboard/orders', label: 'Orders', icon: <ClipboardList className="h-4 w-4" /> },
       { href: '/dashboard/bills', label: 'Bills & payments', icon: <ReceiptText className="h-4 w-4" /> },
-      { href: '/dashboard/kitchen', label: 'Kitchen display', icon: <ChefHat className="h-4 w-4" /> },
-      { href: '/dashboard/waiter', label: 'Serving queue', icon: <ClipboardList className="h-4 w-4" /> },
+      { href: '/dashboard/kitchen', label: 'Kitchen display', icon: <ChefHat className="h-4 w-4" />, staffRole: 'KITCHEN_STAFF' },
+      { href: '/dashboard/waiter', label: 'Serving queue', icon: <ClipboardList className="h-4 w-4" />, staffRole: 'WAITER' },
       { href: '/dashboard/staff', label: 'Staff', icon: <Users className="h-4 w-4" />, ownerOnly: true },
       { href: '/dashboard/managers', label: 'Team', icon: <Users className="h-4 w-4" />, ownerOnly: true },
     ],
@@ -309,6 +310,7 @@ export function Sidebar({
         {navGroups.map((group) => {
           const visibleItems = group.items.filter((item) => {
             if (item.ownerOnly && !isOwner) return false;
+            if (item.staffRole && user?.role !== item.staffRole) return false;
             if (user?.role === 'WAITER') return item.href === '/dashboard/waiter';
             if (user?.role === 'KITCHEN_STAFF') return item.href === '/dashboard/kitchen';
             return true;

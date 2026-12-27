@@ -184,22 +184,22 @@ export default function MenuPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="dashboard-ops-page mx-auto w-full max-w-[1440px] space-y-6">
       <PageHeader title="Menu management" subtitle="Build your catalog, manage item images and promotions, then tailor pricing and availability by branch." actions={
-        <button type="button" onClick={() => { void categories.refetch(); void items.refetch(); if (branchId) void branchOverrides.refetch(); }} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><RefreshCw className="h-4 w-4" />Refresh</button>
+        <button type="button" onClick={() => { void categories.refetch(); void items.refetch(); if (branchId) void branchOverrides.refetch(); }} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-sm" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><RefreshCw className="h-4 w-4" />Refresh</button>
       } />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(340px,.9fr)]">
-        <section className="space-y-4 rounded-xl p-4 sm:p-5" style={panel}>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(340px,.9fr)]">
+        <section className="ops-panel space-y-4 rounded-xl border p-4 sm:p-5" style={panel}>
           <div className="flex items-start justify-between gap-3">
             <div><h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>{editingId ? 'Edit menu item' : 'Create menu item'}</h2><p className="mt-1 text-xs" style={{ color: 'var(--ds-text-2)' }}>Images are securely stored in your restaurant database.</p></div>
             {editingId && <button type="button" onClick={resetEditor} className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><X className="h-3.5 w-3.5" />Cancel edit</button>}
           </div>
-          <form onSubmit={submitItem} className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={submitItem} className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1 text-xs sm:col-span-2" style={{ color: 'var(--ds-text-2)' }}>Category
               <Select value={categoryId} onValueChange={setCategoryId}>
                 <SelectTrigger><SelectValue placeholder="Choose a category" /></SelectTrigger>
-                <SelectContent position="popper" side="bottom" align="start" sideOffset={6} collisionPadding={12}>
+                <SelectContent className="max-h-72" position="popper" side="bottom" align="start" sideOffset={8} collisionPadding={16}>
                   {categoryList.filter(c => c.active).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -237,24 +237,24 @@ export default function MenuPage() {
           </form>
         </section>
 
-        <section className="space-y-4 rounded-xl p-4 sm:p-5" style={panel}>
+        <section className="ops-panel space-y-4 rounded-xl border p-4 sm:p-5" style={panel}>
           <div><h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Categories</h2><p className="mt-1 text-xs" style={{ color: 'var(--ds-text-2)' }}>Organize your shared restaurant catalog.</p></div>
-          <form onSubmit={submitCategory} className="flex gap-2">
-            <input value={categoryName} onChange={e => setCategoryName(e.target.value)} maxLength={80} required placeholder={editingCategoryId ? 'Rename category' : 'New category name'} className="h-10 min-w-0 flex-1 rounded-md border px-3 text-sm" style={field} />
+          <form onSubmit={submitCategory} className="flex flex-wrap gap-2">
+            <input value={categoryName} onChange={e => setCategoryName(e.target.value)} maxLength={80} required placeholder={editingCategoryId ? 'Rename category' : 'New category name'} className="h-10 min-w-[10rem] flex-1 rounded-md border px-3 text-sm" style={field} />
             <button disabled={saveCategory.isPending} className="inline-flex h-10 items-center gap-1 rounded-md px-3 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--ds-accent)' }}>{editingCategoryId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{saveCategory.isPending ? 'Saving...' : editingCategoryId ? 'Save' : 'Add'}</button>
             {editingCategoryId && <button type="button" onClick={cancelCategoryEdit} className="inline-flex h-10 items-center rounded-md border px-3 text-sm" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}>Cancel</button>}
           </form>
           {categories.isLoading ? <Skeleton className="h-14 w-full" /> : categories.isError ? <p className="text-sm" style={{ color: 'var(--ds-red-text)' }}>Unable to load categories.</p> : categoryList.length === 0 ? <p className="rounded-md p-3 text-sm" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }}>Create your first category to get started.</p> :
-            <ul className="divide-y" style={{ borderColor: 'var(--ds-border)' }}>{categoryList.map(c => <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-sm font-medium" style={{ color: 'var(--ds-text)' }}>{c.name}</p><p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>{itemList.filter(i => i.categoryId === c.id).length} items</p></div><div className="flex items-center gap-2"><span className="rounded-full px-2.5 py-1 text-[11px]" style={{ background: c.active ? 'var(--ds-accent-soft)' : 'var(--ds-elevated)', color: c.active ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{c.active ? 'Active' : 'Inactive'}</span><button type="button" onClick={() => editCategory(c)} className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><Pencil className="h-3 w-3" />Edit</button><button type="button" disabled={toggleCategory.isPending} onClick={() => toggleCategory.mutate(c)} className="h-8 rounded-md border px-2.5 text-xs disabled:opacity-50" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}>{c.active ? 'Deactivate' : 'Activate'}</button></div></li>)}</ul>}
+            <ul className="divide-y" style={{ borderColor: 'var(--ds-border)' }}>{categoryList.map(c => <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-sm font-medium" style={{ color: 'var(--ds-text)' }}>{c.name}</p><p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>{itemList.filter(i => i.categoryId === c.id).length} items</p></div><div className="flex flex-wrap items-center justify-end gap-2"><span className="rounded-full px-2.5 py-1 text-[11px]" style={{ background: c.active ? 'var(--ds-accent-soft)' : 'var(--ds-elevated)', color: c.active ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{c.active ? 'Active' : 'Inactive'}</span><button type="button" onClick={() => editCategory(c)} className="inline-flex h-9 items-center gap-1 rounded-md border px-2.5 text-xs" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><Pencil className="h-3 w-3" />Edit</button><button type="button" disabled={toggleCategory.isPending} onClick={() => toggleCategory.mutate(c)} className="h-9 rounded-md border px-2.5 text-xs disabled:opacity-50" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}>{c.active ? 'Deactivate' : 'Activate'}</button></div></li>)}</ul>}
         </section>
       </div>
 
-      <section className="space-y-4 rounded-xl p-4 sm:p-5" style={panel}>
+      <section className="ops-panel space-y-4 rounded-xl border p-4 sm:p-5" style={panel}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div><h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Your menu</h2><p className="mt-1 text-xs" style={{ color: 'var(--ds-text-2)' }}>{itemList.length} catalog item{itemList.length === 1 ? '' : 's'} · edit products, pricing and promotions.</p></div>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4" style={{ color: 'var(--ds-text-3)' }} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search menu" className="h-9 w-48 rounded-md border pl-9 pr-3 text-sm" style={field} /></div>
-            <div className="w-44"><Select value={categoryFilter} onValueChange={setCategoryFilter}><SelectTrigger className="h-9"><SelectValue placeholder="All categories" /></SelectTrigger><SelectContent position="popper" side="bottom" align="end" sideOffset={6} collisionPadding={12}><SelectItem value="all">All categories</SelectItem>{categoryList.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto">
+            <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4" style={{ color: 'var(--ds-text-3)' }} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search menu" className="h-10 w-full rounded-md border pl-9 pr-3 text-sm sm:w-48" style={field} /></div>
+            <div className="w-full sm:w-44"><Select value={categoryFilter} onValueChange={setCategoryFilter}><SelectTrigger className="h-9"><SelectValue placeholder="All categories" /></SelectTrigger><SelectContent className="max-h-72" position="popper" side="bottom" align="end" sideOffset={8} collisionPadding={16}><SelectItem value="all">All categories</SelectItem>{categoryList.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
           </div>
         </div>
         {items.isLoading ? <Skeleton className="h-24 w-full" /> : items.isError ? <p className="text-sm" style={{ color: 'var(--ds-red-text)' }}>Unable to load menu items.</p> : filteredItems.length === 0 ? <EmptyState icon={<Utensils className="h-5 w-5" />} title={itemList.length ? 'No matching items' : 'No menu items yet'} description={itemList.length ? 'Try another search or category.' : 'Create a category and add your first menu item.'} /> :
@@ -264,15 +264,15 @@ export default function MenuPage() {
               <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><p className="truncate text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>{item.name}</p>{item.discountPercent > 0 && <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>{item.discountPercent}% OFF</span>}</div><p className="mt-0.5 text-xs" style={{ color: 'var(--ds-text-3)' }}>{names.get(item.categoryId) ?? 'Uncategorized'}</p><div className="mt-2 flex items-baseline gap-2"><span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--ds-text)' }}>{money(item.discountedPrice ?? item.price * (1 - (item.discountPercent ?? 0) / 100))}</span>{item.discountPercent > 0 && <span className="text-xs line-through" style={{ color: 'var(--ds-text-3)' }}>{money(item.price)}</span>}</div></div>
             </div>
             <div className="flex items-center justify-between border-t px-3 py-2.5" style={{ borderColor: 'var(--ds-border)' }}>
-              <div className="flex gap-1.5"><span className="rounded-full px-2 py-1 text-[10px]" style={{ background: item.active ? 'var(--ds-accent-soft)' : 'var(--ds-surface)', color: item.active ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{item.active ? 'Active' : 'Hidden'}</span><span className="rounded-full px-2 py-1 text-[10px]" style={{ background: item.available ? 'var(--ds-accent-soft)' : 'var(--ds-surface)', color: item.available ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{item.available ? 'Available' : 'Sold out'}</span></div>
-              <button type="button" onClick={() => editItem(item)} className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><Pencil className="h-3.5 w-3.5" />Edit</button>
+              <div className="flex flex-wrap gap-1.5"><span className="rounded-full px-2 py-1 text-[10px]" style={{ background: item.active ? 'var(--ds-accent-soft)' : 'var(--ds-surface)', color: item.active ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{item.active ? 'Active' : 'Hidden'}</span><span className="rounded-full px-2 py-1 text-[10px]" style={{ background: item.available ? 'var(--ds-accent-soft)' : 'var(--ds-surface)', color: item.available ? 'var(--ds-accent-text)' : 'var(--ds-text-3)' }}>{item.available ? 'Available' : 'Sold out'}</span></div>
+              <button type="button" onClick={() => editItem(item)} className="inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}><Pencil className="h-3.5 w-3.5" />Edit</button>
             </div>
           </article>)}</div>}
       </section>
 
-      <section className="space-y-4 rounded-xl p-4 sm:p-5" style={panel}>
+      <section className="ops-panel space-y-4 rounded-xl border p-4 sm:p-5" style={panel}>
         <div><h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Branch-specific pricing & availability</h2><p className="mt-1 text-xs" style={{ color: 'var(--ds-text-2)' }}>Adjust the regular price or availability at one branch without changing the shared catalog. Catalog discounts apply across branches.</p></div>
-        <div className="max-w-sm"><label className="mb-1.5 block text-xs" style={{ color: 'var(--ds-text-2)' }}>Select branch</label><Select value={branchId} onValueChange={setBranchId}><SelectTrigger><SelectValue placeholder="Choose a branch" /></SelectTrigger><SelectContent position="popper" side="bottom" align="start" sideOffset={6} collisionPadding={12}>{(branches.data ?? []).filter(b => b.active).map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select></div>
+        <div className="w-full max-w-sm"><label className="mb-1.5 block text-xs" style={{ color: 'var(--ds-text-2)' }}>Select branch</label><Select value={branchId} onValueChange={setBranchId}><SelectTrigger><SelectValue placeholder="Choose a branch" /></SelectTrigger><SelectContent position="popper" side="bottom" align="start" sideOffset={6} collisionPadding={12}>{(branches.data ?? []).filter(b => b.active).map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select></div>
         {!branchId ? <p className="rounded-md p-3 text-sm" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }}>Choose a branch to configure its menu.</p>
           : branchOverrides.isLoading ? <Skeleton className="h-24 w-full" />
           : branchOverrides.isError ? <p className="text-sm" style={{ color: 'var(--ds-red-text)' }}>Unable to load branch menu.</p>

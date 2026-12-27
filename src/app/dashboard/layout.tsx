@@ -31,17 +31,25 @@ export default function DashboardLayout({
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
 
+  const requiredStaffRole = pathname.startsWith('/dashboard/kitchen')
+    ? 'KITCHEN_STAFF'
+    : pathname.startsWith('/dashboard/waiter')
+      ? 'WAITER'
+      : null;
+
   const hasRoleAccess = !user
     ? false
     : user.role === 'SUPER_ADMIN'
       ? false
       : user.role === 'WAITER'
-        ? pathname === '/dashboard/waiter' || pathname.startsWith('/dashboard/waiter/')
+        ? requiredStaffRole === 'WAITER'
         : user.role === 'KITCHEN_STAFF'
-          ? pathname === '/dashboard/kitchen' || pathname.startsWith('/dashboard/kitchen/')
+          ? requiredStaffRole === 'KITCHEN_STAFF'
           : user.role === 'MANAGER'
-            ? !isOwnerOnlyPath
-            : true;
+            ? !isOwnerOnlyPath && !requiredStaffRole
+            : user.role === 'OWNER'
+              ? !requiredStaffRole
+              : true;
 
   useEffect(() => {
     if (isLoading) return;
@@ -51,7 +59,9 @@ export default function DashboardLayout({
     } else if (user.role === 'SUPER_ADMIN') {
       router.replace('/admin');
     } else if (!hasRoleAccess) {
-      if (user.role === 'WAITER') {
+      if (requiredStaffRole && user.role !== requiredStaffRole) {
+        router.replace('/dashboard/orders');
+      } else if (user.role === 'WAITER') {
         router.replace('/dashboard/waiter');
       } else if (user.role === 'KITCHEN_STAFF') {
         router.replace('/dashboard/kitchen');
@@ -59,7 +69,7 @@ export default function DashboardLayout({
         router.replace('/dashboard');
       }
     }
-  }, [user, isLoading, hasRoleAccess, router]);
+  }, [user, isLoading, hasRoleAccess, requiredStaffRole, router]);
 
   if (isLoading) {
     return (
