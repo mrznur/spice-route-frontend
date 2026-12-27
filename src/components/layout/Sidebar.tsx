@@ -21,6 +21,7 @@ import {
   MessageSquare,
   Settings,
   CreditCard,
+  ReceiptText,
   CpuAi,
   Loader2,
 } from 'lucide-react';
@@ -58,6 +59,7 @@ const navGroups: NavGroup[] = [
       { href: '/dashboard/qr', label: 'Tables & QR', icon: <QrCode className="h-4 w-4" /> },
       { href: '/dashboard/menu', label: 'Menu', icon: <Utensils className="h-4 w-4" /> },
       { href: '/dashboard/orders', label: 'Orders', icon: <ClipboardList className="h-4 w-4" /> },
+      { href: '/dashboard/bills', label: 'Bills & payments', icon: <ReceiptText className="h-4 w-4" /> },
       { href: '/dashboard/kitchen', label: 'Kitchen display', icon: <ChefHat className="h-4 w-4" /> },
       { href: '/dashboard/waiter', label: 'Serving queue', icon: <ClipboardList className="h-4 w-4" /> },
       { href: '/dashboard/staff', label: 'Staff', icon: <Users className="h-4 w-4" />, ownerOnly: true },
