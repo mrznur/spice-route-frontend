@@ -13,6 +13,7 @@ interface PaymentHistoryItem {
   paymentId: string;
   transactionId: string;
   planCode: string;
+  checkoutPlanCode: string | null;
   amountBdt: number;
   currency: string;
   status: 'PENDING' | 'VALID' | 'FAILED' | 'CANCELLED' | 'REVIEW_REQUIRED' | 'REVIEW_REJECTED';
@@ -270,6 +271,12 @@ export function PaymentHistory() {
                     >
                       {payment.planCode || 'Subscription'} Plan
                     </p>
+                    {payment.checkoutPlanCode &&
+                      payment.checkoutPlanCode !== payment.planCode && (
+                        <p className="mt-1 text-xs" style={{ color: 'var(--ds-text-3)' }}>
+                          Checkout started from {payment.checkoutPlanCode} plan
+                        </p>
+                      )}
                     <p
                       className="text-xs mt-1 break-all"
                       style={{ color: 'var(--ds-text-3)' }}
