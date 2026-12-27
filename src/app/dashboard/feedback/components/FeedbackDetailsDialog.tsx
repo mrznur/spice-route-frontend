@@ -156,6 +156,24 @@ export function FeedbackDetailDialog({
             )}
           </div>
 
+          <div className="space-y-3">
+            {([
+              { label: 'Food', rating: feedback.foodRating, comment: feedback.foodComment },
+              { label: 'Service', rating: feedback.serviceRating, comment: feedback.serviceComment },
+              { label: 'Ambience', rating: feedback.ambienceRating, comment: feedback.ambienceComment },
+            ] as const).filter(item => item.rating != null || item.comment).map(item => (
+              <div key={item.label} className="rounded-lg border p-3" style={{ borderColor: 'var(--ds-border)' }}>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-medium" style={{ color: 'var(--ds-text)' }}>{item.label}</p>
+                  <p className="text-sm font-semibold tabular-nums" style={{ color: item.rating ? ratingColor(item.rating) : 'var(--ds-text-3)' }}>
+                    {item.rating != null ? item.rating + '/5' : 'Not rated'}
+                  </p>
+                </div>
+                {item.comment && <p className="mt-2 whitespace-pre-wrap break-words text-sm" style={{ color: 'var(--ds-text-2)' }}>{item.comment}</p>}
+              </div>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>

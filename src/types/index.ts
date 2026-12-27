@@ -139,6 +139,12 @@ export interface FeedbackResponse {
   tableLabel: string | null;
   rating: number;
   comment: string | null;
+  foodRating: number | null;
+  foodComment: string | null;
+  serviceRating: number | null;
+  serviceComment: string | null;
+  ambienceRating: number | null;
+  ambienceComment: string | null;
   customerName: string | null;
   customerPhone: string | null;
   anonymous: boolean;
@@ -169,6 +175,13 @@ export interface SubmitFeedbackRequest {
   qrToken: string;
   rating: number;
   comment?: string;
+  sessionToken: string;
+  foodRating?: number;
+  foodComment?: string;
+  serviceRating?: number;
+  serviceComment?: string;
+  ambienceRating?: number;
+  ambienceComment?: string;
   customerName?: string;
   customerPhone?: string;
   language?: string;
