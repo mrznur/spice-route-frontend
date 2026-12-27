@@ -123,7 +123,8 @@ export default function AdminPage() {
   const [userSearch, setUserSearch] = useState("");
   const [restaurantSortKey, setRestaurantSortKey] = useState<RestaurantSortKey>("createdAt");
   const [userSortKey, setUserSortKey] = useState<UserSortKey>("createdAt");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [restaurantSortDirection, setRestaurantSortDirection] = useState<SortDirection>("desc");
+  const [userSortDirection, setUserSortDirection] = useState<SortDirection>("desc");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
@@ -195,14 +196,14 @@ export default function AdminPage() {
       const matchesSearch = !term || [r.name, r.slug, r.ownerName, r.ownerEmail].some((value) => value?.toLocaleLowerCase().includes(term));
       return matchesStatus && matchesSearch;
     })
-    .sort((a, b) => compareAdminValues(a[restaurantSortKey], b[restaurantSortKey]) * (sortDirection === "asc" ? 1 : -1));
+    .sort((a, b) => compareAdminValues(a[restaurantSortKey], b[restaurantSortKey]) * (restaurantSortDirection === "asc" ? 1 : -1));
 
   const filteredUsers = (users ?? [])
     .filter((u) => {
       const term = userSearch.trim().toLocaleLowerCase();
       return !term || [u.name, u.email, u.role, u.restaurantName, u.planName, u.planCode, u.subscriptionStatus].some((value) => value?.toLocaleLowerCase().includes(term));
     })
-    .sort((a, b) => compareAdminValues(a[userSortKey], b[userSortKey]) * (sortDirection === "asc" ? 1 : -1));
+    .sort((a, b) => compareAdminValues(a[userSortKey], b[userSortKey]) * (userSortDirection === "asc" ? 1 : -1));
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -621,7 +622,8 @@ export default function AdminPage() {
                 </h2>
                 <div className="relative">
                   <select
-                    className="flex h-9 appearance-none rounded px-3 pr-8 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
+                    aria-label="Filter restaurants by status"
+                    className="flex h-9 appearance-none rounded px-3 pr-8 text-xs transition-colors hover:border-[var(--ds-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
                     style={selectStyle}
                     value={statusFilter}
                     onChange={(e) =>
@@ -647,7 +649,7 @@ export default function AdminPage() {
                 <select aria-label="Sort restaurants" value={restaurantSortKey} onChange={(e) => setRestaurantSortKey(e.target.value as RestaurantSortKey)} className="h-9 rounded px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>
                   <option value="createdAt">Sort: Date joined</option><option value="name">Sort: Name</option><option value="ownerName">Sort: Owner</option><option value="branchCount">Sort: Branches</option><option value="feedbackCount">Sort: Feedback</option><option value="status">Sort: Status</option>
                 </select>
-                <button type="button" onClick={() => setSortDirection((d) => d === "asc" ? "desc" : "asc")} aria-label={sortDirection === "asc" ? "Sort descending" : "Sort ascending"} className="h-9 rounded border px-3 text-xs transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>{sortDirection === "asc" ? "Ascending ↑" : "Descending ↓"}</button>
+                <button type="button" onClick={() => setRestaurantSortDirection((d) => d === "asc" ? "desc" : "asc")} aria-label={restaurantSortDirection === "asc" ? "Sort descending" : "Sort ascending"} className="h-9 rounded border px-3 text-xs transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>{restaurantSortDirection === "asc" ? "Ascending ↑" : "Descending ↓"}</button>
               </div>
 
               {restLoading && (
@@ -813,8 +815,8 @@ export default function AdminPage() {
                                 onClick={() =>
                                   handleToggle(r.id, r.status, r.name)
                                 }
-                                disabled={updateStatus.isPending}
-                                className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
+                                disabled={updateStatus.isPending && updateStatus.variables?.id === r.id}
+                                className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] disabled:cursor-not-allowed disabled:opacity-40"
                                 style={
                                   r.status === "ACTIVE"
                                     ? {
@@ -863,7 +865,7 @@ export default function AdminPage() {
                   <select aria-label="Sort users" value={userSortKey} onChange={(e) => setUserSortKey(e.target.value as UserSortKey)} className="h-9 rounded px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>
                     <option value="createdAt">Sort: Date joined</option><option value="name">Sort: Name</option><option value="email">Sort: Email</option><option value="role">Sort: Role</option><option value="restaurantName">Sort: Restaurant</option><option value="planName">Sort: Plan</option><option value="active">Sort: Status</option>
                   </select>
-                  <button type="button" onClick={() => setSortDirection((d) => d === "asc" ? "desc" : "asc")} aria-label={sortDirection === "asc" ? "Sort descending" : "Sort ascending"} className="h-9 rounded border px-3 text-xs transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>{sortDirection === "asc" ? "Ascending ↑" : "Descending ↓"}</button>
+                  <button type="button" onClick={() => setUserSortDirection((d) => d === "asc" ? "desc" : "asc")} aria-label={userSortDirection === "asc" ? "Sort descending" : "Sort ascending"} className="h-9 rounded border px-3 text-xs transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>{userSortDirection === "asc" ? "Ascending ↑" : "Descending ↓"}</button>
                 </div>
               </div>
 
