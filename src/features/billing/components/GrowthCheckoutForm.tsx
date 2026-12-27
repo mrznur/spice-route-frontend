@@ -65,7 +65,7 @@ async function fingerprintBillingDetails(
     .join("");
 }
 
-export function GrowthCheckoutForm() {
+export function GrowthCheckoutForm({ monthlyPriceBdt }: { monthlyPriceBdt: number }) {
   const { user, isLoading } = useAuth();
 
   const [values, setValues] = useState(initialValues);
@@ -256,7 +256,7 @@ export function GrowthCheckoutForm() {
               color: "var(--ds-accent-text)",
             }}
           >
-            ৳999 / month
+            ৳{monthlyPriceBdt.toLocaleString('en-BD')} / month
           </span>
         </div>
 
@@ -385,7 +385,7 @@ export function GrowthCheckoutForm() {
           loading={submitting}
           className="w-full sm:w-auto"
         >
-          Continue to secure payment · ৳999
+          Continue to secure payment · ৳{monthlyPriceBdt.toLocaleString('en-BD')}
         </Button>
       </form>
     </section>

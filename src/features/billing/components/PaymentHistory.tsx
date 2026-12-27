@@ -174,6 +174,7 @@ export function PaymentHistory() {
 
   return (
     <section
+      id="payment-history"
       className="rounded-md overflow-hidden"
       style={{
         background: 'var(--ds-surface)',

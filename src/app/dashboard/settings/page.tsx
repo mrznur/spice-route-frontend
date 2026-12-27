@@ -43,6 +43,7 @@ export default function SettingsPage() {
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -58,6 +59,16 @@ export default function SettingsPage() {
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
 
   const primaryColor = watch('primaryColor');
+  const previewColor = /^#[0-9a-fA-F]{6}$/.test(primaryColor || '') ? primaryColor : '#7A0E22';
+  const existingLogoUrl = restaurant?.hasLogo
+    ? `/api/restaurants/${restaurant.slug}/logo`
+    : restaurant?.logoUrl ?? null;
+
+  useEffect(() => {
+    return () => {
+      if (logoPreview?.startsWith('blob:')) URL.revokeObjectURL(logoPreview);
+    };
+  }, [logoPreview]);
 
   useEffect(() => {
     if (restaurant) {
@@ -65,15 +76,9 @@ export default function SettingsPage() {
         name: restaurant.name,
         primaryColor: restaurant.primaryColor ?? '',
       });
-      if (restaurant.hasLogo) {
-        setLogoPreview(`/api/restaurants/${restaurant.slug}/logo`);
-      } else if (restaurant.logoUrl) {
-        setLogoPreview(restaurant.logoUrl);
-      } else {
-        setLogoPreview(null);
-      }
+      setLogoPreview(existingLogoUrl);
     }
-  }, [restaurant, reset]);
+  }, [restaurant, reset, existingLogoUrl]);
 
   function validateFile(file: File): string | null {
     if (!ALLOWED_TYPES.includes(file.type)) {
@@ -97,7 +102,8 @@ export default function SettingsPage() {
     if (error) {
       setLogoError(error);
       setLogoFile(null);
-      setLogoPreview(null);
+      setLogoPreview(existingLogoUrl);
+      event.target.value = '';
       return;
     }
 
@@ -110,13 +116,15 @@ export default function SettingsPage() {
     if (!logoFile) return;
 
     try {
-      await uploadLogo.mutateAsync(logoFile);
+      const updated = await uploadLogo.mutateAsync(logoFile);
+      setLogoFile(null);
+      setLogoPreview(updated.hasLogo ? `/api/restaurants/${updated.slug}/logo` : updated.logoUrl);
       toast.success('Logo uploaded successfully');
     } catch (err) {
       const axiosErr = err as AxiosError<ApiError>;
       toast.error(axiosErr.response?.data?.error || 'Failed to upload logo');
       setLogoFile(null);
-      setLogoPreview(null);
+      setLogoPreview(existingLogoUrl);
     }
   }
 
@@ -231,7 +239,7 @@ export default function SettingsPage() {
                               variant="ghost"
                               size="sm"
                               className="text-white hover:bg-white/20"
-                              onClick={() => setShowRemoveConfirm(true)}
+                              onClick={(event) => { event.preventDefault(); event.stopPropagation(); setShowRemoveConfirm(true); }}
                               disabled={isRemoving}
                             >
                               <X className="h-4 w-4" />
@@ -265,7 +273,7 @@ export default function SettingsPage() {
                     )}
                   </div>
 
-                  {logoFile && !hasLogo && !isUploading && (
+                  {logoFile && !isUploading && (
                     <div className="flex items-center justify-between">
                       <span className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
                         Ready to upload: {logoFile.name} ({(logoFile.size / 1024).toFixed(1)} KB)
@@ -291,33 +299,90 @@ export default function SettingsPage() {
               </div>
 
               {/* Primary color */}
-              <div className="space-y-1.5">
-                <Label htmlFor="primaryColor" style={{ color: 'var(--ds-text-2)' }}>Primary brand color (optional)</Label>
-                <div className="flex items-center gap-3">
-                  <Input
-                    id="primaryColor"
-                    placeholder="#2563EB"
-                    {...register('primaryColor')}
-                    disabled={!isOwner}
-                    className={errors.primaryColor ? 'border-red-500' : ''}
-                  />
-                  <div
-                    className="h-9 w-12 shrink-0 rounded border"
-                    style={{
-                      backgroundColor: /^#[0-9a-fA-F]{6}$/.test(primaryColor || '')
-                        ? primaryColor
-                        : '#7A0E22',
-                      borderColor: 'var(--ds-border)',
-                    }}
-                    title="Color preview"
-                  />
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="primaryColorPicker" style={{ color: 'var(--ds-text-2)' }}>
+                    Primary brand color (optional)
+                  </Label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      id="primaryColorPicker"
+                      type="color"
+                      value={previewColor}
+                      onChange={(event) => setValue('primaryColor', event.target.value.toUpperCase(), {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })}
+                      disabled={!isOwner}
+                      aria-label="Choose primary brand color"
+                      className="h-11 w-16 cursor-pointer rounded-md border p-1 disabled:cursor-not-allowed disabled:opacity-50"
+                      style={{ background: 'var(--ds-bg)', borderColor: 'var(--ds-border)' }}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-mono text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>
+                        {primaryColor || 'Default color'}
+                      </p>
+                      <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
+                        Choose a color with the picker. The preview updates instantly.
+                      </p>
+                    </div>
+                    {primaryColor && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!isOwner}
+                        onClick={() => setValue('primaryColor', '', {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })}
+                      >
+                        Use default
+                      </Button>
+                    )}
+                  </div>
+                  {errors.primaryColor && (
+                    <p className="text-xs text-red-500">{errors.primaryColor.message}</p>
+                  )}
                 </div>
-                {errors.primaryColor && (
-                  <p className="text-xs text-red-500">{errors.primaryColor.message}</p>
-                )}
-                <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                  Use a six-digit hex color, such as #2563EB. Leave empty for the default color.
-                </p>
+
+                <div
+                  className="rounded-lg p-4 space-y-3"
+                  style={{ border: '1px solid var(--ds-border)', background: 'var(--ds-bg)' }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold" style={{ color: 'var(--ds-text)' }}>
+                        Live brand preview
+                      </p>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--ds-text-3)' }}>
+                        This sample reflects the selected primary color.
+                      </p>
+                    </div>
+                    <span className="h-8 w-8 rounded-full border" style={{
+                      backgroundColor: previewColor,
+                      borderColor: 'var(--ds-border)',
+                    }} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md px-3 py-2 text-xs font-semibold text-white" style={{ backgroundColor: previewColor }}>
+                      Primary action
+                    </span>
+                    <span className="rounded-md px-3 py-2 text-xs font-semibold" style={{
+                      color: previewColor,
+                      border: `1px solid ${previewColor}`,
+                      backgroundColor: 'transparent',
+                    }}>
+                      Secondary action
+                    </span>
+                    <span className="rounded-md px-3 py-2 text-xs font-medium" style={{
+                      color: previewColor,
+                      backgroundColor: `${previewColor}18`,
+                    }}>
+                      Highlight
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {/* Slug — read-only */}

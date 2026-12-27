@@ -135,14 +135,13 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
           </p>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant={isGrowth ? 'default' : 'outline'} className="flex-1" style={{ background: isGrowth ? 'var(--ds-accent)' : undefined, color: isGrowth ? '#fff' : 'var(--ds-text)' }}>
-            <Link href="/dashboard/subscription">Growth Plan</Link>
-          </Button>
-          <Button asChild variant={!isGrowth ? 'default' : 'outline'} className="flex-1" style={{ background: !isGrowth ? 'var(--ds-accent)' : undefined, color: !isGrowth ? '#fff' : 'var(--ds-text)' }}>
-            <Link href="/dashboard/subscription">Starter Plan</Link>
-          </Button>
-        </div>
+        <Button asChild className="w-full sm:w-auto">
+          <Link href="/dashboard/subscription">
+            Manage subscription
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
+        </Button>
+  </div>
       </div>
 
       <Button asChild variant="outline" className="w-full sm:w-auto">
@@ -152,12 +151,7 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
         </Link>
       </Button>
 
-      <Button asChild variant="ghost" className="w-full sm:w-auto" style={{ color: 'var(--ds-red-text)' }}>
-        <Link href="/dashboard/subscription#cancellation">
-          Cancel subscription
-          <ArrowRight className="ml-2 h-4 w-4" />
-        </Link>
-      </Button>
+utton>
     </div>
   );
 }
