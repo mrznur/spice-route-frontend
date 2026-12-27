@@ -27,10 +27,13 @@ export default function NotificationsTab({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-xl">
+      <p className="text-xs leading-5" style={{ color: 'var(--ds-text-3)' }}>
+        Your preferences are saved to your account. Email and browser notification delivery are not enabled by these settings yet.
+      </p>
       <div className="flex items-center justify-between">
         <div>
           <p className="font-medium" style={{ color: 'var(--ds-text)' }}>Email notifications</p>
-          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Receive updates via email</p>
+          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Saved preference; notification email delivery is not active yet</p>
         </div>
         <Switch
           checked={emailNotifications}
@@ -42,7 +45,7 @@ export default function NotificationsTab({
       <div className="flex items-center justify-between">
         <div>
           <p className="font-medium" style={{ color: 'var(--ds-text)' }}>Push notifications</p>
-          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Browser notifications for real-time alerts</p>
+          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Saved preference; browser push delivery is not active yet</p>
         </div>
         <Switch
           checked={pushNotifications}
@@ -56,7 +59,7 @@ export default function NotificationsTab({
       <div className="flex items-center justify-between">
         <div>
           <p className="font-medium" style={{ color: 'var(--ds-text)' }}>Weekly reports</p>
-          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Summary of feedback and ratings every Monday</p>
+          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Saved preference for a future weekly summary email</p>
         </div>
         <Switch
           checked={watch('weeklyReports')}
@@ -68,7 +71,7 @@ export default function NotificationsTab({
       <div className="flex items-center justify-between">
         <div>
           <p className="font-medium" style={{ color: 'var(--ds-text)' }}>Marketing emails</p>
-          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Product updates, tips, and occasional offers</p>
+          <p className="text-sm" style={{ color: 'var(--ds-text-2)' }}>Saved preference; marketing email campaigns are not active yet</p>
         </div>
         <Switch
           checked={watch('marketingEmails')}

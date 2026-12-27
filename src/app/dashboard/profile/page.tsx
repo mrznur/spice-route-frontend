@@ -104,7 +104,6 @@ export default function ProfilePage() {
   });
 
   const {
-    register: registerNotif,
     handleSubmit: handleSubmitNotif,
     watch,
     setValue: setNotificationValue,
@@ -119,6 +118,12 @@ export default function ProfilePage() {
       marketingEmails: false,
     },
   });
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview?.startsWith('blob:')) URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -267,6 +272,7 @@ export default function ProfilePage() {
 
     if (file.size > 2 * 1024 * 1024) {
       toast.error('Image must be 2 MB or smaller');
+      e.target.value = '';
       return;
     }
 
