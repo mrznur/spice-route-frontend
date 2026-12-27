@@ -68,7 +68,7 @@ export default function KitchenPage() {
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 
   return (
-    <div className="dashboard-ops-page mx-auto w-full max-w-[1440px] space-y-6">
+    <div className="dashboard-ops-page ops-page mx-auto w-full max-w-[1440px] space-y-6">
       <PageHeader
         title="Kitchen display"
         subtitle="A focused live queue for new orders and food preparation."
@@ -85,7 +85,7 @@ export default function KitchenPage() {
         }
       />
 
-      <section className="rounded-md border p-4" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
+      <section className="ops-panel rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
         <label className="block text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
           Kitchen branch
           <select
@@ -128,7 +128,7 @@ export default function KitchenPage() {
           <p className="mt-1 text-sm" style={{ color: 'var(--ds-text-2)' }}>New orders will appear here automatically.</p>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="ops-card-grid grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {activeOrders.map((order) => {
             const action = nextStatus[order.status];
             const elapsed = Math.max(0, Math.floor((now - new Date(order.createdAt).getTime()) / 1000));
@@ -137,7 +137,7 @@ export default function KitchenPage() {
               : `${Math.floor(elapsed / 60)}m ${elapsed % 60}s`;
 
             return (
-              <article key={order.id} className="rounded-md border p-4" style={{ background: 'var(--ds-surface)', borderColor: order.status === 'RECEIVED' ? 'var(--ds-amber-border, #e8c875)' : 'var(--ds-border)' }}>
+              <article key={order.id} className="ops-card rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: order.status === 'RECEIVED' ? 'var(--ds-amber-border, #e8c875)' : 'var(--ds-border)' }}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>{order.orderNumber}</p>

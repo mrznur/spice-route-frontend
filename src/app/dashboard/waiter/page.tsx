@@ -45,7 +45,7 @@ export default function WaiterPage() {
   });
 
   return (
-    <div className="dashboard-ops-page mx-auto w-full max-w-[1440px] space-y-6">
+    <div className="dashboard-ops-page ops-page mx-auto w-full max-w-[1440px] space-y-6">
       <PageHeader title="Serving queue" subtitle="Ready orders waiting to be delivered to their tables." actions={
         <button type="button" onClick={() => void orders.refetch()} disabled={!branchId || orders.isFetching}
           className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm disabled:opacity-50"
@@ -53,7 +53,7 @@ export default function WaiterPage() {
           <RefreshCw className="h-4 w-4" /> Refresh
         </button>
       } />
-      <section className="rounded-md border p-4" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
+      <section className="ops-panel rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
         <label className="block text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
           Serving branch
           <select value={branchId} onChange={e => setBranchId(e.target.value)}
@@ -77,9 +77,9 @@ export default function WaiterPage() {
           <p className="mt-1 text-sm" style={{ color: 'var(--ds-text-2)' }}>Kitchen-ready orders will appear here automatically.</p>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="ops-card-grid grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {(orders.data ?? []).map(order => (
-            <article key={order.id} className="rounded-md border p-4" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
+            <article key={order.id} className="ops-card rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>{order.orderNumber}</p>

@@ -53,9 +53,9 @@ export default function StaffPage() {
   }
 
   return (
-    <div className="dashboard-ops-page mx-auto w-full max-w-[1280px] space-y-6">
+    <div className="dashboard-ops-page ops-page mx-auto w-full max-w-[1280px] space-y-6">
       <PageHeader title="Staff" subtitle="Create and manage waiter and kitchen staff accounts for your restaurant branches." />
-      <form onSubmit={submit} className="space-y-4 rounded-md border p-4" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
+      <form onSubmit={submit} className="ops-panel space-y-5 rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
         <div className="flex items-center gap-2">
           <UserPlus className="h-4 w-4" style={{ color: 'var(--ds-accent-text)' }} />
           <h2 className="font-semibold" style={{ color: 'var(--ds-text)' }}>Add staff member</h2>
@@ -102,7 +102,7 @@ export default function StaffPage() {
         {staff.isLoading ? <p className="p-6 text-center text-sm">Loading staff…</p> : staff.isError ? <p className="p-6 text-center text-sm text-red-600">Could not load staff accounts.</p> : (staff.data ?? []).length === 0 ? (
           <div className="rounded-md border p-8 text-center text-sm" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}>No waiter or kitchen staff accounts yet.</div>
         ) : (
-          <div className="divide-y rounded-md border" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
+          <div className="ops-list divide-y rounded-xl border" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
             {(staff.data ?? []).map(person => (
               <div key={person.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="min-w-0">

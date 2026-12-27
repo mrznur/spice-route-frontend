@@ -151,7 +151,7 @@ export default function QrPage() {
   }
 
   return (
-    <div className="dashboard-ops-page w-full max-w-[1280px] mx-auto space-y-6">
+    <div className="dashboard-ops-page ops-page w-full max-w-[1280px] mx-auto space-y-6">
       <PageHeader
         title="Tables & QR Codes"
         subtitle="Preview and download QR codes for individual tables or the full branch as a PDF."
@@ -159,7 +159,7 @@ export default function QrPage() {
 
       {/* Branch selector */}
       <div
-        className="rounded-md p-4 space-y-3"
+        className="ops-panel rounded-xl p-5 space-y-4"
         style={{
           background: 'var(--ds-surface)',
           border: '1px solid var(--ds-border)',
@@ -253,7 +253,7 @@ export default function QrPage() {
       {selectedBranchId && (
         <>
           {tablesLoading && (
-            <DsTable>
+            <DsTable className="ops-table">
               <DsThead>
                 <tr>
                   <DsTh>Table</DsTh>
@@ -341,7 +341,7 @@ export default function QrPage() {
             !tablesError &&
             tables &&
             tables.length > 0 && (
-              <DsTable>
+              <DsTable className="ops-table">
                 <DsThead>
                   <tr>
                     <DsTh>Table</DsTh>

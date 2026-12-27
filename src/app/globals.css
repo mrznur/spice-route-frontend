@@ -941,43 +941,106 @@ button[aria-label*="password" i]:hover:not(:disabled) {
 
 
 /* ================================================================
-   OPERATIONAL DASHBOARD PAGES
-   Shared layout polish for orders, kitchen, serving, staff, QR and bills.
+   OPERATIONAL DASHBOARD
+   Scoped layout primitives for operational workflows only.
 ================================================================ */
-.dashboard-ops-page { width: 100%; color: var(--ds-text); }
-.dashboard-ops-page > section,
-.dashboard-ops-page > form {
-  border-radius: 12px;
-  padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(36, 36, 48, 0.025);
-}
-.dashboard-ops-page article {
+
+.dashboard-ops-page {
+  --ops-radius: 14px;
+  --ops-panel-padding: 1.25rem;
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  color: var(--ds-text);
   min-width: 0;
-  border-radius: 12px;
+}
+
+.dashboard-ops-page > * { min-width: 0; }
+
+.dashboard-ops-page .ops-panel {
+  min-width: 0;
+  padding: var(--ops-panel-padding);
+  border-radius: var(--ops-radius);
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  box-shadow: 0 1px 2px rgba(28, 39, 31, 0.035);
+}
+
+.dashboard-ops-page .ops-card {
+  min-width: 0;
   padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(36, 36, 48, 0.025);
+  border-radius: var(--ops-radius);
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  box-shadow: 0 1px 2px rgba(28, 39, 31, 0.035);
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
-.dashboard-ops-page article:hover {
+
+.dashboard-ops-page .ops-card:hover {
   border-color: var(--ds-border-2);
-  box-shadow: 0 5px 18px rgba(36, 36, 48, 0.045);
+  box-shadow: 0 8px 22px rgba(28, 39, 31, 0.055);
 }
+
+.dashboard-ops-page .ops-card-grid { align-items: stretch; }
+
+.dashboard-ops-page .ops-empty {
+  min-height: 12rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px dashed var(--ds-border-2);
+  border-radius: var(--ops-radius);
+  background: var(--ds-surface);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.dashboard-ops-page .ops-list {
+  overflow: hidden;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ops-radius);
+  background: var(--ds-surface);
+}
+
+.dashboard-ops-page .ops-bill-row + .ops-bill-row { border-top: 1px solid var(--ds-border); }
+
 .dashboard-ops-page select,
 .dashboard-ops-page input:not([type="checkbox"]),
-.dashboard-ops-page textarea { min-height: 42px; border-radius: 8px; }
-.dashboard-ops-page button {
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+.dashboard-ops-page textarea {
+  min-height: 2.75rem;
+  max-width: 100%;
+  border-radius: 0.625rem;
+  border-color: var(--ds-border-2);
+  background: var(--ds-elevated);
+  color: var(--ds-text);
 }
+
+.dashboard-ops-page button {
+  min-width: 0;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
 .dashboard-ops-page button:focus-visible,
 .dashboard-ops-page a:focus-visible,
 .dashboard-ops-page select:focus-visible,
-.dashboard-ops-page input:focus-visible {
+.dashboard-ops-page input:focus-visible,
+.dashboard-ops-page textarea:focus-visible {
   outline: 3px solid rgba(83, 165, 72, 0.22);
   outline-offset: 2px;
 }
+
 .dashboard-ops-page button:disabled { cursor: not-allowed; }
+.dashboard-ops-page .ops-table { width: 100%; }
+
 @media (max-width: 640px) {
-  .dashboard-ops-page > section,
-  .dashboard-ops-page > form,
-  .dashboard-ops-page article { padding: 1rem; }
+  .dashboard-ops-page { --ops-panel-padding: 1rem; }
+  .dashboard-ops-page .ops-card,
+  .dashboard-ops-page .ops-bill-row { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-ops-page button,
+  .dashboard-ops-page .ops-card { transition: none; }
 }

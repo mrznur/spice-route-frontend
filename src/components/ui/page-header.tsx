@@ -9,21 +9,31 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, actions, className }: PageHeaderProps) {
   return (
-    <div
-      className={cn('flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-center sm:justify-between', className)}
+    <header
+      className={cn(
+        'flex min-w-0 flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between',
+        className,
+      )}
       style={{ borderColor: 'var(--ds-border)' }}
     >
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]" style={{ color: 'var(--ds-text)' }}>
+      <div className="min-w-0">
+        <h1
+          className="text-[1.65rem] font-semibold leading-tight tracking-tight sm:text-3xl"
+          style={{ color: 'var(--ds-text)' }}
+        >
           {title}
         </h1>
         {subtitle && (
-          <p className="text-sm mt-1 leading-6" style={{ color: 'var(--ds-text-2)' }}>
+          <p className="mt-2 max-w-3xl text-sm leading-6" style={{ color: 'var(--ds-text-2)' }}>
             {subtitle}
           </p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">{actions}</div>}
-    </div>
+      {actions && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+          {actions}
+        </div>
+      )}
+    </header>
   );
 }
