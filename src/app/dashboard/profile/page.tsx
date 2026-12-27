@@ -77,7 +77,7 @@ const BillingTab = dynamic(
 );
 
 export default function ProfilePage() {
-  const { user: baseUser, isSuperAdmin, isOwner, logout, isLoading: authLoading } = useAuth();
+  const { user: baseUser, isSuperAdmin, isOwner, logout, updateUser, isLoading: authLoading } = useAuth();
   const user = baseUser as ExtendedUser;
   const [profile, setProfile] = useState<ExtendedUser | null>(null);
   const displayUser = user ? { ...user, ...profile } : null;
@@ -232,6 +232,7 @@ export default function ProfilePage() {
         phone: values.phone,
       });
       setProfile(response.data);
+      updateUser({ name: response.data.name });
       reset({
         name: response.data.name,
         email: response.data.email,

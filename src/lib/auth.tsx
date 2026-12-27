@@ -16,6 +16,7 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   login: (data: AuthResponse) => void;
+  updateUser: (updates: Partial<User>) => void;
   logout: () => Promise<void>;
   isOwner: boolean;
   isManager: boolean;
@@ -103,6 +104,19 @@ export function AuthProvider({
     }
   }, []);
 
+  const updateUser = useCallback((updates: Partial<User>) => {
+    setUser((current) => {
+      if (!current) return current;
+      const next = { ...current, ...updates };
+      try {
+        localStorage.setItem('user', JSON.stringify(next));
+      } catch {
+        // The in-memory session remains updated if storage is unavailable.
+      }
+      return next;
+    });
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post('/api/auth/logout');
@@ -126,6 +140,7 @@ export function AuthProvider({
     user,
     isLoading,
     login,
+    updateUser,
     logout,
     isOwner: user?.role === 'OWNER',
     isManager: user?.role === 'MANAGER',
