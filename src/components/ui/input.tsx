@@ -13,7 +13,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         'bg-[var(--ds-surface)] text-[var(--ds-text)]',
         'border border-[var(--ds-border)] placeholder:text-[var(--ds-text-3)]',
         'transition-colors duration-150',
-        'focus-visible:outline-none focus-visible:border-[var(--ds-accent-bright)] focus-visible:ring-1 focus-visible:ring-[rgba(122,14,34,0.15)]',
+        'focus-visible:outline-none focus-visible:border-[var(--ds-accent)] focus-visible:ring-2 focus-visible:ring-[rgba(83,165,72,0.18)]',
         'disabled:cursor-not-allowed disabled:opacity-50',
         'file:border-0 file:bg-transparent file:text-sm file:font-medium',
         className

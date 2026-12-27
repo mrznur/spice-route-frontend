@@ -34,7 +34,7 @@ export const DsButton = forwardRef<HTMLButtonElement, DsButtonProps>(
         className={cn(
           'inline-flex items-center justify-center rounded font-medium',
           'transition-all duration-150',
-          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ds-accent)]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ds-bg)]',
           'disabled:opacity-40 disabled:cursor-not-allowed',
           variantStyles[variant],
           sizeStyles[size],

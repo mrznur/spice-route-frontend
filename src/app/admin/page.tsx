@@ -29,6 +29,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Search,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminPaymentReviews } from "@/components/admin/AdminPaymentReviews";
@@ -85,6 +86,15 @@ function StatCard({
 }
 
 type Tab = "restaurants" | "users" | "payments";
+type SortDirection = "asc" | "desc";
+type RestaurantSortKey = "name" | "ownerName" | "branchCount" | "feedbackCount" | "status" | "createdAt";
+type UserSortKey = "name" | "email" | "role" | "restaurantName" | "planName" | "active" | "createdAt";
+
+function compareAdminValues(left: string | number | boolean | null | undefined, right: string | number | boolean | null | undefined): number {
+  if (typeof left === "number" && typeof right === "number") return left - right;
+  if (typeof left === "boolean" && typeof right === "boolean") return Number(left) - Number(right);
+  return String(left ?? "").localeCompare(String(right ?? ""), undefined, { numeric: true, sensitivity: "base" });
+}
 
 // ── page ──────────────────────────────────────────────────────────────────
 export default function AdminPage() {
@@ -109,10 +119,16 @@ export default function AdminPage() {
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | "ACTIVE" | "SUSPENDED"
   >("ALL");
+  const [restaurantSearch, setRestaurantSearch] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+  const [restaurantSortKey, setRestaurantSortKey] = useState<RestaurantSortKey>("createdAt");
+  const [userSortKey, setUserSortKey] = useState<UserSortKey>("createdAt");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && !user) router.push("/login");
-    if (!authLoading && user && !isSuperAdmin) router.push("/dashboard");
+    if (!authLoading && !user) router.replace("/login");
+    if (!authLoading && user && !isSuperAdmin) router.replace("/dashboard");
   }, [user, isSuperAdmin, authLoading, router]);
 
   const { data: stats, isLoading: statsLoading } = useAdminStats();
@@ -172,16 +188,38 @@ export default function AdminPage() {
     }
   }
 
-  const filteredRest =
-    restaurants?.filter(
-      (r) => statusFilter === "ALL" || r.status === statusFilter,
-    ) ?? [];
+  const filteredRest = (restaurants ?? [])
+    .filter((r) => {
+      const term = restaurantSearch.trim().toLocaleLowerCase();
+      const matchesStatus = statusFilter === "ALL" || r.status === statusFilter;
+      const matchesSearch = !term || [r.name, r.slug, r.ownerName, r.ownerEmail].some((value) => value?.toLocaleLowerCase().includes(term));
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a, b) => compareAdminValues(a[restaurantSortKey], b[restaurantSortKey]) * (sortDirection === "asc" ? 1 : -1));
+
+  const filteredUsers = (users ?? [])
+    .filter((u) => {
+      const term = userSearch.trim().toLocaleLowerCase();
+      return !term || [u.name, u.email, u.role, u.restaurantName, u.planName, u.planCode, u.subscriptionStatus].some((value) => value?.toLocaleLowerCase().includes(term));
+    })
+    .sort((a, b) => compareAdminValues(a[userSortKey], b[userSortKey]) * (sortDirection === "asc" ? 1 : -1));
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      router.replace("/login");
+    }
+  }
 
   const selectStyle = {
     border: "1px solid var(--ds-border-2)",
     background: "var(--ds-elevated)",
     color: "var(--ds-text)",
   };
+  const searchStyle = { ...selectStyle, minHeight: "2.25rem" };
 
   return (
     <div className="flex h-screen w-full min-w-0 overflow-hidden" style={{ background: "var(--ds-bg)" }}>
@@ -233,7 +271,7 @@ export default function AdminPage() {
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded p-2"
+                className="rounded p-2 transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
                 style={{ color: "var(--ds-text-2)" }}
               >
                 <X className="h-5 w-5" />
@@ -301,10 +339,7 @@ export default function AdminPage() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  logout();
-                  router.push("/login");
-                }}
+                onClick={() => void handleLogout()}
                 aria-label="Sign out"
                 className="rounded p-2"
                 style={{ color: "var(--ds-text-2)" }}
@@ -363,7 +398,7 @@ export default function AdminPage() {
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
               onClick={() => setSidebarCollapsed(true)}
-              className="rounded p-1.5"
+              className="rounded p-1.5 transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
               style={{ color: "var(--ds-text-3)" }}
             >
               <ChevronLeft className="h-4 w-4" />
@@ -377,7 +412,7 @@ export default function AdminPage() {
             title="Expand sidebar"
             aria-label="Expand sidebar"
             onClick={() => setSidebarCollapsed(false)}
-            className="mx-auto mt-3 rounded p-2"
+            className="mx-auto mt-3 rounded p-2 transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
             style={{ color: "var(--ds-text-2)" }}
           >
             <ChevronRight className="h-4 w-4" />
@@ -470,7 +505,7 @@ export default function AdminPage() {
                 }}
                 title="Sign out"
                 aria-label="Sign out"
-                className="flex h-6 w-6 items-center justify-center rounded opacity-0 transition-all group-hover:opacity-100"
+                className="flex h-7 w-7 items-center justify-center rounded opacity-100 transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
                 style={{ color: "var(--ds-text-3)" }}
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -496,7 +531,7 @@ export default function AdminPage() {
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded p-2 lg:hidden"
+              className="rounded p-2 transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] lg:hidden"
               style={{
                 color: "var(--ds-text-2)",
                 border: "1px solid var(--ds-border)",
@@ -516,11 +551,9 @@ export default function AdminPage() {
             </span>
           </div>
           <button
-            onClick={() => {
-              logout();
-              router.push("/login");
-            }}
-            className="flex items-center gap-2 text-xs rounded px-3 py-1.5 transition-colors"
+            onClick={() => void handleLogout()}
+            disabled={isLoggingOut}
+            className="flex items-center gap-2 text-xs rounded px-3 py-1.5 transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] disabled:opacity-60"
             style={{
               color: "var(--ds-text-2)",
               border: "1px solid var(--ds-border)",
@@ -590,7 +623,7 @@ export default function AdminPage() {
                 </h2>
                 <div className="relative">
                   <select
-                    className="flex h-8 appearance-none rounded px-3 pr-8 text-xs focus:outline-none"
+                    className="flex h-9 appearance-none rounded px-3 pr-8 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
                     style={selectStyle}
                     value={statusFilter}
                     onChange={(e) =>
@@ -606,6 +639,17 @@ export default function AdminPage() {
                     style={{ color: "var(--ds-text-3)" }}
                   />
                 </div>
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <label className="relative block min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2" style={{ color: "var(--ds-text-3)" }} />
+                  <input type="search" value={restaurantSearch} onChange={(e) => setRestaurantSearch(e.target.value)} placeholder="Search restaurants or owners" aria-label="Search restaurants by name, slug or owner" className="h-9 w-full rounded pl-9 pr-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={searchStyle} />
+                </label>
+                <select aria-label="Sort restaurants" value={restaurantSortKey} onChange={(e) => setRestaurantSortKey(e.target.value as RestaurantSortKey)} className="h-9 rounded px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>
+                  <option value="createdAt">Sort: Date joined</option><option value="name">Sort: Name</option><option value="ownerName">Sort: Owner</option><option value="branchCount">Sort: Branches</option><option value="feedbackCount">Sort: Feedback</option><option value="status">Sort: Status</option>
+                </select>
+                <button type="button" onClick={() => setSortDirection((d) => d === "asc" ? "desc" : "asc")} aria-label={sortDirection === "asc" ? "Sort descending" : "Sort ascending"} className="h-9 rounded border px-3 text-xs transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>{sortDirection === "asc" ? "Ascending ↑" : "Descending ↓"}</button>
               </div>
 
               {restLoading && (
@@ -642,7 +686,7 @@ export default function AdminPage() {
                     color: "var(--ds-text-3)",
                   }}
                 >
-                  No restaurants found
+                  {restaurantSearch || statusFilter !== "ALL" ? "No restaurants match your filters" : "No restaurants found"}
                 </div>
               )}
 
@@ -686,19 +730,11 @@ export default function AdminPage() {
                         {filteredRest.map((r) => (
                           <tr
                             key={r.id}
+                            className="admin-data-row"
                             style={{
                               borderBottom: "1px solid var(--ds-border)",
                             }}
-                            onMouseEnter={(e) => {
-                              (
-                                e.currentTarget as HTMLElement
-                              ).style.background = "var(--ds-hover)";
-                            }}
-                            onMouseLeave={(e) => {
-                              (
-                                e.currentTarget as HTMLElement
-                              ).style.background = "";
-                            }}
+                            
                           >
                             <td className="px-4 py-3">
                               <div>
@@ -816,20 +852,22 @@ export default function AdminPage() {
           {/* Users tab */}
           {tab === "users" && (
             <div className="space-y-3">
-              <h2
-                className="text-sm font-semibold"
-                style={{ color: "var(--ds-text)" }}
-              >
-                All Users
-                {users && (
-                  <span
-                    className="ml-2 text-xs font-normal"
-                    style={{ color: "var(--ds-text-3)" }}
-                  >
-                    ({users.length})
-                  </span>
-                )}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold" style={{ color: "var(--ds-text)" }}>
+                  All Users
+                  {users && <span className="ml-2 text-xs font-normal" style={{ color: "var(--ds-text-3)" }}>({filteredUsers.length} of {users.length})</span>}
+                </h2>
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                  <label className="relative block min-w-0 sm:w-72">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2" style={{ color: "var(--ds-text-3)" }} />
+                    <input type="search" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search users, roles or restaurants" aria-label="Search users by name, email, role or restaurant" className="h-9 w-full rounded pl-9 pr-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={searchStyle} />
+                  </label>
+                  <select aria-label="Sort users" value={userSortKey} onChange={(e) => setUserSortKey(e.target.value as UserSortKey)} className="h-9 rounded px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>
+                    <option value="createdAt">Sort: Date joined</option><option value="name">Sort: Name</option><option value="email">Sort: Email</option><option value="role">Sort: Role</option><option value="restaurantName">Sort: Restaurant</option><option value="planName">Sort: Plan</option><option value="active">Sort: Status</option>
+                  </select>
+                  <button type="button" onClick={() => setSortDirection((d) => d === "asc" ? "desc" : "asc")} aria-label={sortDirection === "asc" ? "Sort descending" : "Sort ascending"} className="h-9 rounded border px-3 text-xs transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]" style={selectStyle}>{sortDirection === "asc" ? "Ascending ↑" : "Descending ↓"}</button>
+                </div>
+              </div>
 
               {usersLoading && (
                 <div
@@ -855,7 +893,11 @@ export default function AdminPage() {
                 </div>
               )}
 
-              {!usersLoading && users && (
+              {!usersLoading && users && filteredUsers.length === 0 && (
+                <div className="rounded-md border px-4 py-10 text-center text-sm" style={{ borderColor: "var(--ds-border)", background: "var(--ds-surface)", color: "var(--ds-text-3)" }}>No users match your search.</div>
+              )}
+
+              {!usersLoading && users && filteredUsers.length > 0 && (
                 <div
                   className="rounded-md overflow-hidden"
                   style={{
@@ -893,22 +935,14 @@ export default function AdminPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {users.map((u) => (
+                        {filteredUsers.map((u) => (
                           <tr
                             key={u.id}
+                            className="admin-data-row"
                             style={{
                               borderBottom: "1px solid var(--ds-border)",
                             }}
-                            onMouseEnter={(e) => {
-                              (
-                                e.currentTarget as HTMLElement
-                              ).style.background = "var(--ds-hover)";
-                            }}
-                            onMouseLeave={(e) => {
-                              (
-                                e.currentTarget as HTMLElement
-                              ).style.background = "";
-                            }}
+                            
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2.5">
@@ -1010,7 +1044,7 @@ export default function AdminPage() {
                                     updateAdminUserStatus.isPending ||
                                     deleteAdminUser.isPending
                                   }
-                                  className="rounded px-2.5 py-1.5 text-xs font-medium disabled:opacity-40"
+                                  className="rounded px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] disabled:cursor-not-allowed disabled:opacity-40"
                                   style={{
                                     border: "1px solid var(--ds-border-2)",
                                     color: u.active ? "var(--ds-red-text)" : "var(--ds-green-text)",
@@ -1029,7 +1063,7 @@ export default function AdminPage() {
                                     deleteAdminUser.isPending ||
                                     updateAdminUserStatus.isPending
                                   }
-                                  className="rounded px-2.5 py-1.5 text-xs font-medium disabled:opacity-40"
+                                  className="rounded px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--ds-red-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] disabled:cursor-not-allowed disabled:opacity-40"
                                   style={{
                                     border: "1px solid var(--ds-border-2)",
                                     color: "var(--ds-red-text)",

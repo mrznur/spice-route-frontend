@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle,
@@ -201,14 +201,24 @@ export function AdminPaymentReviews() {
   const [statusFilter, setStatusFilter] = useState<AdminPaymentStatus | ''>('');
   const [restaurantFilter, setRestaurantFilter] = useState('');
   const [transactionFilter, setTransactionFilter] = useState('');
+  const [debouncedTransactionFilter, setDebouncedTransactionFilter] = useState('');
   const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedTransactionFilter(transactionFilter.trim()), 350);
+    return () => window.clearTimeout(timeout);
+  }, [transactionFilter]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [statusFilter, restaurantFilter, debouncedTransactionFilter]);
 
   const queueQuery = useAdminPaymentReviewQueue(page, PAGE_SIZE);
   const allPaymentsQuery = useAdminAllPayments(page, PAGE_SIZE, {
     status: statusFilter || undefined,
     restaurantId: restaurantFilter,
-    transactionId: transactionFilter.trim(),
+    transactionId: debouncedTransactionFilter,
   });
   const restaurantsQuery = useAdminRestaurants();
   const activeQuery = view === 'review' ? queueQuery : allPaymentsQuery;
@@ -315,7 +325,7 @@ export function AdminPaymentReviews() {
             <select
               value={statusFilter}
               onChange={(event) => { setStatusFilter(event.target.value as AdminPaymentStatus | ''); setPage(0); }}
-              className="h-9 w-full rounded-md border px-3 text-sm"
+              className="h-9 w-full rounded-md border px-3 text-sm transition-colors hover:border-[var(--ds-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(83,165,72,0.18)]"
               style={{ background: 'var(--ds-bg)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }}
             >
               <option value="">All statuses</option>
@@ -349,7 +359,7 @@ export function AdminPaymentReviews() {
             <input
               value={transactionFilter}
               onChange={(event) => { setTransactionFilter(event.target.value); setPage(0); }}
-              placeholder="Enter exact transaction ID"
+              placeholder="Search transaction ID"
               className="h-9 w-full rounded-md border px-3 text-sm"
               style={{ background: 'var(--ds-bg)', borderColor: 'var(--ds-border)', color: 'var(--ds-text)' }}
             />
@@ -458,14 +468,8 @@ export function AdminPaymentReviews() {
                 {payments.map((payment) => (
                   <tr
                     key={payment.paymentId}
-                    className="transition-colors"
+                    className="admin-data-row"
                     style={{ borderBottom: '1px solid var(--ds-border)' }}
-                    onMouseEnter={(event) => {
-                      event.currentTarget.style.background = 'var(--ds-hover)';
-                    }}
-                    onMouseLeave={(event) => {
-                      event.currentTarget.style.background = '';
-                    }}
                   >
                     <td className="px-4 py-3">
                       <p className="font-medium" style={{ color: 'var(--ds-text)' }}>

@@ -940,6 +940,17 @@ button[aria-label*="password" i]:hover:not(:disabled) {
 }
 
 
+/* Super Admin data tables: one predictable, keyboard-independent hover state. */
+.admin-data-row {
+  transition: background-color 140ms ease;
+}
+.admin-data-row:hover {
+  background: var(--ds-hover);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-data-row { transition: none; }
+}
+
 /* ================================================================
    OPERATIONAL DASHBOARD
    Scoped layout primitives for operational workflows only.

@@ -14,7 +14,7 @@ const Checkbox = React.forwardRef<
     className={cn(
       "peer h-4 w-4 shrink-0 rounded border border-[var(--ds-border-2)]",
       "bg-[var(--ds-elevated)]",
-      "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ds-accent)]",
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ds-bg)]",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "data-[state=checked]:bg-[var(--ds-accent)] data-[state=checked]:border-[var(--ds-accent)] data-[state=checked]:text-[var(--ds-cream)]",
       className
