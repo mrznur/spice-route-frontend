@@ -96,7 +96,9 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
     ? { background: 'var(--ds-green-muted)', color: 'var(--ds-green-text)' }
     : isTrialing
       ? { background: 'var(--ds-amber-muted)', color: 'var(--ds-amber-text)' }
-      : { background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' };
+      : ['PAST_DUE', 'SUSPENDED'].includes(subscription.status)
+        ? { background: 'var(--ds-red-muted)', color: 'var(--ds-red-text)' }
+        : { background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' };
 
   return (
     <div className="space-y-6 max-w-xl">
@@ -123,14 +125,14 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
           <div className="mb-4 p-3 rounded-lg flex items-center gap-2" style={{ background: 'var(--ds-amber-muted)', border: '1px solid var(--ds-amber)' }}>
             <Shield className="h-4 w-4 shrink-0" style={{ color: 'var(--ds-amber-text)' }} />
             <p className="text-sm" style={{ color: 'var(--ds-amber-text)' }}>
-              Trial ends on {new Date(subscription.trialEndsAt).toLocaleDateString()}
+              Trial ends on {new Date(subscription.trialEndsAt).toLocaleDateString('en-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           </div>
         )}
 
         {subscription.cancelAtPeriodEnd && subscription.currentPeriodEnd && (
           <p className="text-sm mb-4" style={{ color: 'var(--ds-amber-text)' }}>
-            Cancellation is scheduled for {new Date(subscription.currentPeriodEnd).toLocaleDateString()}.
+            Cancellation is scheduled for {new Date(subscription.currentPeriodEnd).toLocaleDateString('en-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'long', year: 'numeric' })}.
           </p>
         )}
 
@@ -141,7 +143,6 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
           </Link>
         </Button>
       </div>
-    </div>
 
       <Button asChild variant="outline" className="w-full sm:w-auto">
         <Link href="/dashboard/subscription#payment-history">
