@@ -8,6 +8,13 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { FloatingPlanLauncher } from '@/components/FloatingPlanLauncher';
 
+const OWNER_ONLY_PATHS = [
+  '/dashboard/staff',
+  '/dashboard/managers',
+  '/dashboard/settings',
+  '/dashboard/subscription',
+];
+
 export default function DashboardLayout({
   children,
 }: {
@@ -20,17 +27,39 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
+  const isOwnerOnlyPath = OWNER_ONLY_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
+
+  const hasRoleAccess = !user
+    ? false
+    : user.role === 'SUPER_ADMIN'
+      ? false
+      : user.role === 'WAITER'
+        ? pathname === '/dashboard/waiter' || pathname.startsWith('/dashboard/waiter/')
+        : user.role === 'KITCHEN_STAFF'
+          ? pathname === '/dashboard/kitchen' || pathname.startsWith('/dashboard/kitchen/')
+          : user.role === 'MANAGER'
+            ? !isOwnerOnlyPath
+            : true;
+
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (isLoading) return;
+
+    if (!user) {
       router.replace('/login');
-    } else if (!isLoading && user?.role === 'SUPER_ADMIN') {
+    } else if (user.role === 'SUPER_ADMIN') {
       router.replace('/admin');
-    } else if (!isLoading && user?.role === 'WAITER' && pathname === '/dashboard') {
-      router.replace('/dashboard/waiter');
-    } else if (!isLoading && user?.role === 'KITCHEN_STAFF' && pathname === '/dashboard') {
-      router.replace('/dashboard/kitchen');
+    } else if (!hasRoleAccess) {
+      if (user.role === 'WAITER') {
+        router.replace('/dashboard/waiter');
+      } else if (user.role === 'KITCHEN_STAFF') {
+        router.replace('/dashboard/kitchen');
+      } else {
+        router.replace('/dashboard');
+      }
     }
-  }, [user, isLoading, router, pathname]);
+  }, [user, isLoading, hasRoleAccess, router]);
 
   if (isLoading) {
     return (
@@ -48,7 +77,7 @@ export default function DashboardLayout({
     );
   }
 
-  if (!user || user.role === 'SUPER_ADMIN') {
+  if (!user || !hasRoleAccess) {
     return null;
   }
 
