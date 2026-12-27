@@ -91,7 +91,6 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
     );
   }
 
-  const isGrowth = subscription.plan.code === 'GROWTH';
   const isTrialing = subscription.status === 'TRIALING';
   const statusStyle = subscription.status === 'ACTIVE'
     ? { background: 'var(--ds-green-muted)', color: 'var(--ds-green-text)' }
@@ -141,8 +140,8 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
             <ArrowRight className="ml-2 h-4 w-4" />
           </Link>
         </Button>
-  </div>
       </div>
+    </div>
 
       <Button asChild variant="outline" className="w-full sm:w-auto">
         <Link href="/dashboard/subscription#payment-history">
@@ -151,7 +150,6 @@ export default function BillingTab({ isSuperAdmin }: { isSuperAdmin: boolean }) 
         </Link>
       </Button>
 
-utton>
     </div>
   );
 }

@@ -253,7 +253,7 @@ export default function SubscriptionPage() {
         !subscription.grandfathered &&
         (plan.code === 'STARTER' ||
           (plan.code === 'GROWTH' && subscription.status === 'TRIALING')) && (
-          {plansQuery.isLoading ? (
+          plansQuery.isLoading ? (
             <Skeleton className="h-64 w-full" />
           ) : plansQuery.data?.some((availablePlan) => availablePlan.code === 'GROWTH') ? (
             <GrowthCheckoutForm monthlyPriceBdt={plansQuery.data.find((availablePlan) => availablePlan.code === 'GROWTH')!.monthlyPriceBdt} />
@@ -261,7 +261,7 @@ export default function SubscriptionPage() {
             <p className="rounded-md p-4 text-sm" style={{ background: 'var(--ds-surface)', color: 'var(--ds-text-2)', border: '1px solid var(--ds-border)' }}>
               Growth checkout is unavailable because its plan details could not be loaded.
             </p>
-          )}
+          )
         )}
 
       {/* Current subscription */}
