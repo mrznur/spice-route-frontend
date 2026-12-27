@@ -282,7 +282,9 @@ export default function ProfilePage() {
     setIsUploadingAvatar(true);
 
     try {
-      await api.post('/api/users/me/avatar', formData);
+      await api.post('/api/users/me/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
       const image = await api.get('/api/users/me/avatar', { responseType: 'blob' });
       setAvatarPreview(URL.createObjectURL(image.data));
       setProfile((current) => current ? { ...current, hasAvatar: true } : current);
