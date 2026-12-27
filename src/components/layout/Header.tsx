@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { useFeedbackStats } from "@/hooks/useFeedback";
+import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface HeaderProps {
@@ -39,7 +40,43 @@ export function Header({ onMenuClick }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    let active = true;
+    let currentUrl: string | null = null;
+
+    const loadAvatar = async () => {
+      try {
+        const response = await api.get<Blob>("/api/users/me/avatar", { responseType: "blob" });
+        if (!active) return;
+        currentUrl = URL.createObjectURL(response.data);
+        setAvatarUrl(currentUrl);
+      } catch {
+        if (active) setAvatarUrl(null);
+      }
+    };
+
+    const handleAvatarUpdated = (event: Event) => {
+      const blob = (event as CustomEvent<Blob>).detail;
+      if (!(blob instanceof Blob)) return;
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(blob);
+      setAvatarUrl(currentUrl);
+    };
+
+    void loadAvatar();
+    window.addEventListener("profile-avatar-updated", handleAvatarUpdated);
+
+    return () => {
+      active = false;
+      window.removeEventListener("profile-avatar-updated", handleAvatarUpdated);
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+    };
+  }, [user?.id]);
 
   // F7.1 — today's feedback count (only for owner/manager, not super admin)
   const { data: stats, isLoading: isFeedbackStatsLoading } = useFeedbackStats();
@@ -152,13 +189,12 @@ export function Header({ onMenuClick }: HeaderProps) {
             )}
           >
             <div
-              className="flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-semibold flex-shrink-0"
-              style={{
-                background: "var(--ds-accent)",
-                color: "var(--ds-cream)",
-              }}
+              className="flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold flex-shrink-0 overflow-hidden"
+              style={{ background: "var(--ds-accent)", color: "var(--ds-cream)" }}
             >
-              {initials}
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : initials}
             </div>
             <div className="hidden sm:block text-left">
               <p

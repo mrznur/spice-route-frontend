@@ -1,6 +1,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 export interface RestaurantResponse {
   id: string;
@@ -22,9 +23,12 @@ export interface UpdateRestaurantRequest {
 export const RESTAURANT_KEY = ['restaurant-me'];
 
 export function useMyRestaurant(enabled = true) {
+  const { user, isLoading } = useAuth();
+  const canAccessRestaurant = !isLoading && user?.role === 'OWNER';
+
   return useQuery<RestaurantResponse>({
     queryKey: RESTAURANT_KEY,
-    enabled,
+    enabled: enabled && canAccessRestaurant,
     queryFn: async () => {
       const { data } = await api.get('/api/restaurants/me');
       return data;

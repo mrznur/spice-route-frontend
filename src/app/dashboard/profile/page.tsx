@@ -17,13 +17,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { AxiosError } from 'axios';
 import {
-  User, Building2, MapPin, Shield, Settings, LogOut,
+  User, Building2, MapPin, Shield, Settings,
   Camera, Loader2, Bell,
 } from 'lucide-react';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type {ApiError} from '@/types';
-import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -77,7 +76,7 @@ const BillingTab = dynamic(
 );
 
 export default function ProfilePage() {
-  const { user: baseUser, isSuperAdmin, isOwner, logout, updateUser, isLoading: authLoading } = useAuth();
+  const { user: baseUser, isSuperAdmin, isOwner, updateUser, isLoading: authLoading } = useAuth();
   const user = baseUser as ExtendedUser;
   const userId = baseUser?.id;
   const [profile, setProfile] = useState<ExtendedUser | null>(null);
@@ -88,7 +87,6 @@ export default function ProfilePage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const {
     register,
@@ -289,6 +287,7 @@ export default function ProfilePage() {
       });
       const image = await api.get('/api/users/me/avatar', { responseType: 'blob' });
       setAvatarPreview(URL.createObjectURL(image.data));
+      window.dispatchEvent(new CustomEvent('profile-avatar-updated', { detail: image.data }));
       setProfile((current) => current ? { ...current, hasAvatar: true } : current);
       toast.success('Profile picture updated');
     } catch (error) {
@@ -297,18 +296,6 @@ export default function ProfilePage() {
     } finally {
       setIsUploadingAvatar(false);
       e.target.value = '';
-    }
-  }
-
-  async function handleLogout() {
-    if (isLoggingOut) return;
-
-    setIsLoggingOut(true);
-
-    try {
-      await logout();
-    } finally {
-      router.replace('/login');
     }
   }
 
@@ -325,31 +312,6 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen" style={{ background: 'var(--ds-bg)' }}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-bold" style={{ color: 'var(--ds-text)' }}>Profile</h1>
-            <p className="text-sm mt-1" style={{ color: 'var(--ds-text-2)' }}>
-              Manage your account settings and preferences
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-              aria-label={isLoggingOut ? 'Signing out' : 'Sign out'}
-            >
-              {isLoggingOut ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <LogOut className="h-5 w-5" />
-              )}
-            </Button>
-          </div>
-        </div>
-
         {/* Profile Card */}
         <Card className="mb-6">
           <CardContent className="p-6">

@@ -31,7 +31,6 @@ export default function FirstLoginPage() {
     setError('');
     if (!temporaryPassword) return setError('Enter the current password provided by your restaurant owner or already in use on your account.');
     if (newPassword.length < 8 || newPassword.length > 72) return setError('Choose a password between 8 and 72 characters.');
-    if (!/^[\\x20-\\x7E]+$/.test(newPassword)) return setError('Use printable English/ASCII characters only.');
     if (newPassword !== confirmPassword) return setError('The new passwords do not match.');
 
     setIsSaving(true);
@@ -71,7 +70,6 @@ export default function FirstLoginPage() {
             <Label htmlFor="confirm-password">Confirm new password</Label>
             <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} minLength={8} maxLength={72} required />
           </div>
-          <p className="text-xs text-[#667085]">8–72 characters. Use printable English/ASCII characters.</p>
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           <Button type="submit" disabled={isSaving} className="h-11 w-full bg-[#53A548] text-white hover:bg-[#438A3B]">{isSaving ? 'Updating password…' : 'Set password and continue'}</Button>
         </form>
