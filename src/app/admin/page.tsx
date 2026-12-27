@@ -290,7 +290,7 @@ export default function AdminPage() {
                   key={t}
                   type="button"
                   onClick={() => handleTabChange(t)}
-                  className="flex w-full items-center gap-3 rounded px-3 py-3 text-left text-sm font-medium transition-colors"
+                  className="flex w-full items-center gap-3 rounded px-3 py-3 text-left text-sm font-medium transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)]"
                   style={
                     tab === t
                       ? { background: "var(--ds-accent)", color: "#fff" }
@@ -442,7 +442,7 @@ export default function AdminPage() {
                   : undefined
               }
               onClick={() => handleTabChange(t)}
-              className={`flex w-full items-center rounded py-2.5 text-sm font-medium transition-colors ${
+              className={`flex w-full items-center rounded py-2.5 text-sm font-medium transition-colors hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-accent)] ${
                 sidebarCollapsed ? "justify-center px-2" : "gap-2.5 px-2.5"
               }`}
               style={
