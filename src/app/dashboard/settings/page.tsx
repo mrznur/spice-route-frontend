@@ -59,7 +59,7 @@ export default function SettingsPage() {
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
 
   const primaryColor = watch('primaryColor');
-  const previewColor = /^#[0-9a-fA-F]{6}$/.test(primaryColor || '') ? primaryColor : '#7A0E22';
+  const previewColor = /^#[0-9a-fA-F]{6}$/.test(primaryColor || '') ? primaryColor : '#53A548';
   const existingLogoUrl = restaurant?.hasLogo
     ? `/api/restaurants/${restaurant.slug}/logo`
     : restaurant?.logoUrl ?? null;
@@ -323,7 +323,7 @@ export default function SettingsPage() {
                         {primaryColor || 'Default color'}
                       </p>
                       <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>
-                        Choose a color with the picker. The preview updates instantly.
+                        Used on the customer QR menu. The preview updates instantly.
                       </p>
                     </div>
                     {primaryColor && (
@@ -353,7 +353,7 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold" style={{ color: 'var(--ds-text)' }}>
-                        Live brand preview
+                        {restaurant?.name || 'Your restaurant'} preview
                       </p>
                       <p className="text-xs mt-0.5" style={{ color: 'var(--ds-text-3)' }}>
                         This sample reflects the selected primary color.
