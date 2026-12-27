@@ -155,7 +155,13 @@ export default function FeedbackPage() {
         { header: 'Rating', key: 'rating', width: 12 },
         { header: 'Customer Name', key: 'customer', width: 24 },
         { header: 'Customer Phone', key: 'phone', width: 19 },
-        { header: 'Customer Feedback', key: 'comment', width: 58 },
+        { header: 'Customer Feedback', key: 'comment', width: 42 },
+        { header: 'Food Rating', key: 'foodRating', width: 12 },
+        { header: 'Food Comments', key: 'foodComment', width: 32 },
+        { header: 'Service Rating', key: 'serviceRating', width: 13 },
+        { header: 'Service Comments', key: 'serviceComment', width: 32 },
+        { header: 'Ambience Rating', key: 'ambienceRating', width: 14 },
+        { header: 'Ambience Comments', key: 'ambienceComment', width: 32 },
         { header: 'Anonymous', key: 'anonymous', width: 14 },
         { header: 'Language', key: 'language', width: 15 },
         { header: 'Branch', key: 'branch', width: 24 },
@@ -165,7 +171,7 @@ export default function FeedbackPage() {
       worksheet.columns = columns;
 
       // Report title and metadata.
-      worksheet.mergeCells('A1:I1');
+      worksheet.mergeCells('A1:O1');
       const titleCell = worksheet.getCell('A1');
       titleCell.value = 'SPICEROUTE | CUSTOMER FEEDBACK REPORT';
       titleCell.font = {
@@ -182,7 +188,7 @@ export default function FeedbackPage() {
       titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
       worksheet.getRow(1).height = 38;
 
-      worksheet.mergeCells('A2:I2');
+      worksheet.mergeCells('A2:O2');
       worksheet.getCell('A2').value =
         `Generated: ${new Date().toLocaleString()}`;
       worksheet.getCell('A2').font = {
@@ -192,7 +198,7 @@ export default function FeedbackPage() {
         color: { argb: 'FF696879' },
       };
 
-      worksheet.mergeCells('A3:I3');
+      worksheet.mergeCells('A3:O3');
       worksheet.getCell('A3').value =
         `Total records: ${allFeedback.length} | Filters applied: ${
           [
@@ -250,6 +256,12 @@ export default function FeedbackPage() {
             : feedback.customerName || 'Customer',
           phone: feedback.anonymous ? '' : feedback.customerPhone || '',
           comment: feedback.comment || '',
+          foodRating: feedback.foodRating ?? '',
+          foodComment: feedback.foodComment || '',
+          serviceRating: feedback.serviceRating ?? '',
+          serviceComment: feedback.serviceComment || '',
+          ambienceRating: feedback.ambienceRating ?? '',
+          ambienceComment: feedback.ambienceComment || '',
           anonymous: feedback.anonymous ? 'Yes' : 'No',
           language: feedback.language || '',
           branch: branchNameById[feedback.branchId] || feedback.branchId,
@@ -309,7 +321,7 @@ export default function FeedbackPage() {
 
       worksheet.autoFilter = {
         from: 'A5',
-        to: `I${Math.max(5, worksheet.rowCount)}`,
+        to: `O${Math.max(5, worksheet.rowCount)}`,
       };
 
       worksheet.pageSetup = {
