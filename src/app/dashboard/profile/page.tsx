@@ -259,13 +259,14 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+    if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+      toast.error('Please select a PNG or JPEG image');
+      e.target.value = '';
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('Image must be less than 2MB');
+      toast.error('Image must be 2 MB or smaller');
       return;
     }
 
@@ -447,7 +448,7 @@ export default function ProfilePage() {
               />
             )}
             {activeTab === 'security' && <SecurityTab />}
-            {activeTab === 'billing' && <BillingTab user={user} isSuperAdmin={isSuperAdmin} />}
+            {activeTab === 'billing' && <BillingTab isSuperAdmin={isSuperAdmin} />}
           </CardContent>
         </Card>
       </div>
