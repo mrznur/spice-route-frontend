@@ -65,8 +65,9 @@ function CreateForm({ branches, branchesLoading, onSubmit }: CreateManagerFormPr
         {errors.email && <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>{errors.email.message}</p>}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="password">Password <span style={{ color: 'var(--ds-red-text)' }}>*</span></Label>
-        <Input id="password" type="password" placeholder="At least 8 characters" {...register('password')} className={errors.password ? 'border-[var(--ds-red)]' : ''} />
+        <Label htmlFor="password">Temporary password <span style={{ color: 'var(--ds-red-text)' }}>*</span></Label>
+        <Input id="password" type="password" autoComplete="new-password" placeholder="At least 8 characters" {...register('password')} className={errors.password ? 'border-[var(--ds-red)]' : ''} />
+        <p className="text-xs" style={{ color: 'var(--ds-text-3)' }}>The manager must change this password at their first sign-in. Share the email and temporary password with them securely.</p>
         {errors.password && <p className="text-xs" style={{ color: 'var(--ds-red-text)' }}>{errors.password.message}</p>}
       </div>
       <BranchSelector control={control} branches={branches} branchesLoading={branchesLoading} name="branchIds" />

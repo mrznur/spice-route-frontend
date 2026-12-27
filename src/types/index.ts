@@ -7,6 +7,7 @@ export interface User {
   email: string;
   role: Role;
   restaurantId: string | null;
+  mustChangePassword: boolean;
 }
 
 // Login, registration and refresh return the user directly.

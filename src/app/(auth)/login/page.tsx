@@ -80,6 +80,13 @@ export default function LoginPage() {
       );
 
       login(data);
+
+      if (data.mustChangePassword) {
+        toast.info("Please set a new password to continue.");
+        router.replace("/first-login");
+        return;
+      }
+
       toast.success("Welcome back!");
 
       if (data.role === "SUPER_ADMIN") {

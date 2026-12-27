@@ -56,6 +56,8 @@ export default function DashboardLayout({
 
     if (!user) {
       router.replace('/login');
+    } else if (user.mustChangePassword) {
+      router.replace('/first-login');
     } else if (user.role === 'SUPER_ADMIN') {
       router.replace('/admin');
     } else if (!hasRoleAccess) {
@@ -87,7 +89,7 @@ export default function DashboardLayout({
     );
   }
 
-  if (!user || !hasRoleAccess) {
+  if (!user || user.mustChangePassword || !hasRoleAccess) {
     return null;
   }
 
