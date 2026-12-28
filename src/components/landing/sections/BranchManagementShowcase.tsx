@@ -213,7 +213,7 @@ export function BranchManagementShowcase() {
           </h2>
 
           <p className="mt-5 max-w-lg text-sm leading-7 text-[#333333] sm:text-base">
-            View your locations in one place, assign managers and keep each manager's
+            View your locations in one place, assign managers and keep each manager&apos;s
             access limited to the branches they are responsible for.
           </p>
 
@@ -244,7 +244,7 @@ export function BranchManagementShowcase() {
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#53A548]" />
               <p className="text-xs leading-5 text-[#555555]">
-                Managers can access their assigned branches without using the owner's
+                Managers can access their assigned branches without using the owner&apos;s
                 account.
               </p>
             </div>
