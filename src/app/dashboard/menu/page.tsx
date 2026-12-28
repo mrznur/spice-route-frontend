@@ -6,6 +6,8 @@ import { Plus, RefreshCw, Utensils, Save, RotateCcw, Pencil, ImagePlus, Trash2, 
 import { toast } from 'sonner';
 import api from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
+import { useLastBranch } from '@/hooks/useLastBranch';
+import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -65,6 +67,8 @@ export default function MenuPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const { user } = useAuth();
+  const rememberBranch = useLastBranch(user?.id, branches.data, setBranchId);
 
   const categories = useQuery<Category[]>({ queryKey: ['menu', 'categories'], queryFn: async () => (await api.get('/api/menu/categories')).data });
   const items = useQuery<Item[]>({ queryKey: ['menu', 'items'], queryFn: async () => (await api.get('/api/menu/items')).data });
@@ -272,7 +276,7 @@ export default function MenuPage() {
 
       <section className="ops-panel space-y-4 rounded-xl border p-4 sm:p-5" style={panel}>
         <div><h2 className="text-sm font-semibold" style={{ color: 'var(--ds-text)' }}>Branch-specific pricing & availability</h2><p className="mt-1 text-xs" style={{ color: 'var(--ds-text-2)' }}>Adjust the regular price or availability at one branch without changing the shared catalog. Catalog discounts apply across branches.</p></div>
-        <div className="w-full max-w-sm"><label className="mb-1.5 block text-xs" style={{ color: 'var(--ds-text-2)' }}>Select branch</label><Select value={branchId} onValueChange={setBranchId}><SelectTrigger><SelectValue placeholder="Choose a branch" /></SelectTrigger><SelectContent position="popper" side="bottom" align="start" sideOffset={6} collisionPadding={12}>{(branches.data ?? []).filter(b => b.active).map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select></div>
+        <div className="w-full max-w-sm"><label className="mb-1.5 block text-xs" style={{ color: 'var(--ds-text-2)' }}>Select branch</label><Select value={branchId} onValueChange={rememberBranch}><SelectTrigger><SelectValue placeholder="Choose a branch" /></SelectTrigger><SelectContent position="popper" side="bottom" align="start" sideOffset={6} collisionPadding={12}>{(branches.data ?? []).filter(b => b.active).map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select></div>
         {!branchId ? <p className="rounded-md p-3 text-sm" style={{ background: 'var(--ds-elevated)', color: 'var(--ds-text-2)' }}>Choose a branch to configure its menu.</p>
           : branchOverrides.isLoading ? <Skeleton className="h-24 w-full" />
           : branchOverrides.isError ? <p className="text-sm" style={{ color: 'var(--ds-red-text)' }}>Unable to load branch menu.</p>
