@@ -167,6 +167,9 @@ export default function DashboardPage() {
     isError: branchesError,
   } = useBranches();
 
+  const { user } = useAuth();
+  const rememberBranch = useLastBranch(user?.id, branches, setSelectedBranch);
+
   const {
     data: summary,
     isLoading: summaryLoading,
