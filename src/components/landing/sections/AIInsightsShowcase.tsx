@@ -2,7 +2,6 @@
 
 import {
   Activity,
-  ArrowDownRight,
   ArrowUpRight,
   BrainCircuit,
   Lightbulb,
@@ -159,7 +158,7 @@ export function AIInsightsShowcase() {
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[9px] text-[#829083]">
-              <span className="inline-flex items-center gap-1.5"><ShieldCheck size={12} className="text-[#8FC984]" /> Feedback is processed through the platform's AI workflow</span>
+              <span className="inline-flex items-center gap-1.5"><ShieldCheck size={12} className="text-[#8FC984]" /> Feedback is processed through the platform&apos;s AI workflow</span>
               <span className="inline-flex items-center gap-1 text-[#A8DB9D]">Signal → Pattern → Insight <ArrowUpRight size={11} /></span>
             </div>
           </div>
