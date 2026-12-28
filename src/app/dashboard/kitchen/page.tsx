@@ -6,6 +6,8 @@ import { ChefHat, Clock3, RefreshCw, Utensils } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
+import { useLastBranch } from '@/hooks/useLastBranch';
+import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/ui/page-header';
 import { BranchSelect } from '@/components/ui/branch-select';
 
@@ -26,6 +28,8 @@ export default function KitchenPage() {
   const qc = useQueryClient();
   const branches = useBranches();
   const [branchId, setBranchId] = useState('');
+  const { user } = useAuth();
+  const rememberBranch = useLastBranch(user?.id, branches.data, setBranchId);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -87,7 +91,7 @@ export default function KitchenPage() {
       />
 
       <section className="ops-panel rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
-        <BranchSelect label="Kitchen branch" value={branchId} branches={branches.data ?? []} onValueChange={setBranchId} />
+        <BranchSelect label="Kitchen branch" value={branchId} branches={branches.data ?? []} onValueChange={rememberBranch} />
       </section>
 
       {branchId && (
