@@ -35,9 +35,8 @@ const branches = [
 const ratingTrend = [
   { date: "Week 1", rating: 4.0 },
   { date: "Week 2", rating: 4.3 },
-  { date: "Week 3", rating: 4.4 },
-  { date: "Week 4", rating: 4.7 },
-  { date: "Week 5", rating: 5.0 },
+  { date: "Week 3", rating: 4.7 },
+  { date: "Week 4", rating: 5.0 },
 ];
 
 const activities = [
@@ -491,13 +490,13 @@ function RecentFeedback() {
       quote: "“Our server was wonderful, and the food came out hot.”",
       branch: "Dhanmondi",
       rating: "5.0",
-      date: "May 31",
+      date: "Recent",
     },
     {
       quote: "“Loved the food. We waited a while to be seated.”",
       branch: "Mirpur",
       rating: "3.0",
-      date: "May 31",
+      date: "Recent",
     },
   ];
 
