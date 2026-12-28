@@ -3,6 +3,8 @@
 
 import { useState } from 'react';
 import { useBranches } from '@/hooks/useBranches';
+import { useLastBranch } from '@/hooks/useLastBranch';
+import { useAuth } from '@/lib/auth';
 import { useAiSummary } from '@/hooks/useAiSummary';
 import { useAiUsage } from '@/hooks/useAiUsage';
 import { PageHeader } from '@/components/ui/page-header';
@@ -144,6 +146,8 @@ export default function AiInsightsPage() {
   const [branchId, setBranchId] = useState('');
   const [dateFrom, setDateFrom] = useState(thirtyDaysAgo);
   const [dateTo, setDateTo] = useState(today);
+  const { user } = useAuth();
+  const rememberBranch = useLastBranch(user?.id, branches, setBranchId);
 
   const {
     mutate,
@@ -298,7 +302,7 @@ export default function AiInsightsPage() {
               className="flex h-9 w-full appearance-none rounded px-3 pr-8 text-sm focus:outline-none"
               style={selectStyle}
               value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
+              onChange={(e) => rememberBranch(e.target.value)}
             >
               <option value="">Select a branch…</option>
 
