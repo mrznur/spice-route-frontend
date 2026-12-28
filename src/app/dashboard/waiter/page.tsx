@@ -6,6 +6,8 @@ import { CheckCircle2, Clock3, RefreshCw, Utensils } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { useBranches } from '@/hooks/useBranches';
+import { useLastBranch } from '@/hooks/useLastBranch';
+import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/ui/page-header';
 import { BranchSelect } from '@/components/ui/branch-select';
 
@@ -22,6 +24,8 @@ export default function WaiterPage() {
   const qc = useQueryClient();
   const branches = useBranches();
   const [branchId, setBranchId] = useState('');
+  const { user } = useAuth();
+  const rememberBranch = useLastBranch(user?.id, branches.data, setBranchId);
 
   const orders = useQuery<ReadyOrder[]>({
     queryKey: ['waiter-orders', branchId],
@@ -55,7 +59,7 @@ export default function WaiterPage() {
         </button>
       } />
       <section className="ops-panel rounded-xl border p-5" style={{ background: 'var(--ds-surface)', borderColor: 'var(--ds-border)' }}>
-        <BranchSelect label="Serving branch" value={branchId} branches={branches.data ?? []} onValueChange={setBranchId} />
+        <BranchSelect label="Serving branch" value={branchId} branches={branches.data ?? []} onValueChange={rememberBranch} />
       </section>
       {!branchId ? (
         <div className="rounded-md border p-10 text-center text-sm" style={{ borderColor: 'var(--ds-border)', color: 'var(--ds-text-2)' }}>Select your assigned branch to view ready orders.</div>
