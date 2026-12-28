@@ -1,253 +1,266 @@
-
 import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
   BrainCircuit,
   CheckCircle2,
   Lightbulb,
   MessageSquareText,
+  ShieldCheck,
+  Sparkles,
   TrendingUp,
-  AlertCircle,
 } from 'lucide-react';
 
-const insights = [
+const feedback = [
   {
-    icon: TrendingUp,
-    label: 'Positive feedback',
-    title: 'Guests appreciate the food quality',
-    detail:
-      'Customers frequently mention taste, freshness, and presentation.',
-    mentions: '18 mentions',
+    quote: 'The food was delicious and beautifully presented.',
+    source: 'Table 08',
     tone: 'positive',
   },
   {
-    icon: AlertCircle,
-    label: 'Recurring complaint',
-    title: 'Long waiting times during busy hours',
-    detail:
-      'Several comments mention delays between ordering and serving.',
-    mentions: '9 mentions',
-    tone: 'negative',
+    quote: 'We waited a little too long for our order.',
+    source: 'Table 12',
+    tone: 'attention',
+  },
+  {
+    quote: 'The staff were welcoming. We will visit again!',
+    source: 'Table 03',
+    tone: 'positive',
   },
 ];
 
-const suggestions = [
-  'Review kitchen preparation during peak hours.',
-  'Monitor service speed at the busiest tables.',
-  'Continue the food quality customers appreciate.',
+const themes = [
+  { label: 'Food quality', count: '18 mentions', width: '82%', tone: 'positive' },
+  { label: 'Waiting time', count: '9 mentions', width: '48%', tone: 'attention' },
+  { label: 'Friendly service', count: '7 mentions', width: '36%', tone: 'positive' },
 ];
+
+const actions = [
+  'Review kitchen preparation during peak hours.',
+  'Keep the dishes guests consistently praise.',
+];
+
+function SectionEyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#555555]">
+      {children}
+    </p>
+  );
+}
+
+function NetworkDiagram() {
+  return (
+    <div className="relative flex min-h-[250px] items-center justify-center overflow-hidden border-y border-[#D4D8D0] bg-[#F6F8F4] px-3 py-7 sm:min-h-[310px] sm:px-6">
+      <div className="pointer-events-none absolute inset-0 opacity-50" aria-hidden="true">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(83,165,72,0.13),transparent_58%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(83,165,72,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(83,165,72,0.045)_1px,transparent_1px)] bg-[size:24px_24px]" />
+      </div>
+
+      <svg
+        className="absolute inset-0 h-full w-full"
+        viewBox="0 0 620 280"
+        preserveAspectRatio="none"
+        fill="none"
+        aria-hidden="true"
+      >
+        <g stroke="#9EBB98" strokeWidth="1.2" opacity=".72">
+          <path d="M90 72 L245 48 L365 82 L525 54" />
+          <path d="M90 72 L245 135 L365 82 L525 54" />
+          <path d="M90 205 L245 135 L365 198 L525 218" />
+          <path d="M90 205 L245 228 L365 198 L525 218" />
+          <path d="M245 48 L245 135 L245 228" />
+          <path d="M365 82 L365 198" />
+          <path d="M90 72 L245 228" opacity=".35" />
+          <path d="M90 205 L245 48" opacity=".35" />
+          <path d="M365 82 L525 218" opacity=".35" />
+          <path d="M365 198 L525 54" opacity=".35" />
+        </g>
+        <g fill="#53A548">
+          <circle cx="90" cy="72" r="4" className="motion-safe:animate-pulse" />
+          <circle cx="90" cy="205" r="4" className="motion-safe:animate-pulse" />
+          <circle cx="245" cy="48" r="4" className="motion-safe:animate-pulse" />
+          <circle cx="245" cy="135" r="5" className="motion-safe:animate-ping" opacity=".55" />
+          <circle cx="245" cy="228" r="4" className="motion-safe:animate-pulse" />
+          <circle cx="365" cy="82" r="4" className="motion-safe:animate-pulse" />
+          <circle cx="365" cy="198" r="4" className="motion-safe:animate-pulse" />
+          <circle cx="525" cy="54" r="4" className="motion-safe:animate-pulse" />
+          <circle cx="525" cy="218" r="4" className="motion-safe:animate-pulse" />
+        </g>
+        <circle cx="310" cy="140" r="60" fill="#53A548" opacity=".06" />
+        <circle cx="310" cy="140" r="43" stroke="#53A548" strokeDasharray="3 6" opacity=".5" />
+      </svg>
+
+      <div className="relative z-10 grid w-full max-w-[610px] grid-cols-[1fr_76px_1fr] items-center gap-2 sm:grid-cols-[1fr_112px_1fr] sm:gap-4">
+        <div className="space-y-3">
+          <div className="mb-2 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#667461] sm:text-[10px]">
+            <MessageSquareText size={12} /> Feedback signals
+          </div>
+          {feedback.slice(0, 2).map((item, index) => (
+            <div
+              key={item.source}
+              className={`rounded-sm border border-[#D5DDD1] bg-white/95 p-2.5 shadow-[0_3px_12px_rgba(35,55,30,0.045)] sm:p-3 ${index === 1 ? 'motion-safe:animate-[pulse_4s_ease-in-out_infinite]' : ''}`}
+            >
+              <div className="mb-1.5 flex items-center justify-between gap-1">
+                <span className="text-[8px] font-semibold uppercase tracking-[0.08em] text-[#777777] sm:text-[9px]">{item.source}</span>
+                <span className={`h-1.5 w-1.5 rounded-full ${item.tone === 'positive' ? 'bg-[#53A548]' : 'bg-[#B68B45]'}`} />
+              </div>
+              <p className="text-[9px] leading-[1.55] text-[#333333] sm:text-[10px]">{item.quote}</p>
+            </div>
+          ))}
+          <p className="hidden text-[9px] text-[#777777] sm:block">English · বাংলা · Banglish</p>
+        </div>
+
+        <div className="relative flex flex-col items-center">
+          <div className="absolute h-20 w-20 rounded-full border border-dashed border-[#8EB184] motion-safe:animate-[spin_24s_linear_infinite] sm:h-28 sm:w-28" />
+          <div className="relative flex h-[58px] w-[58px] items-center justify-center rounded-full border border-[#9FC198] bg-white text-[#438A3B] shadow-[0_5px_22px_rgba(67,138,59,0.12)] sm:h-[76px] sm:w-[76px]">
+            <BrainCircuit size={29} strokeWidth={1.5} />
+            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-[#F6F8F4] bg-[#53A548] motion-safe:animate-pulse" />
+          </div>
+          <span className="mt-3 text-center text-[8px] font-semibold uppercase tracking-[0.12em] text-[#438A3B] sm:text-[9px]">AI analysis</span>
+          <span className="mt-1 text-center text-[8px] text-[#777777]">Patterns · Sentiment</span>
+        </div>
+
+        <div className="space-y-3">
+          <div className="mb-2 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#667461] sm:text-[10px]">
+            <Activity size={12} /> Key themes
+          </div>
+          {themes.slice(0, 2).map((theme) => (
+            <div key={theme.label} className="rounded-sm border border-[#D5DDD1] bg-white/95 p-2.5 shadow-[0_3px_12px_rgba(35,55,30,0.045)] sm:p-3">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[9px] font-semibold text-[#252A23] sm:text-[10px]">{theme.label}</span>
+                <span className="text-[8px] text-[#777777] sm:text-[9px]">{theme.count}</span>
+              </div>
+              <div className="mt-2 h-1 overflow-hidden bg-[#E9ECE6]">
+                <div className={`h-full rounded-full ${theme.tone === 'positive' ? 'bg-[#53A548]' : 'bg-[#B68B45]'}`} style={{ width: theme.width }} />
+              </div>
+            </div>
+          ))}
+          <p className="hidden text-[9px] text-[#777777] sm:block">Repeated topics are grouped</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function AIInsightsShowcase() {
   return (
     <section className="relative overflow-hidden border-b border-[#AFAFAF] bg-[#F2F2F2] py-16 sm:py-20 lg:py-24">
+      <div className="mx-auto max-w-[1360px] px-5 sm:px-8">
+        <div className="grid items-start gap-9 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">
+          <div className="max-w-xl">
+            <SectionEyebrow>From guest voice to better decisions</SectionEyebrow>
+            <h2 className="max-w-lg text-3xl font-semibold leading-[1.12] tracking-[-0.045em] text-[#111111] sm:text-4xl lg:text-[2.8rem]">
+              Every comment has a signal.
+              <span className="text-[#53A548]"> SpiceRoute helps you find it.</span>
+            </h2>
+            <p className="mt-5 max-w-lg text-sm leading-7 text-[#444444] sm:text-base">
+              Bring guest feedback together, understand recurring themes and turn what customers say into practical ways to improve the restaurant.
+            </p>
 
-      <div className="relative z-10 mx-auto grid max-w-[1360px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-        {/* Section introduction */}
-        <div className="max-w-xl">
-          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#555555]">
-            Discover patterns
-          </p>
-
-          <h2 className="max-w-lg text-3xl font-semibold leading-[1.12] tracking-[-0.04em] text-[#111111] sm:text-4xl lg:text-[2.75rem]">
-            Less reading. <span className='text-[#53A548]'>More understanding.</span>
-          </h2>
-
-          <p className="mt-5 max-w-lg text-sm leading-7 text-[#333333] sm:text-base">
-            Use AI-powered feedback summaries to see recurring praise,
-            complaints, and opportunities for improvement.
-          </p>
-
-          <div className="mt-8 space-y-6">
-            <div className="flex gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#AFAFAF] bg-white text-[#53A548]">
-                <MessageSquareText className="h-[17px] w-[17px]" />
+            <div className="mt-8 space-y-5">
+              <div className="flex gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#C9CEC5] bg-white text-[#438A3B]">
+                  <MessageSquareText size={17} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#171A16]">Collect feedback in one place</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#62665F]">Bring table feedback from your restaurant and branches into a single view.</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-semibold text-[#111111]">
-                  Find meaningful feedback patterns
-                </h3>
-                <p className="mt-1 text-sm leading-6 text-[#555555]">
-                  Bring repeated customer comments and concerns into focus.
-                </p>
+              <div className="flex gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#C9CEC5] bg-white text-[#438A3B]">
+                  <BrainCircuit size={17} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#171A16]">Understand sentiment and recurring themes</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#62665F]">AI summaries help surface praise, complaints and patterns across meaningful comments.</p>
+                </div>
               </div>
-            </div>
-
-            <div className="flex gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#AFAFAF] bg-white text-[#53A548]">
-                <BrainCircuit className="h-[17px] w-[17px]" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-[#111111]">
-                  Understand customer sentiment
-                </h3>
-                <p className="mt-1 text-sm leading-6 text-[#555555]">
-                  Review sentiment classifications alongside positive findings
-                  and recurring complaints.
-                </p>
+              <div className="flex gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#C9CEC5] bg-white text-[#438A3B]">
+                  <Lightbulb size={17} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#171A16]">Decide what to improve next</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#62665F]">Turn recurring feedback into clear suggestions your team can review and act on.</p>
+                </div>
               </div>
             </div>
 
-            <div className="flex gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#AFAFAF] bg-white text-[#53A548]">
-                <Lightbulb className="h-[17px] w-[17px]" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-[#111111]">
-                  Identify opportunities to improve
-                </h3>
-                <p className="mt-1 text-sm leading-6 text-[#555555]">
-                  Use suggested improvements to decide what deserves attention.
-                </p>
-              </div>
+            <div className="mt-7 flex items-center gap-2 border-l-2 border-[#53A548] pl-3 text-[11px] leading-5 text-[#62665F]">
+              <ShieldCheck size={15} className="shrink-0 text-[#438A3B]" />
+              Feedback analysis is processed securely with privacy safeguards.
             </div>
           </div>
 
-          <p className="mt-7 max-w-md text-[11px] leading-5 text-[#666666]">
-            AI summaries are available when enabled and subject to your
-            restaurant&apos;s plan and usage limits.
-          </p>
-        </div>
-
-        {/* Product preview */}
-        <div className="min-w-0 border border-[#AFAFAF] bg-white">
-          {/* Preview heading */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#AFAFAF] px-4 py-4 sm:px-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center border border-[#AFAFAF] bg-[#F2F2F2] text-[#53A548]">
-                <BrainCircuit className="h-[17px] w-[17px]" />
+          <div className="min-w-0 border border-[#C9CEC5] bg-white shadow-[0_12px_36px_rgba(25,35,20,0.045)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9DDD5] px-4 py-4 sm:px-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center border border-[#D5DDD1] bg-[#F4F7F1] text-[#438A3B]">
+                  <Sparkles size={17} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#171A16]">Feedback intelligence</p>
+                  <p className="mt-0.5 text-[11px] text-[#73776F]">How SpiceRoute turns feedback into insight</p>
+                </div>
               </div>
+              <span className="border border-[#D5DDD1] bg-[#F7F9F5] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#54734D]">Illustrative preview</span>
+            </div>
+
+            <NetworkDiagram />
+
+            <div className="grid gap-4 p-4 sm:grid-cols-[1fr_0.9fr] sm:p-5">
               <div>
-                <p className="text-sm font-semibold text-[#111111]">
-                  AI feedback summary
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#666666]">
-                  Feedback overview · Last 7 days
-                </p>
-              </div>
-            </div>
-
-            <span className="border border-[#AFAFAF] px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] text-[#555555]">
-              Example preview
-            </span>
-          </div>
-
-          <div className="space-y-4 p-4 sm:p-5">
-            {/* Sentiment overview */}
-            <div className="border border-[#AFAFAF] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#111111]">
-                  Overall sentiment
-                </p>
-                <span className="text-[11px] font-medium text-[#53A548]">
-                  Mostly positive
-                </span>
-              </div>
-
-              <div
-                className="mt-4 flex h-2 overflow-hidden bg-[#E6E6E6]"
-                role="img"
-                aria-label="Illustrative sentiment distribution: 68 percent positive, 22 percent neutral, 10 percent negative"
-              >
-                <div className="w-[68%] bg-[#53A548]" />
-                <div className="w-[22%] bg-[#AFAFAF]" />
-                <div className="w-[10%] bg-[#555555]" />
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[10px] text-[#555555]">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 bg-[#53A548]" />
-                  Positive
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 bg-[#AFAFAF]" />
-                  Neutral
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 bg-[#555555]" />
-                  Negative
-                </span>
-              </div>
-            </div>
-
-            {/* Feedback patterns */}
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#555555]">
-                  Recurring patterns
-                </p>
-                <span className="text-[10px] text-[#777777]">
-                  Theme · Mentions
-                </span>
-              </div>
-
-              <div className="divide-y divide-[#AFAFAF] border-y border-[#AFAFAF]">
-                {insights.map((item) => {
-                  const Icon = item.icon;
-                  const isPositive = item.tone === 'positive';
-
-                  return (
-                    <div
-                      key={item.label}
-                      className="flex gap-3 py-4"
-                    >
-                      <div
-                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center ${
-                          isPositive
-                            ? 'bg-[#F2F2F2] text-[#53A548]'
-                            : 'bg-[#F2F2F2] text-[#555555]'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#646A60]">What the analysis finds</p>
+                  <span className="text-[9px] text-[#858980]">Example themes</span>
+                </div>
+                <div className="space-y-3">
+                  {themes.map((theme) => (
+                    <div key={theme.label}>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
+                        <span className="font-medium text-[#292E27]">{theme.label}</span>
+                        <span className="text-[#777D73]">{theme.count}</span>
                       </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#666666]">
-                            {item.label}
-                          </p>
-                          <span className="text-[10px] tabular-nums text-[#555555]">
-                            {item.mentions}
-                          </span>
-                        </div>
-
-                        <h3 className="mt-1 text-sm font-semibold text-[#111111]">
-                          {item.title}
-                        </h3>
-
-                        <p className="mt-1 text-xs leading-5 text-[#555555]">
-                          {item.detail}
-                        </p>
+                      <div className="h-1.5 overflow-hidden bg-[#ECEFE9]">
+                        <div className={`h-full ${theme.tone === 'positive' ? 'bg-[#53A548]' : 'bg-[#B68B45]'}`} style={{ width: theme.width }} />
                       </div>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
+              </div>
+
+              <div className="border border-[#D9DDD5] bg-[#F8FAF6] p-3.5">
+                <div className="flex items-center gap-2">
+                  <Lightbulb size={15} className="text-[#438A3B]" />
+                  <p className="text-[11px] font-semibold text-[#252A23]">Suggested next steps</p>
+                </div>
+                <ul className="mt-3 space-y-3">
+                  {actions.map((action) => (
+                    <li key={action} className="flex items-start gap-2 text-[10px] leading-[1.6] text-[#4E554A]">
+                      <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-[#53A548]" />
+                      {action}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
 
-            {/* Suggested improvements */}
-            <div className="border border-[#AFAFAF] p-4">
-              <div className="flex items-center gap-2">
-                <Lightbulb className="h-4 w-4 text-[#53A548]" />
-                <p className="text-xs font-semibold text-[#111111]">
-                  Suggested next steps
-                </p>
-              </div>
-
-              <ul className="mt-3 space-y-3">
-                {suggestions.map((suggestion) => (
-                  <li
-                    key={suggestion}
-                    className="flex items-start gap-2.5 text-xs leading-5 text-[#333333]"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#53A548]" />
-                    {suggestion}
-                  </li>
-                ))}
-              </ul>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D9DDD5] px-4 py-3 text-[9px] text-[#777D73] sm:px-5">
+              <span className="inline-flex items-center gap-1.5"><TrendingUp size={12} className="text-[#53A548]" /> Feedback becomes actionable insight</span>
+              <span>Illustrative content · Not live restaurant data</span>
             </div>
-
-            <p className="text-center text-[10px] text-[#777777]">
-              Illustrative interface and feedback content.
-            </p>
           </div>
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-y border-[#D5D8D1] py-4 text-[10px] font-medium text-[#62665F] sm:text-[11px]">
+          <span className="inline-flex items-center gap-2"><MessageSquareText size={14} className="text-[#53A548]" /> Collect</span>
+          <ArrowRight size={13} className="hidden text-[#9BA296] sm:block" />
+          <span className="inline-flex items-center gap-2"><BrainCircuit size={14} className="text-[#53A548]" /> Understand</span>
+          <ArrowRight size={13} className="hidden text-[#9BA296] sm:block" />
+          <span className="inline-flex items-center gap-2"><Activity size={14} className="text-[#53A548]" /> Find patterns</span>
+          <ArrowRight size={13} className="hidden text-[#9BA296] sm:block" />
+          <span className="inline-flex items-center gap-2"><Lightbulb size={14} className="text-[#53A548]" /> Improve</span>
         </div>
       </div>
     </section>
