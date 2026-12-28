@@ -39,7 +39,7 @@ export function useLastBranch(
 
       if (isFresh && branchExists) {
         setSelectedBranchId(stored.branchId!);
-        localStorage.setItem(storageKey!, JSON.stringify({ branchId: stored.branchId, savedAt: Date.now() } satisfies StoredBranch));
+        localStorage.setItem(storageKey!, JSON.stringify({ branchId: stored.branchId!, savedAt: Date.now() } satisfies StoredBranch));
       } else if (storageKey) {
         localStorage.removeItem(storageKey);
       }
