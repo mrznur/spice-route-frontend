@@ -1,6 +1,5 @@
 import {
   Activity,
-  AlertTriangle,
   ArrowRight,
   BrainCircuit,
   CheckCircle2,
