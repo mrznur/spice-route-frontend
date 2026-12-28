@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
-import type { BranchResponse } from '@/types';
 
 const BRANCH_MEMORY_TTL_MS = 30 * 60 * 1000;
 
@@ -16,7 +15,7 @@ type StoredBranch = {
  */
 export function useLastBranch(
   userId: string | undefined,
-  branches: BranchResponse[] | undefined,
+  branches: Array<{ id: string; active?: boolean }> | undefined,
   setSelectedBranchId: (branchId: string) => void,
 ) {
   const restoredForUser = useRef<string | null>(null);
@@ -36,10 +35,11 @@ export function useLastBranch(
       const isFresh = age >= 0 && age <= BRANCH_MEMORY_TTL_MS;
       const branchExists =
         typeof stored.branchId === 'string' &&
-        branches.some((branch) => branch.id === stored.branchId && branch.active);
+        branches.some((branch) => branch.id === stored.branchId && branch.active !== false);
 
       if (isFresh && branchExists) {
         setSelectedBranchId(stored.branchId!);
+        localStorage.setItem(storageKey!, JSON.stringify({ branchId: stored.branchId, savedAt: Date.now() } satisfies StoredBranch));
       } else if (storageKey) {
         localStorage.removeItem(storageKey);
       }
