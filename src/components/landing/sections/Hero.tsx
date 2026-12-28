@@ -20,7 +20,7 @@ export function Hero() {
           </p>
 
           <h1 className="max-w-[550px] text-[36px] font-semibold leading-[1.08] tracking-[-0.055em] text-[#111111] sm:text-[48px] lg:text-[59px]">
-            Collect guest feedback{' '}<span className="text-[#53A548]">at every table.</span></span>
+            Collect guest feedback{" "}<span className="text-[#53A548]">at every table.</span>
           </h1>
 
           <p className="mt-5 max-w-[460px] text-[13px] leading-6 text-[#333333] sm:mt-6 sm:text-[15px] sm:leading-7">
