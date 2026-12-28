@@ -1,6 +1,8 @@
 'use client';
 
 import { useId } from 'react';
+import { useAuth } from '@/lib/auth';
+import { useLastBranch } from '@/hooks/useLastBranch';
 import {
   Select,
   SelectContent,
@@ -30,13 +32,15 @@ export function BranchSelect({
   placeholder = 'Choose a branch',
 }: BranchSelectProps) {
   const selectId = useId();
+  const { user } = useAuth();
+  const rememberBranch = useLastBranch(user?.id, branches, onValueChange);
 
   return (
     <div className="w-full max-w-sm">
       <label htmlFor={selectId} className="mb-2 block text-xs font-medium" style={{ color: 'var(--ds-text-2)' }}>
         {label}
       </label>
-      <Select value={value} onValueChange={onValueChange}>
+      <Select value={value} onValueChange={rememberBranch}>
         <SelectTrigger id={selectId} className="w-full border-[var(--ds-border)] bg-[var(--ds-elevated)] text-[var(--ds-text)]">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
