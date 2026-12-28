@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 
 import { useBranches } from '@/hooks/useBranches';
+import { useLastBranch } from '@/hooks/useLastBranch';
+import { useAuth } from '@/lib/auth';
 import {
   useAnalyticsBranches,
   useAnalyticsSummary,
@@ -475,7 +477,7 @@ export default function DashboardPage() {
           <span className="sr-only">Filter by branch</span>
           <select
             value={selectedBranch}
-            onChange={(event) => setSelectedBranch(event.target.value)}
+            onChange={(event) => rememberBranch(event.target.value)}
             disabled={branchesLoading || branchesError}
             className="h-[30px] min-w-[112px] appearance-none rounded-md py-1 pl-3 pr-7 text-[11px] outline-none focus:ring-1 focus:ring-[var(--ds-accent)]"
             style={{
