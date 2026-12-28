@@ -58,19 +58,12 @@ function HeaderFrame() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-y-0 left-1/2 z-30 w-full max-w-[1360px] -translate-x-1/2"
     >
-      {/* Side guides */}
+      {/* Keep the header guides aligned with the landing sections */}
       <div className="absolute inset-y-0 left-3 border-l border-[#AFAFAF] sm:left-5" />
       <div className="absolute inset-y-0 right-3 border-r border-[#AFAFAF] sm:right-5" />
 
-      {/* Outer horizontal frame */}
-      <div className="absolute left-0 right-0 top-0 border-t border-[#AFAFAF]" />
-      <div className="absolute bottom-0 left-0 right-0 border-b border-[#AFAFAF]" />
-
-      {/* Four circular corner markers */}
-      <div className="absolute left-3 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:left-5" />
-      <div className="absolute right-3 top-0 h-2 w-2 translate-x-1/2 -translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:right-5" />
-      <div className="absolute bottom-0 left-3 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:left-5" />
-      <div className="absolute bottom-0 right-3 h-2 w-2 translate-x-1/2 translate-y-1/2 rounded-full border border-[#AFAFAF] bg-[#F2F2F2] sm:right-5" />
+      {/* The top frame spans the viewport; the header's own border-b closes the frame */}
+      <div className="absolute left-1/2 top-0 w-screen -translate-x-1/2 border-t border-[#AFAFAF]" />
     </div>
   );
 }
@@ -121,7 +114,6 @@ export function SiteHeader() {
             <NavLogo />
           </Link>
 
-          {/* Full-height rectangular navigation dividers */}
           <nav
             className="hidden h-full items-center md:flex"
             aria-label="Main navigation"
@@ -196,7 +188,7 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Frame remains visible during loading and scrolling */}
+      {/* Frame stays aligned during loading and scrolling */}
       <HeaderFrame />
     </header>
   );
