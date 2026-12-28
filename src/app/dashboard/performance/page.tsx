@@ -14,6 +14,8 @@ import {
 } from 'recharts';
 import { BarChart3, ChevronDown, FileText, MessageSquare, Star, TrendingUp } from 'lucide-react';
 import { useBranches } from '@/hooks/useBranches';
+import { useLastBranch } from '@/hooks/useLastBranch';
+import { useAuth } from '@/lib/auth';
 import {
   useAnalyticsBranches,
   useAnalyticsSummary,
@@ -222,6 +224,8 @@ export default function PerformancePage() {
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
   const [intervalOverride, setIntervalOverride] = useState<Interval | null>(null);
+  const { user } = useAuth();
+  const rememberBranch = useLastBranch(user?.id, branches, setBranchId);
 
   const { data: tableOptions } = useBranchTableOptions(branchId || undefined);
 
@@ -285,7 +289,7 @@ export default function PerformancePage() {
         <SelectField
           value={branchId}
           onChange={(v) => {
-            setBranchId(v);
+            rememberBranch(v);
             setTableId('');
           }}
         >
