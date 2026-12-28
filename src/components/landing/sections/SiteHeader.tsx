@@ -92,7 +92,7 @@ export function SiteHeader() {
         {/* Announcement strip */}
         <div className="relative z-10 flex h-7 items-center justify-center border-b border-[#AFAFAF] px-4 text-center">
           <p className="text-[10px] text-[#333333]">
-            Guest feedback, made simple.{' '}
+            Collect feedback from every table.{' '}
             <Link
               href="#features"
               className="font-medium text-[#333333] underline underline-offset-2"

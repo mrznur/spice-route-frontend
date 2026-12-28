@@ -9,23 +9,23 @@ import {
 const capabilities = [
   {
     icon: QrCode,
-    title: "QR-based feedback",
-    description: "Guests can share feedback directly from their table.",
+    title: "QR feedback at each table",
+    description: "Guests scan a table code to rate their visit and leave a comment.",
   },
   {
     icon: Languages,
-    title: "English and Bengali",
-    description: "Make it easier for guests to share their experience.",
+    title: "English, Bengali and Banglish",
+    description: "Guests can leave feedback in the language they prefer.",
   },
   {
     icon: LayoutDashboard,
-    title: "One central dashboard",
-    description: "Keep ratings and comments organized in one workspace.",
+    title: "One feedback dashboard",
+    description: "Review guest ratings and comments in one place.",
   },
   {
     icon: GitBranch,
-    title: "Multi-branch management",
-    description: "Manage restaurant branches with role-based access.",
+    title: "Branch management",
+    description: "Manage locations and limit managers to their assigned branches.",
   },
 ];
 

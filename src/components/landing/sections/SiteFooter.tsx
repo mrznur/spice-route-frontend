@@ -115,7 +115,7 @@ export function SiteFooter() {
             </p>
 
             <p className="text-[11px] text-[#777587]">
-              Built for better restaurant experiences.
+              Guest feedback and branch management for restaurants.
             </p>
           </div>
         </div>

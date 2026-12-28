@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Activity,
   ArrowDownToLine,
@@ -20,7 +18,6 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Star,
   Store,
   Users,
@@ -36,24 +33,24 @@ const branches = [
 ];
 
 const ratingTrend = [
-  { date: "May 4", rating: 4.0 },
-  { date: "May 11", rating: 4.3 },
-  { date: "May 18", rating: 4.4 },
-  { date: "May 25", rating: 4.7 },
-  { date: "May 31", rating: 5.0 },
+  { date: "Week 1", rating: 4.0 },
+  { date: "Week 2", rating: 4.3 },
+  { date: "Week 3", rating: 4.4 },
+  { date: "Week 4", rating: 4.7 },
+  { date: "Week 5", rating: 5.0 },
 ];
 
 const activities = [
-  { label: "Weekly guest experience", time: "2h", active: true },
+  { label: "Weekly feedback overview", time: "2h", active: true },
   { label: "Mirpur wait times", time: "1d", active: false },
-  { label: "May branch comparison", time: "3d", active: false },
+  { label: "Branch comparison", time: "3d", active: false },
 ];
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Feedback", icon: MessageSquare },
   { label: "Analytics", icon: BarChart3, active: true },
-  { label: "AI insights", icon: Sparkles },
+  { label: "Summaries", icon: MessageSquare },
   { label: "Branches", icon: Store },
   { label: "Tables & QR codes", icon: QrCode },
   { label: "Team & managers", icon: Users },
@@ -71,7 +68,7 @@ function DashboardSidebar() {
         </div>
 
         <span className="min-w-0 truncate text-[10px] font-semibold text-[#414052]">
-          Juniper Kitchen
+          Your restaurant
         </span>
 
         <ChevronDown size={11} className="ml-auto shrink-0 text-[#777687]" />
@@ -155,12 +152,12 @@ function DashboardSidebar() {
 
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#414052] text-[9px] font-medium text-white">
-            AM
+            RO
           </div>
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-[9px] font-semibold text-[#414052]">
-              Avery Morgan
+              Restaurant owner
             </p>
             <p className="text-[8px] text-[#898897]">Restaurant owner</p>
           </div>
@@ -177,7 +174,7 @@ function DashboardHeader() {
     "Overview",
     "Branch performance",
     "Feedback trends",
-    "Sentiment",
+    "Feedback topics",
     "Reports",
   ];
 
@@ -189,7 +186,7 @@ function DashboardHeader() {
             <Utensils size={12} />
           </div>
           <span className="text-[10px] font-semibold text-[#414052]">
-            Juniper Kitchen
+            Your restaurant
           </span>
           <span className="text-[10px] text-[#898897]">
             Restaurant workspace
@@ -237,7 +234,7 @@ function DashboardFilters() {
     <div className="mt-4 flex flex-wrap items-center gap-2">
       {[
         { label: "All branches", icon: Store },
-        { label: "May 4–31, 2026", icon: CalendarDays },
+        { label: "Last 28 days", icon: CalendarDays },
         { label: "Weekly", icon: SlidersHorizontal },
       ].map(({ label, icon: Icon }) => (
         <div
@@ -284,7 +281,7 @@ function Metrics() {
     <div className="mt-4 grid grid-cols-1 divide-y divide-[#DEDEE3] border border-[#D8D7DF] bg-[#FAFAFB] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       <MetricCard label="AVG. RATING" value="4.5 / 5" change="0.3" />
       <MetricCard label="TOTAL FEEDBACK" value="1,284" change="12%" />
-      <MetricCard label="POSITIVE SENTIMENT" value="78%" change="6 pp" />
+      <MetricCard label="POSITIVE FEEDBACK" value="78%" change="6 pp" />
     </div>
   );
 }
@@ -316,7 +313,7 @@ function RatingTrendChart() {
             Guest experience
           </h3>
           <p className="mt-1 text-[9px] text-[#898897]">
-            How guests rated their visits over the last 28 days.
+            Average guest ratings over the last 28 days.
           </p>
         </div>
 
@@ -413,7 +410,7 @@ function BranchLeaderboard() {
         <h3 className="text-[11px] font-semibold text-[#414052]">
           Branch leaderboard
         </h3>
-        <span className="text-[8px] text-[#898897]">May 2026</span>
+        <span className="text-[8px] text-[#898897]">Last 28 days</span>
       </div>
 
       <div className="mt-3 space-y-3">
@@ -451,11 +448,11 @@ function BranchLeaderboard() {
   );
 }
 
-function SentimentBreakdown() {
+function FeedbackBreakdown() {
   return (
     <div className="min-w-0 border border-[#DEDEE3] bg-[#FAFAFB] p-3 sm:p-4">
       <h3 className="text-[11px] font-semibold text-[#414052]">
-        Sentiment breakdown
+        Feedback summary
       </h3>
       <p className="mt-1 text-[9px] text-[#898897]">
         Based on 1,284 guest responses.
@@ -557,8 +554,7 @@ function DashboardPreview() {
                   Performance analytics
                 </h3>
                 <p className="mt-1 text-[9px] leading-4 text-[#777687] sm:text-[10px]">
-                  Compare guest experience, feedback volume, and sentiment
-                  across branches.
+                  Compare guest ratings, response volume and comments across branches.
                 </p>
               </div>
               <div className="hidden items-center gap-1.5 rounded-[3px] border border-[#D8D7DF] bg-white px-2.5 py-1.5 text-[9px] text-[#555466] lg:flex">
@@ -573,10 +569,10 @@ function DashboardPreview() {
             <div className="mt-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="text-[12px] font-semibold text-[#414052]">
-                  Guest experience overview
+                  Guest ratings overview
                 </h3>
                 <span className="font-mono text-[8px] text-[#898897]">
-                  MAY 4–31, 2026
+                  LAST 28 DAYS
                 </span>
               </div>
 
@@ -587,7 +583,7 @@ function DashboardPreview() {
             </div>
 
             <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <SentimentBreakdown />
+              <FeedbackBreakdown />
               <RecentFeedback />
             </div>
           </div>
@@ -609,23 +605,23 @@ export function AnalyticsShowcase() {
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-3xl">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#777687]">
-              Analytics & insights
+              Restaurant analytics
             </p>
 
             <h2 className="mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.04em] text-[#111111] sm:text-4xl lg:text-[2.75rem]">
-              Data. <span className="text-[#53A548]">That talks.</span>
+              See feedback <span className="text-[#53A548]">across your branches.</span>
             </h2>
 
             <p className="mt-4 max-w-2xl text-sm leading-7 text-[#696879] sm:text-base">
-              Understand guest satisfaction, compare branch performance, and
-              spot patterns in your restaurant feedback—all from one analytics
-              workspace.
+              Compare ratings, review volume and guest comments across your branches.
+              See which locations are doing well and where service may need
+              attention.
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 text-[10px] font-medium text-[#696879]">
             <ShieldCheck size={14} />
-            <span>One workspace. Every branch.</span>
+            <span>Branch performance in one view.</span>
           </div>
         </div>
 

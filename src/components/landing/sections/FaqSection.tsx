@@ -18,7 +18,7 @@ const questions = [
   {
     question: 'Which languages does the feedback form support?',
     answer:
-      'The public feedback experience supports English, Bengali, and Banglish, helping restaurants collect feedback from a wider range of guests.',
+      'Guests can use English, Bengali or Banglish when submitting feedback.',
   },
   {
     question: 'Can I manage multiple restaurant branches?',
@@ -31,9 +31,9 @@ const questions = [
       'Yes. You can manage staff access through manager accounts. Manager permissions are scoped to their assigned branch rather than providing unrestricted access to the entire restaurant account.',
   },
   {
-    question: 'How do AI summaries help my restaurant?',
+    question: 'What do feedback summaries show?',
     answer:
-      'When AI summaries are enabled, they help organize guest feedback into sentiment, positive findings, recurring complaints, and suggested improvements. Availability depends on the applicable plan and usage limits.',
+      'Feedback summaries group comments into positive feedback, recurring complaints and topics your team may want to review. They are included with Growth and Enterprise plans, subject to plan usage limits.',
   },
   {
     question: 'Which plan should I choose?',

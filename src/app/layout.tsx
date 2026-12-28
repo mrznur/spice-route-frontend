@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: '%s | SpiceRoute',
   },
   description:
-    'Collect customer feedback with QR codes, manage restaurant branches, monitor performance, and turn guest feedback into actionable insights with SpiceRoute.',
+    'Collect guest feedback with table QR codes, review ratings and comments, and manage restaurant branches from one dashboard.',
   applicationName: 'SpiceRoute',
   alternates: {
     canonical: '/',
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     siteName: 'SpiceRoute',
     title: 'SpiceRoute | Restaurant Feedback & Management',
     description:
-      'A centralized platform for QR-based customer feedback, restaurant branch management, analytics, and AI-powered insights.',
+      'Collect guest feedback with table QR codes, review ratings and comments, and manage restaurant branches from one dashboard.',
     images: [
       {
         url: '/spice-route-logo.webp',

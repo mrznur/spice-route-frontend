@@ -1,6 +1,3 @@
-
-'use client';
-
 import {
   ArrowRight,
   ArrowDown,
@@ -147,7 +144,7 @@ function FeedbackForm({
 function TablePanel() {
   return (
     <article className="h-full min-w-0 rounded-md border border-[#AFAFAF] bg-[#F2F2F2] p-4 sm:p-5">
-      <StepLabel number="01" label="Guest experience" />
+      <StepLabel number="01" label="Table QR code" />
 
       <PanelHeading
         label="SCAN & CONNECT"
@@ -191,7 +188,7 @@ function TablePanel() {
 function RatingPanel() {
   return (
     <article className="h-full min-w-0 rounded-md border border-[#AFAFAF] bg-[#F2F2F2] p-4 sm:p-5">
-      <StepLabel number="02" label="Guest feedback" />
+      <StepLabel number="02" label="Rate & comment" />
 
       <PanelHeading
         label="RATE & RESPOND"
@@ -221,7 +218,7 @@ function RatingPanel() {
       <div className="mt-3 flex items-center gap-2 rounded border border-[#AFAFAF] bg-white px-3 py-2.5">
         <Globe2 size={14} className="shrink-0 text-[#333333]" />
         <p className="text-[10px] leading-4 text-[#333333]">
-          Guests can share their experience in English or Bengali.
+          Guests can leave feedback in English, Bengali or Banglish.
         </p>
       </div>
     </article>
@@ -231,7 +228,7 @@ function RatingPanel() {
 function DashboardPanel() {
   return (
     <article className="h-full min-w-0 rounded-md border border-[#AFAFAF] bg-[#F2F2F2] p-4 sm:p-5">
-      <StepLabel number="03" label="Restaurant dashboard" />
+      <StepLabel number="03" label="Team dashboard" />
 
       <PanelHeading
         label="REVIEW & RESPOND"
@@ -343,7 +340,7 @@ export function FeatureShowcase() {
           </h2>
 
           <p className="mt-4 max-w-2xl text-sm leading-7 text-[#333333] sm:text-base">
-            Guests share their experience. Use those insights to improve service and make better decisions for your restaurant.
+            Guests scan the code, choose a language, rate their visit and leave a comment. Your team can review each response in the dashboard.
           </p>
         </header>
 

@@ -1,6 +1,3 @@
-
-"use client";
-
 import { Fragment } from "react";
 import Link from "next/link";
 import { Check, Minus, ArrowRight } from "lucide-react";
@@ -29,7 +26,7 @@ const plans = [
     audience: "For growing restaurant groups",
     price: "৳999",
     period: "/month",
-    description: "Manage multiple branches and get deeper feedback insights.",
+    description: "Manage up to five branches with unlimited tables and manager accounts.",
     cta: "Start 14-Day Free Trial",
     href: "/register",
     popular: true,
@@ -40,7 +37,7 @@ const plans = [
       "QR code feedback collection",
       "Guest feedback in Bengali and English",
       "Feedback analytics",
-      "AI-powered feedback summaries",
+      "Feedback summaries",
       "QR code downloads (PNG and PDF)",
       "Restaurant branding and logo",
     ],
@@ -61,7 +58,7 @@ const plans = [
       "QR code feedback collection",
       "Guest feedback in Bengali and English",
       "Feedback analytics",
-      "AI-powered feedback summaries",
+      "Feedback summaries",
       "QR code downloads (PNG and PDF)",
       "Restaurant branding and logo",
     ],
@@ -91,7 +88,7 @@ const comparisonGroups = [
         enterprise: true,
       },
       {
-        feature: "AI feedback summaries",
+        feature: "Feedback summaries",
         starter: false,
         growth: true,
         enterprise: true,
@@ -193,8 +190,9 @@ export default function PricingSection() {
           </h2>
 
           <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-[#555555] sm:text-base">
-            Start for free, unlock deeper insights as you grow, and manage your
-            restaurant operations from one place.
+            Every plan includes QR feedback collection and a restaurant dashboard.
+            Growth and Enterprise add more branches, unlimited tables and
+            feedback summaries.
           </p>
         </div>
 

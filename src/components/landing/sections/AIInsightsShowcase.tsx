@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Activity,
   BrainCircuit,
@@ -107,23 +105,23 @@ export function AIInsightsShowcase() {
               Guest feedback overview
             </div>
             <h2 className="max-w-lg text-3xl font-semibold leading-[1.1] tracking-[-0.045em] text-[#171717] sm:text-4xl lg:text-[2.9rem]">
-              Understand what guests <span className="text-[#438A3B]">think and experience.</span>
+              See what guests <span className="text-[#438A3B]">are saying.</span>
             </h2>
             <p className="mt-5 max-w-lg text-sm leading-7 text-[#404040] sm:text-base">
-              Bring guest comments together in one place, see what is working well, and identify areas your team may want to improve.
+              Review guest comments together, spot repeated topics and decide what your team should look at next.
             </p>
             <div className="mt-8 space-y-5">
               <div className="flex gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#DEDEE3] bg-[#53A548]/[0.06] text-[#438A3B]"><MessageSquareText size={16} /></span>
-                <div><h3 className="text-sm font-semibold text-[#171717]">Guest comments in one place</h3><p className="mt-1 text-sm leading-6 text-[#666666]">Keep feedback organized so your team can review it easily.</p></div>
+                <div><h3 className="text-sm font-semibold text-[#171717]">Read guest comments</h3><p className="mt-1 text-sm leading-6 text-[#666666]">See ratings and comments together in the dashboard.</p></div>
               </div>
               <div className="flex gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#DEDEE3] bg-[#53A548]/[0.06] text-[#438A3B]"><BrainCircuit size={16} /></span>
-                <div><h3 className="text-sm font-semibold text-[#171717]">See common topics</h3><p className="mt-1 text-sm leading-6 text-[#666666]">Notice the subjects guests mention most often.</p></div>
+                <div><h3 className="text-sm font-semibold text-[#171717]">Spot repeated topics</h3><p className="mt-1 text-sm leading-6 text-[#666666]">Find the subjects that appear in guest comments.</p></div>
               </div>
               <div className="flex gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#DEDEE3] bg-[#53A548]/[0.06] text-[#438A3B]"><Lightbulb size={16} /></span>
-                <div><h3 className="text-sm font-semibold text-[#171717]">Review areas to improve</h3><p className="mt-1 text-sm leading-6 text-[#666666]">Help your team decide what may need attention.</p></div>
+                <div><h3 className="text-sm font-semibold text-[#171717]">Review what needs attention</h3><p className="mt-1 text-sm leading-6 text-[#666666]">Give your team clear points to discuss and follow up.</p></div>
               </div>
             </div>
           </div>

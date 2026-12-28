@@ -7,11 +7,11 @@ export function CtaSection() {
     <section className="bg-[#F1F1F1] px-4 py-14 text-center sm:px-6 sm:py-16">
       <div className="mx-auto max-w-4xl">
         <h2 className="text-2xl font-semibold tracking-tight text-[#2D2A3A] sm:text-3xl">
-          Find out what guests think.
+          Start collecting guest feedback.
         </h2>
 
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-[#616071] sm:text-base">
-          Set up your first location and hear directly from your guests.
+          Create your restaurant account, add a location and place a QR code on each table.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">

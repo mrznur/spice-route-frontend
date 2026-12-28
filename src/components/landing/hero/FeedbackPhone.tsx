@@ -32,7 +32,7 @@ export function FeedbackPhone() {
             </h3>
 
             <p className="mt-1 text-[8px] leading-4 text-[#333333] sm:mt-1.5 sm:text-[9px]">
-              We would love to hear about your dining experience.
+              Rate your visit and leave a comment.
             </p>
           </div>
 

@@ -32,7 +32,7 @@ const responsibilities = [
     icon: Store,
     title: 'Manage multiple branches',
     description:
-      'Keep branch information and performance connected in one restaurant workspace.',
+      'View branch details and feedback from one restaurant dashboard.',
   },
   {
     icon: UserRound,
@@ -209,13 +209,12 @@ export function BranchManagementShowcase() {
           </p>
 
           <h2 className="max-w-lg text-3xl font-semibold leading-[1.12] tracking-[-0.04em] text-[#111111] sm:text-4xl lg:text-[2.75rem]">
-            Every branch, <span className='text-[#53A548]'>connected.</span>
+            Manage your <span className='text-[#53A548]'>restaurant branches.</span>
           </h2>
 
           <p className="mt-5 max-w-lg text-sm leading-7 text-[#333333] sm:text-base">
-            Give owners a view of every location and managers access to the
-            branches they run. Keep your restaurant teams and operations
-            connected as your business grows.
+            View your locations in one place, assign managers and keep each manager's
+            access limited to the branches they are responsible for.
           </p>
 
           <div className="mt-8 space-y-6">
@@ -245,8 +244,8 @@ export function BranchManagementShowcase() {
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#53A548]" />
               <p className="text-xs leading-5 text-[#555555]">
-                From branch oversight to manager permissions, keep the right
-                people connected to the right locations.
+                Managers can access their assigned branches without using the owner's
+                account.
               </p>
             </div>
           </div>

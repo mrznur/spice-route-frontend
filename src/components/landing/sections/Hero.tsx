@@ -16,18 +16,15 @@ export function Hero() {
         {/* Hero copy */}
         <div className="relative z-10 mx-auto w-full max-w-[550px] lg:mx-0">
           <p className="mb-4 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#333333] sm:mb-5 sm:text-[10px]">
-            Guest feedback, made useful
+            Guest feedback from every table
           </p>
 
           <h1 className="max-w-[550px] text-[36px] font-semibold leading-[1.08] tracking-[-0.055em] text-[#111111] sm:text-[48px] lg:text-[59px]">
-            Turn guest feedback into{' '}
-            <span className="text-[#53A548]">better dining.</span>
+            Collect guest feedback{' '}<span className="text-[#53A548]">at every table.</span></span>
           </h1>
 
           <p className="mt-5 max-w-[460px] text-[13px] leading-6 text-[#333333] sm:mt-6 sm:text-[15px] sm:leading-7">
-            Give guests an easy way to share their experience. Bring feedback
-            together, understand what matters and make better decisions for
-            your restaurant.
+            Guests scan a table QR code, rate their visit and leave a comment. Your team can review responses and ratings from the restaurant dashboard.
           </p>
 
           <div className="mt-6 flex flex-col gap-2.5 min-[420px]:flex-row sm:mt-7">
@@ -53,7 +50,7 @@ export function Hero() {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Check size={12} className="text-[#63845E]" />
-              English and Bengali
+              English, Bengali and Banglish
             </span>
           </div>
         </div>
