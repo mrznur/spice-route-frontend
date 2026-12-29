@@ -96,8 +96,9 @@ export function RatingDistribution({
                 <Star
                   className="h-3 w-3"
                   style={{
-                    color: 'var(--ds-amber-text)',
-                    fill: 'var(--ds-amber-text)',
+                    color: 'var(--ds-accent-text)',
+                    fill: 'transparent',
+                    strokeWidth: 1.8,
                   }}
                 />
               </div>

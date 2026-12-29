@@ -1098,17 +1098,3 @@ button[aria-label*="password" i]:hover:not(:disabled) {
   .dashboard-shell button:not(:disabled),
   .admin-shell button:not(:disabled) { transition: none; }
 }
-
-/* ================================================================
-   BRAND RATING STARS
-   Keep rating stars consistent with the SpiceRoute green identity.
-   Applies to Lucide star icons wherever they appear in the app.
-================================================================ */
-svg.lucide-star,
-svg.lucide-star-half,
-svg[class~="lucide-star"],
-svg[class~="lucide-star-half"] {
-  color: var(--ds-accent-text) !important;
-  stroke: var(--ds-accent-text) !important;
-  fill: transparent !important;
-}
