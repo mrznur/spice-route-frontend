@@ -108,12 +108,14 @@ export default function CustomerDiningPage() {
   const menu = menuQuery.data;
   const order = orderQuery.data;
   const orderTickets: OrderTicket[] = order?.orders?.length ? order.orders : order ? [order] : [];
+  const hasVisibleTimer = order?.orders?.some(ticket => ticket.timerVisible && ticket.estimatedReadyAt)
+    ?? Boolean(order?.timerVisible && order?.estimatedReadyAt);
   const canAddItems = sessionOpen && (!order || (order.bill.status === 'UNPAID' && !['PENDING', 'REVIEW_REQUIRED'].includes(order.bill.paymentStatus)));
   useEffect(() => {
-    if (!orderTickets.some(ticket => ticket.timerVisible && ticket.estimatedReadyAt)) return;
+    if (!hasVisibleTimer) return;
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
-  }, [order?.orders, order?.timerVisible, order?.estimatedReadyAt]);
+  }, [hasVisibleTimer]);
   const color = menu?.primaryColor && /^#[0-9a-f]{6}$/i.test(menu.primaryColor) ? menu.primaryColor : '#53A548';
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const cartTotal = useMemo(() => (menu?.categories ?? []).flatMap(c => c.items).reduce((sum, item) => sum + item.price * (cart[item.id] || 0), 0), [menu, cart]);
