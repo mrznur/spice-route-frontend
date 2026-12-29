@@ -514,7 +514,6 @@ export default function PerformancePage() {
                         stroke={ORANGE}
                         strokeWidth={2.5}
                         fill="url(#avgFill)"
-                        connectNulls
                         dot={false}
                         activeDot={{ r: 4, fill: ORANGE }}
                       />
