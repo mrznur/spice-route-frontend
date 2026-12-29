@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3, ChevronDown, FileText, MessageSquare, Star, TrendingUp } from 'lucide-react';
+import { BarChart3, ChevronDown, FileText, MessageSquare, TrendingUp } from 'lucide-react';
 import { useBranches } from '@/hooks/useBranches';
 import { useLastBranch } from '@/hooks/useLastBranch';
 import { useAuth } from '@/lib/auth';
@@ -27,6 +27,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { MetricCard } from '@/components/ui/metric-card';
+import { StarRating } from '@/components/ui/star-rating';
 
 // Recharts draws SVG, so it gets hex values (same colours as the --ds-* tokens in globals.css)
 const ORANGE = '#F57C00';
@@ -192,7 +193,7 @@ function RatingDistribution({ counts, total }: { counts: Record<number, number>;
           <div key={star} className="flex items-center gap-3 text-xs">
             <span className="flex w-8 items-center gap-1 tabular-nums" style={{ color: 'var(--ds-text-2)' }}>
               {star}
-              <Star className="h-3 w-3" style={{ color: barColor(star), fill: barColor(star) }} />
+              <StarRating rating={star} variant="distribution" size="xs" />
             </span>
             <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--ds-elevated)' }}>
               <div className="h-full rounded-full" style={{ width: `${share}%`, background: barColor(star) }} />
@@ -399,9 +400,9 @@ export default function PerformancePage() {
               label="Average Rating"
               value={summary.data.averageRating != null ? summary.data.averageRating.toFixed(2) : '—'}
               sub="out of 5.00"
-              icon={<Star className="h-3.5 w-3.5" />}
-              iconColor="var(--ds-amber-text)"
-              iconBg="var(--ds-amber-muted)"
+              icon={<StarRating rating={summary.data.averageRating ?? 0} variant="average" size="sm" />}
+              iconColor="var(--ds-accent-text)"
+              iconBg="var(--ds-accent-muted)"
             />
             <MetricCard
               label="Total Feedback"

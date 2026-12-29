@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { StarRating } from '@/components/ui/star-rating';
 import type { FeedbackStatsResponse } from '@/types';
 
 export function StatCard({
@@ -93,14 +93,7 @@ export function RatingDistribution({
                 style={{ color: 'var(--ds-text-2)' }}
               >
                 <span className="tabular-nums">{row.rating}</span>
-                <Star
-                  className="h-3 w-3"
-                  style={{
-                    color: 'var(--ds-accent-text)',
-                    fill: 'transparent',
-                    strokeWidth: 1.8,
-                  }}
-                />
+                <StarRating rating={row.rating} variant="distribution" size="xs" />
               </div>
 
               <div

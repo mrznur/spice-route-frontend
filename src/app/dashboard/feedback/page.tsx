@@ -8,7 +8,6 @@ import {
   Download,
   MessageSquare,
   RefreshCw,
-  Star
 } from 'lucide-react';
 
 import { useBranches } from '@/hooks/useBranches';
@@ -19,6 +18,7 @@ import { toast } from 'sonner';
 import { FeedbackPageResponse, FeedbackResponse } from '@/types';
 
 import { PageHeader } from '@/components/ui/page-header';
+import { StarRating } from '@/components/ui/star-rating';
 import { RatingDistribution, StatCard } from './components/FeedbackStats';
 import { FeedbackFilters } from './components/FeedbackFilters';
 import { FeedbackTable } from './components/FeedbackTable';
@@ -383,7 +383,6 @@ export default function FeedbackPage() {
   const totalFeedback = stats?.totalFeedback ?? 0;
   const averageRating =
     stats?.averageRating != null ? stats.averageRating.toFixed(2) : '—';
-  const averageRatingFill = Math.max(0, Math.min(100, ((stats?.averageRating ?? 0) / 5) * 100));
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -494,25 +493,7 @@ export default function FeedbackPage() {
               value={statsLoading ? '—' : averageRating}
               description="Average customer rating out of 5"
               icon={
-                <span
-                  className="relative inline-flex h-4 w-4"
-                  role="img"
-                  aria-label={`Average rating ${averageRating} out of 5`}
-                >
-                  <Star
-                    className="absolute inset-0 h-4 w-4"
-                    style={{ color: 'var(--ds-accent-text)', fill: 'transparent' }}
-                  />
-                  <span
-                    className="absolute inset-y-0 left-0 overflow-hidden"
-                    style={{ width: `${averageRatingFill}%` }}
-                  >
-                    <Star
-                      className="h-4 w-4 max-w-none"
-                      style={{ color: 'var(--ds-accent-text)', fill: 'var(--ds-accent-text)' }}
-                    />
-                  </span>
-                </span>
+<StarRating rating={stats?.averageRating ?? 0} variant="average" size="sm" />
               }
             />
 

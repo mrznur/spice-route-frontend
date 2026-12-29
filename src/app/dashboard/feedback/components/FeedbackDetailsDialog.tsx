@@ -1,6 +1,5 @@
 import {
   Phone,
-  Star,
   Table2,
   User,
   UserX,
@@ -15,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { formatDate } from '@/lib/utils';
 import type { FeedbackResponse } from '@/types';
+import { StarRating } from '@/components/ui/star-rating';
 
 export const LANG_LABEL: Record<string, string> = {
   en: 'English',
@@ -44,24 +44,7 @@ export function StarRow({
   size?: 'sm' | 'md';
 }) {
   return (
-    <div
-      className="inline-flex items-center gap-0.5"
-      aria-label={`${rating} out of 5 stars`}
-    >
-      {[1, 2, 3, 4, 5].map((star) => (
-        <Star
-          key={star}
-          className={size === 'md' ? 'h-4 w-4' : 'h-3 w-3'}
-          style={{
-            color:
-              star <= rating
-                ? ratingColor(rating)
-                : 'var(--ds-text-disabled)',
-            fill: star <= rating ? ratingColor(rating) : 'transparent',
-          }}
-        />
-      ))}
-    </div>
+<StarRating rating={rating} variant="rating" size={size === 'md' ? 'md' : 'xs'} color={ratingColor(rating)} />
   );
 }
 
