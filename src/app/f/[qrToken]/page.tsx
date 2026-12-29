@@ -13,7 +13,9 @@ type MenuItem = { id: string; name: string; description: string | null; price: n
 type MenuCategory = { id: string; name: string; items: MenuItem[] };
 type Menu = { restaurantName: string; branchName: string; tableLabel: string; logoUrl: string | null; primaryColor: string | null; categories: MenuCategory[] };
 type Session = { sessionToken: string; status: string; openedAt: string; restaurantName: string; branchName: string; tableLabel: string };
-type Order = { orderNumber: string; status: string; createdAt: string; items: { menuItemId: string; name: string; unitPrice: number; quantity: number; lineTotal: number; specialInstructions: string | null }[]; timerVisible: boolean; preparationMinutes: number | null; estimatedReadyAt: string | null; bill: { id: string; billNumber: string; status: string; currency: string; subtotal: number; total: number; generatedAt: string; paymentStatus: string; checkoutUrl: string | null } };
+type OrderItem = { menuItemId: string; name: string; unitPrice: number; quantity: number; lineTotal: number; specialInstructions: string | null };
+type OrderTicket = { orderNumber: string; status: string; createdAt: string; items: OrderItem[]; timerVisible: boolean; preparationMinutes: number | null; estimatedReadyAt: string | null };
+type Order = { orderNumber: string; status: string; createdAt: string; items: OrderItem[]; timerVisible: boolean; preparationMinutes: number | null; estimatedReadyAt: string | null; bill: { id: string; billNumber: string; status: string; currency: string; subtotal: number; total: number; generatedAt: string; paymentStatus: string; checkoutUrl: string | null }; orders?: OrderTicket[] };
 
 const money = (amount: number) => new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 2 }).format(amount);
 const stages = ['Menu', 'Order', 'Bill', 'Payment'];
@@ -105,15 +107,13 @@ export default function CustomerDiningPage() {
 
   const menu = menuQuery.data;
   const order = orderQuery.data;
+  const orderTickets: OrderTicket[] = order?.orders?.length ? order.orders : order ? [order] : [];
   const canAddItems = sessionOpen && (!order || (order.bill.status === 'UNPAID' && !['PENDING', 'REVIEW_REQUIRED'].includes(order.bill.paymentStatus)));
   useEffect(() => {
-    if (!order?.timerVisible || !order.estimatedReadyAt) return;
+    if (!orderTickets.some(ticket => ticket.timerVisible && ticket.estimatedReadyAt)) return;
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
-  }, [order?.timerVisible, order?.estimatedReadyAt]);
-  const remainingMs = order?.estimatedReadyAt ? Math.max(0, new Date(order.estimatedReadyAt).getTime() - now) : 0;
-  const remainingMinutes = Math.floor(remainingMs / 60000);
-  const remainingSeconds = Math.floor((remainingMs % 60000) / 1000);
+  }, [order?.orders, order?.timerVisible, order?.estimatedReadyAt]);
   const color = menu?.primaryColor && /^#[0-9a-f]{6}$/i.test(menu.primaryColor) ? menu.primaryColor : '#53A548';
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const cartTotal = useMemo(() => (menu?.categories ?? []).flatMap(c => c.items).reduce((sum, item) => sum + item.price * (cart[item.id] || 0), 0), [menu, cart]);
@@ -179,10 +179,24 @@ export default function CustomerDiningPage() {
         <button disabled={!canAddItems||!count||placeOrder.isPending||orderQuery.isLoading||(orderQuery.isError&&!isHttpStatus(orderQuery.error, 404))} className="w-full rounded-xl py-3.5 font-semibold text-white shadow-sm disabled:opacity-50" style={{backgroundColor:color}}>{placeOrder.isPending?'Sending your order…':`Place order · ${money(cartTotal)}`}</button>
       </form>}
 
-      {order && <><section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Order number</p><h2 className="mt-1 text-xl font-bold">{order.orderNumber}</h2><p className="mt-1 text-sm text-slate-500">Placed {new Date(order.createdAt).toLocaleString()}</p></div><span className="rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">{statusLabels[order.status]||order.status}</span></div><div className="mt-5 grid grid-cols-4 gap-2">{['RECEIVED','PREPARING','READY','COMPLETED'].map((status,index)=>{const orderStates=['RECEIVED','PREPARING','READY','COMPLETED'];const current=orderStates.indexOf(order.status);return <div key={status} className="space-y-2 text-center"><div className={`mx-auto grid h-8 w-8 place-items-center rounded-full ${index<=current?'bg-green-600 text-white':'bg-slate-100 text-slate-400'}`}>{index<=current?<CheckCircle2 className="h-4 w-4"/>:<Clock3 className="h-4 w-4"/>}</div><p className="text-[10px] text-slate-500">{['Received','Preparing','Ready','Completed'][index]}</p></div>})}</div><p className="mt-3 text-xs text-slate-500">This status refreshes automatically. Please ask staff if you need assistance.</p>{order.status === 'CANCELLED' && <p className="mt-3 rounded-lg bg-red-50 p-2 text-xs text-red-800">This order was cancelled by the restaurant.</p>}</section>
-      {order.timerVisible && order.estimatedReadyAt && <section className="rounded-2xl border border-green-200 bg-green-50 p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-green-950">Preparation time</h3><p className="mt-1 text-sm text-green-800">Your order is being prepared. Estimated ready time: {new Date(order.estimatedReadyAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p></div><div className="min-w-[88px] rounded-xl bg-white px-3 py-2 text-center"><p className="text-2xl font-bold tabular-nums text-green-900">{remainingMinutes}:{String(remainingSeconds).padStart(2, '0')}</p><p className="text-[10px] font-medium uppercase tracking-wide text-green-700">remaining</p></div></div>{remainingMs === 0 && <p className="mt-2 text-xs text-green-800">The estimated preparation time has passed. Please check with restaurant staff for an update.</p>}</section>}
-      {order.preparationMinutes && order.status === 'RECEIVED' && <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">Estimated preparation time: about {order.preparationMinutes} minutes after the kitchen starts preparing your order.</p>}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">Your order</h3><div className="mt-3 divide-y divide-slate-100">{order.items.map((item,index)=><div key={index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-medium">{item.quantity} × {item.name}</p>{item.specialInstructions&&<p className="mt-1 text-xs text-slate-500">{item.specialInstructions}</p>}</div><span className="font-medium">{money(item.lineTotal)}</span></div>)}</div></section>
+      {order && <>{orderTickets.map(ticket => {
+        const ticketRemainingMs = ticket.estimatedReadyAt ? Math.max(0, new Date(ticket.estimatedReadyAt).getTime() - now) : 0;
+        const ticketRemainingMinutes = Math.floor(ticketRemainingMs / 60000);
+        const ticketRemainingSeconds = Math.floor((ticketRemainingMs % 60000) / 1000);
+        const orderStates = ['RECEIVED', 'PREPARING', 'READY', 'COMPLETED'];
+        const currentState = orderStates.indexOf(ticket.status);
+        return <div key={ticket.orderNumber} className="space-y-4">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Order number</p><h2 className="mt-1 text-xl font-bold">{ticket.orderNumber}</h2><p className="mt-1 text-sm text-slate-500">Placed {ticket.createdAt ? new Date(ticket.createdAt).toLocaleString() : 'just now'}</p></div><span className="rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">{statusLabels[ticket.status] || ticket.status}</span></div>
+            <div className="mt-5 grid grid-cols-4 gap-2">{['RECEIVED','PREPARING','READY','COMPLETED'].map((status,index)=><div key={status} className="space-y-2 text-center"><div className={`mx-auto grid h-8 w-8 place-items-center rounded-full ${currentState >= index ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-400'}`}>{currentState >= index ? <CheckCircle2 className="h-4 w-4"/> : <Clock3 className="h-4 w-4"/>}</div><p className="text-[10px] text-slate-500">{['Received','Preparing','Ready','Completed'][index]}</p></div>)}</div>
+            <p className="mt-3 text-xs text-slate-500">This order status refreshes automatically. Please ask staff if you need assistance.</p>
+            {ticket.status === 'CANCELLED' && <p className="mt-3 rounded-lg bg-red-50 p-2 text-xs text-red-800">This order was cancelled by the restaurant.</p>}
+          </section>
+          {ticket.timerVisible && ticket.estimatedReadyAt && <section className="rounded-2xl border border-green-200 bg-green-50 p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-green-950">Preparation time · {ticket.orderNumber}</h3><p className="mt-1 text-sm text-green-800">Estimated ready time: {new Date(ticket.estimatedReadyAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p></div><div className="min-w-[88px] rounded-xl bg-white px-3 py-2 text-center"><p className="text-2xl font-bold tabular-nums text-green-900">{ticketRemainingMinutes}:{String(ticketRemainingSeconds).padStart(2, '0')}</p><p className="text-[10px] font-medium uppercase tracking-wide text-green-700">remaining</p></div></div>{ticketRemainingMs === 0 && <p className="mt-2 text-xs text-green-800">The estimated preparation time has passed. Please check with restaurant staff for an update.</p>}</section>}
+          {ticket.preparationMinutes && ticket.status === 'RECEIVED' && <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">Estimated preparation time for {ticket.orderNumber}: about {ticket.preparationMinutes} minutes after the kitchen starts preparing it.</p>}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">Items · {ticket.orderNumber}</h3><div className="mt-3 divide-y divide-slate-100">{ticket.items.map((item,index)=><div key={index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-medium">{item.quantity} × {item.name}</p>{item.specialInstructions && <p className="mt-1 text-xs text-slate-500">{item.specialInstructions}</p>}</div><span className="font-medium">{money(item.lineTotal)}</span></div>)}</div></section>
+        </div>;
+      })}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Your bill & receipt</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${order.bill.status==='PAID'?'bg-green-50 text-green-800':order.bill.status==='VOID'?'bg-slate-100 text-slate-700':'bg-amber-50 text-amber-800'}`}>{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':order.bill.paymentStatus==='REVIEW_REQUIRED'?'Under review':order.bill.paymentStatus==='PENDING'?'Payment processing':'Payment due'}</span></div>
         <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900">
@@ -193,7 +207,7 @@ export default function CustomerDiningPage() {
             <p className="mt-1 text-xs text-slate-600">{order.bill.billNumber}</p>
           </div>
           <div className="grid grid-cols-2 gap-2 border-b border-dashed border-slate-300 py-3 text-xs">
-            <div><p className="text-slate-500">Order number</p><p className="mt-1 font-semibold">{order.orderNumber}</p></div>
+            <div><p className="text-slate-500">Orders in this session</p><p className="mt-1 font-semibold">{orderTickets.map(ticket => ticket.orderNumber).join(', ')}</p></div>
             <div><p className="text-slate-500">Date</p><p className="mt-1 font-semibold">{new Date(order.createdAt).toLocaleString()}</p></div>
             <div><p className="text-slate-500">Bill generated</p><p className="mt-1 font-semibold">{new Date(order.bill.generatedAt).toLocaleString()}</p></div>
             <div><p className="text-slate-500">Payment status</p><p className="mt-1 font-semibold">{order.bill.status==='PAID'?'Paid':order.bill.status==='VOID'?'Voided':order.bill.paymentStatus==='REVIEW_REQUIRED'?'Under review':order.bill.paymentStatus==='PENDING'?'Processing':'Unpaid'}</p></div>
@@ -237,7 +251,7 @@ export default function CustomerDiningPage() {
               pdf.setFont('helvetica', 'normal');
               pdf.setFontSize(9);
               pdf.text(`Bill: ${order.bill.billNumber}`, margin, 48);
-              pdf.text(`Order: ${order.orderNumber}`, margin, 54);
+              pdf.text(`Orders: ${orderTickets.map(ticket => ticket.orderNumber).join(', ')}`, margin, 54, { maxWidth: pageWidth - margin * 2 });
               pdf.text(`Created: ${new Date(order.createdAt).toLocaleString()}`, pageWidth - margin, 48, {
                 align: 'right',
               });
