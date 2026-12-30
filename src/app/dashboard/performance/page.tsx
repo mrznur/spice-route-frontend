@@ -231,6 +231,7 @@ export default function PerformancePage() {
   const { data: tableOptions } = useBranchTableOptions(branchId || undefined);
 
   const { from, to } = rangeDates(range, customFrom, customTo);
+  const dateRangeReady = range !== 'custom' || (!!from && !!to && from <= to);
   const interval = intervalOverride ?? autoInterval(spanDays(range, from, to));
 
   const base = {
@@ -241,9 +242,9 @@ export default function PerformancePage() {
   };
   const filters = { ...base, branchId: branchId || undefined, tableId: tableId || undefined };
 
-  const summary = useAnalyticsSummary(filters);
-  const trend = useAnalyticsTrend(filters, interval);
-  const comparison = useAnalyticsBranches(base);
+  const summary = useAnalyticsSummary(filters, dateRangeReady);
+  const trend = useAnalyticsTrend(filters, interval, dateRangeReady);
+  const comparison = useAnalyticsBranches(base, dateRangeReady);
 
   const total = summary.data?.total ?? 0;
   const counts = summary.data?.ratingCounts ?? {};
@@ -373,6 +374,14 @@ export default function PerformancePage() {
           </button>
         )}
       </div>
+
+      {range === 'custom' && !dateRangeReady && (
+        <p className="text-sm" style={{ color: 'var(--ds-amber)' }} role="status">
+          {!from || !to
+            ? 'Choose both a start date and an end date to load performance data.'
+            : 'The start date must be on or before the end date.'}
+        </p>
+      )}
 
       {summary.isError && <ErrorNotice error={summary.error} />}
 

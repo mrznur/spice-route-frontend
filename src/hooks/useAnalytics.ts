@@ -49,9 +49,10 @@ function toQuery(values: Record<string, string | number | undefined | null>): st
     return query ? `?${query}` : '';
 }
 
-export function useAnalyticsSummary(filters: AnalyticsFilters) {
+export function useAnalyticsSummary(filters: AnalyticsFilters, enabled = true) {
     return useQuery<AnalyticsSummary>({
         queryKey: ['analytics-summary', filters],
+        enabled,
         queryFn: async () => {
             const { data } = await api.get(`/api/analytics/summary${toQuery({ ...filters })}`);
             return data;
@@ -59,9 +60,10 @@ export function useAnalyticsSummary(filters: AnalyticsFilters) {
     });
 }
 
-export function useAnalyticsTrend(filters: AnalyticsFilters, interval: Interval) {
+export function useAnalyticsTrend(filters: AnalyticsFilters, interval: Interval, enabled = true) {
     return useQuery<TrendPoint[]>({
         queryKey: ['analytics-trend', filters, interval],
+        enabled,
         queryFn: async () => {
             const { data } = await api.get(`/api/analytics/trend${toQuery({ ...filters, interval })}`);
             return data;
@@ -70,9 +72,13 @@ export function useAnalyticsTrend(filters: AnalyticsFilters, interval: Interval)
 }
 
 /** Branch comparison: branch and table filters do not apply, only rating and dates. */
-export function useAnalyticsBranches(filters: Pick<AnalyticsFilters, 'minRating' | 'maxRating' | 'from' | 'to'>) {
+export function useAnalyticsBranches(
+    filters: Pick<AnalyticsFilters, 'minRating' | 'maxRating' | 'from' | 'to'>,
+    enabled = true,
+) {
     return useQuery<BranchStat[]>({
         queryKey: ['analytics-branches', filters],
+        enabled,
         queryFn: async () => {
             const { data } = await api.get(`/api/analytics/branches${toQuery({ ...filters })}`);
             return data;
