@@ -1,6 +1,6 @@
-# SpiceRoute — Restaurant Feedback Platform
+# SpiceRoute — Restaurant Operations and Feedback Platform
 
-SpiceRoute is a restaurant feedback and management platform for collecting customer feedback through QR codes, monitoring branch performance, managing restaurant operations, and generating AI-powered feedback summaries.
+SpiceRoute is a multi-tenant restaurant operations platform that brings together QR-based customer experiences, feedback management, branch analytics, menu and order workflows, billing, and platform administration. It also provides **AI-assisted feedback analysis** to help restaurant teams understand recurring themes and customer sentiment from collected feedback. AI-generated summaries support staff review; they do not replace operational judgment.
 
 ## Features
 
@@ -8,7 +8,8 @@ SpiceRoute is a restaurant feedback and management platform for collecting custo
 - Restaurant and branch management
 - Table management and QR code generation
 - Public customer feedback in English, Bangla, and Banglish
-- Feedback management, analytics, and AI-powered summaries
+- Feedback management and branch analytics
+- AI-assisted feedback summaries and insights
 - Menu, billing, subscription, and platform administration workflows
 
 ## Technology Stack
@@ -78,8 +79,14 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/dashboard/branches` | Branch management |
 | `/dashboard/menu` | Menu management |
 | `/dashboard/qr` | QR code management |
-| `/f/[qrToken]` | Public QR feedback experience |
+| `/f/[qrToken]` | Public QR-based customer experience |
 | `/admin` | Platform administration |
+
+## AI-assisted feedback analysis
+
+Restaurant owners and managers can request AI-assisted summaries for an accessible branch and date range. The backend prepares a bounded sample of feedback, strips detected personally identifiable information before sending comments to the configured AI provider, and generates a structured summary. At least five usable comments are required. Results can be cached against the feedback input, and usage is subject to subscription limits.
+
+The backend supports configurable Gemini and NVIDIA providers. AI output is intended to help teams review customer feedback and identify themes; it should be interpreted alongside the original feedback and business context.
 
 ## Backend
 
