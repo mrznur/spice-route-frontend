@@ -262,6 +262,7 @@ export default function PerformancePage() {
     count: b.count,
   }));
   const showComparison = compareData.length > 1;
+  const showComparisonCard = showComparison || comparison.isError;
 
   const hasFilters = !!(branchId || tableId || minRating || maxRating || range !== '30');
   const clearFilters = () => {
@@ -461,7 +462,12 @@ export default function PerformancePage() {
             >
               {trend.isLoading && <ChartSkeleton />}
               {trend.isError && <ErrorNotice error={trend.error} />}
-              {trend.data && (
+              {!trend.isLoading && !trend.isError && trend.data && trend.data.length === 0 && (
+                <p className="py-8 text-center text-sm" style={{ color: 'var(--ds-text-3)' }}>
+                  No feedback volume data is available for this period.
+                </p>
+              )}
+              {!trend.isLoading && !trend.isError && trend.data && trend.data.length > 0 && (
                 <div style={{ height: 240 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={trendData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
@@ -488,12 +494,18 @@ export default function PerformancePage() {
 
             {/* Rating trend */}
             <ChartCard
-              className={showComparison ? 'lg:col-span-2' : 'lg:col-span-3'}
+              className={showComparisonCard ? 'lg:col-span-2' : 'lg:col-span-3'}
               title="Average rating"
               subtitle="Trend over the same period"
             >
               {trend.isLoading && <ChartSkeleton />}
-              {trend.data && (
+              {trend.isError && <ErrorNotice error={trend.error} />}
+              {!trend.isLoading && !trend.isError && trend.data && trend.data.length === 0 && (
+                <p className="py-8 text-center text-sm" style={{ color: 'var(--ds-text-3)' }}>
+                  No average-rating trend data is available for this period.
+                </p>
+              )}
+              {!trend.isLoading && !trend.isError && trend.data && trend.data.length > 0 && (
                 <div style={{ height: 240 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={trendData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
@@ -533,8 +545,12 @@ export default function PerformancePage() {
             </ChartCard>
 
             {/* Branch comparison (hidden when there is only one branch to compare) */}
-            {showComparison && (
+            {showComparisonCard && (
               <ChartCard title="Branch comparison" subtitle="Average rating per branch">
+                {comparison.isError ? (
+                  <ErrorNotice error={comparison.error} />
+                ) : (
+                  <>
                 <div style={{ height: Math.max(160, compareData.length * 44 + 30) }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={compareData} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
@@ -574,6 +590,8 @@ export default function PerformancePage() {
                     </div>
                   ))}
                 </div>
+                  </>
+                )}
               </ChartCard>
             )}
           </div>
