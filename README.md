@@ -2,6 +2,8 @@
 
 SpiceRoute is a multi-tenant restaurant operations platform that brings together QR-based customer experiences, feedback management, branch analytics, menu and order workflows, billing, and platform administration. It also provides **AI-assisted feedback analysis** to help restaurant teams understand recurring themes and customer sentiment from collected feedback. AI-generated summaries support staff review; they do not replace operational judgment.
 
+**Development approach:** SpiceRoute is an **AI-assisted development project**. AI tools are used as development aids for activities such as exploring implementation approaches, reviewing code, troubleshooting, and improving documentation. The application is built, integrated, reviewed, and maintained as a software engineering project; AI assistance does not replace engineering decisions, verification, or responsibility for the code.
+
 ## Features
 
 - Owner and manager authentication with role-based dashboards
